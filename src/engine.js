@@ -1325,8 +1325,8 @@ function paintCanvas(){
     var lab=document.createElement("button");
     lab.type="button";lab.className="wlab";
     lab.textContent=txt||"name it";
-    lab.setAttribute("aria-label","Link, "+ends+(txt?", labelled "+txt:", unlabelled")+". Click to pick a label.");
-    lab.title=ends+(txt?": "+txt:"")+"\nClick to pick a label";
+    lab.setAttribute("aria-label","Link, "+ends+(txt?", labelled "+txt:", unlabelled")+". Double-click to type a label.");
+    lab.title=ends+(txt?": "+txt:"")+"\nDouble-click to type a label";
     lab.addEventListener("click",function(ev){
       ev.stopPropagation();
       if(Date.now()-lblDragEnd<300)return;
@@ -1389,6 +1389,12 @@ function paintCanvas(){
       live.selEdge=null;live.sel=null;sync();});
     tools.appendChild(xb);
     pill.appendChild(tools);
+    pill.addEventListener("click",function(ev){
+      if(ev.detail<2)return;                 /* only the second click of a double */
+      if(ev.target.closest(".wbox"))return;  /* inside the editor, let it select a word */
+      ev.stopPropagation();ev.preventDefault();
+      labelInline(i);
+    },true);
     pill.addEventListener("pointerdown",function(ev){
       if(ev.target.closest(".wtools")||ev.target.closest(".wedit"))return;
       var r=cv.getBoundingClientRect(),sx=CW/r.width,sy=CH/r.height;

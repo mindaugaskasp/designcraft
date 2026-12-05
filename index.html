@@ -787,7 +787,8 @@ var CHALLENGES=[{
     ]},
     {q:"The codes are the primary key of a table of 50 rows. What does that buy you?",options:[
       {t:"One indexed lookup per click, which is the only query this system ever makes.",ok:true,why:"The key matches the only query this system makes, so there is nothing left to tune."},
-      {t:"It stops two people generating the same code.",why:"It does, as a uniqueness constraint. A side effect, not the reason you chose it."},
+      {t:"The generator is stopped from picking a code somebody already has.",
+       why:"The constraint rejects the second insert. It does not stop the generator picking the same code, so your code still has to catch that and try again."},
       {t:"It leaves room to add click counts later without a migration.",why:"You would still add a column. The key choice does not help there."}
     ]}
     ],
@@ -5274,8 +5275,8 @@ function paintCanvas(){
     var lab=document.createElement("button");
     lab.type="button";lab.className="wlab";
     lab.textContent=txt||"name it";
-    lab.setAttribute("aria-label","Link, "+ends+(txt?", labelled "+txt:", unlabelled")+". Click to pick a label.");
-    lab.title=ends+(txt?": "+txt:"")+"\nClick to pick a label";
+    lab.setAttribute("aria-label","Link, "+ends+(txt?", labelled "+txt:", unlabelled")+". Double-click to type a label.");
+    lab.title=ends+(txt?": "+txt:"")+"\nDouble-click to type a label";
     lab.addEventListener("click",function(ev){
       ev.stopPropagation();
       if(Date.now()-lblDragEnd<300)return;
@@ -5338,6 +5339,12 @@ function paintCanvas(){
       live.selEdge=null;live.sel=null;sync();});
     tools.appendChild(xb);
     pill.appendChild(tools);
+    pill.addEventListener("click",function(ev){
+      if(ev.detail<2)return;                 /* only the second click of a double */
+      if(ev.target.closest(".wbox"))return;  /* inside the editor, let it select a word */
+      ev.stopPropagation();ev.preventDefault();
+      labelInline(i);
+    },true);
     pill.addEventListener("pointerdown",function(ev){
       if(ev.target.closest(".wtools")||ev.target.closest(".wedit"))return;
       var r=cv.getBoundingClientRect(),sx=CW/r.width,sy=CH/r.height;

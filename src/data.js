@@ -40,7 +40,8 @@ var CHALLENGES=[{
     ]},
     {q:"The codes are the primary key of a table of 50 rows. What does that buy you?",options:[
       {t:"One indexed lookup per click, which is the only query this system ever makes.",ok:true,why:"The key matches the only query this system makes, so there is nothing left to tune."},
-      {t:"It stops two people generating the same code.",why:"It does, as a uniqueness constraint. A side effect, not the reason you chose it."},
+      {t:"The generator is stopped from picking a code somebody already has.",
+       why:"The constraint rejects the second insert. It does not stop the generator picking the same code, so your code still has to catch that and try again."},
       {t:"It leaves room to add click counts later without a migration.",why:"You would still add a column. The key choice does not help there."}
     ]}
     ],
