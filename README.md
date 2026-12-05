@@ -1,5 +1,7 @@
 # Designcraft
 
+[![check](https://github.com/mindaugaskasp/designcraft/actions/workflows/check.yml/badge.svg)](https://github.com/mindaugaskasp/designcraft/actions/workflows/check.yml)
+
 Interactive system-design practice. You read a brief with real numbers, draw the
 system on a canvas, submit it, and get graded on what you drew and on a short
 set of questions about why. The point is to make the design decision yourself
@@ -37,6 +39,10 @@ will not be saved.
 
     ./build.sh          # concatenates src/ into index.html, checks the syntax
     node check.mjs index.html
+
+Both run in CI on every push (`.github/workflows/check.yml`), which also fails
+if `index.html` is not what `src/` currently builds — so an edit to `src/` that
+was never rebuilt turns the commit red instead of quietly serving stale code.
 
 `check.mjs` is the part worth knowing about. For every stage it asserts that the
 reference answer scores three stars at 100% structure, that the stage's starting

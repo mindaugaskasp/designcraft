@@ -1,0 +1,34 @@
+name: check
+
+# The app is served straight from index.html on main, so a broken commit is a
+# broken site. This rebuilds from src/ and runs every stage through the
+# validator on each push.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build index.html from src/
+        run: ./build.sh
+
+      - name: index.html matches what src/ builds
+        run: |
+          if ! git diff --quiet -- index.html; then
+            echo "::error::index.html is not what src/ builds. Run ./build.sh and commit the result."
+            git --no-pager diff --stat -- index.html
+            exit 1
+          fi
+          echo "index.html is up to date with src/"
+
+      - name: Validate every exercise and stage
+        run: node check.mjs index.html
