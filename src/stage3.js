@@ -149,8 +149,8 @@ var S3={
     {q:"Resizing on the fly at the CDN edge is also an option. What does it cost?",options:[
       {t:"You pay per transformation and you are deeper into one vendor's product.",ok:true,
        why:"A real and often correct answer. The trade is operational simplicity now against a bill and a dependency that is hard to leave."},
-      {t:"You keep no resized copies, so every miss at the edge re-reads the full-size original.",
-       why:"True, and it is part of the per-transformation bill. The cost that lasts is the vendor you are now tied to."},
+      {t:"You cannot add a new size later without re-uploading the originals.",
+       why:"The opposite. A new size is a new URL and nothing to regenerate. That flexibility is what the per-transformation bill is for."},
       {t:"Nothing extra. The CDN resizes on the first request and caches the result.",
        why:"That is how it works, and it is not free: you are billed per transformation, and leaving that vendor later is a project."}
     ]}
@@ -594,9 +594,9 @@ var S3={
       {t:"It sends the id of the last message it has, and asks for everything after it.",ok:true,
        why:"A cursor the client owns. No server state, and it works whether the gap was nine seconds or nine days."},
       {t:"The server tracks each client's position and pushes the difference.",
-       why:"That works and it is per-connection state on the server, which is the thing you were avoiding."},
+       why:"Then the server knows and the client does not, and that position is per-connection state on a server the client may not reconnect to."},
       {t:"It reloads the whole conversation.",
-       why:"Correct and expensive. Two years of history for a nine-second gap, 1,900 times a minute."}
+       why:"That is paying not to know: two years of history for a nine-second gap, 1,900 times a minute."}
     ]}
   ],
   solution:{blocks:[{id:"s1",type:"client",x:20,y:190},{id:"s2",type:"lb",x:160,y:190},

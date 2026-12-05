@@ -40,14 +40,14 @@ var PICKS=[
     {t:"Neither retries. Both need a dead-letter queue.",
      why:"A broker retries and dead-letters for you. That is part of what you are paying it for."}]},
 
-  {q:"You need every change to one customer's account handled in the order it happened. What gives you that?",
+  {q:"Every change to one customer's account has to be handled in the order it happened, and there are two million customers. What gives you that?",
    options:[
     {t:"Partition the log by customer id. One partition is ordered, and one reader handles it at a time.",ok:true,
      why:"Order holds inside a partition, not across the topic. The key you partition by is the unit of ordering you get."},
     {t:"Any log. Records come out in the order they went in.",
      why:"Within one partition, yes. Across partitions there is no order, and a topic usually has several."},
     {t:"A queue with one worker.",
-     why:"That does order the work, and it also caps the whole system at one worker. It is a real answer when volume is low and a dead end when it is not."}]},
+     why:"Order for every customer at the price of one worker for all two million. A real answer at low volume, a dead end here."}]},
 
   {q:"Thirty jobs a day, one service, a Postgres database already running. What is the honest answer?",
    options:[
@@ -76,7 +76,7 @@ var PICKS=[
     {t:"Fanout, with each consumer ignoring the jobs that are not for it.",
      why:"Then both queues hold every job and each worker throws half away. The work doubles for no gain."}]},
 
-  {q:"An order is placed. Billing, the warehouse and the audit log each need their own copy. Which exchange?",
+  {q:"An order is placed. Billing, the warehouse and the audit log each need their own copy. Which exchange is built for that?",
    options:[
     {t:"Fanout. Every bound queue gets a copy and the routing key is ignored.",ok:true,
      why:"Three readers that all want everything is exactly the case fanout is for."},
@@ -85,14 +85,14 @@ var PICKS=[
     {t:"Three direct exchanges, one per consumer.",
      why:"Three exchanges to express one broadcast. The producer now publishes three times."}]},
 
-  {q:"Queues want things like \"every event from the EU region\" or \"every payment event, any region\". Which exchange?",
+  {q:"Queues want things like \"every event from the EU region\" or \"every payment event, any region\". Which exchange is built for that?",
    options:[
     {t:"Topic. Keys like \"eu.payment.captured\", and bindings like \"eu.#\" or \"*.payment.*\".",ok:true,
      why:"One message matching several patterns at once is the thing topic does and the others cannot."},
     {t:"Direct, with a routing key for every combination.",
      why:"Two regions and five event types is ten keys, and every queue has to bind to all the ones it cares about."},
     {t:"Headers, with region and event type as header fields.",
-     why:"That works and is slower, because matching reads a table instead of a string. Reach for headers when the choice is not a string at all."}]},
+     why:"That works and is slower, because matching reads a table instead of a string. Headers is for choices that are not strings at all."}]},
 
   {q:"A message is published to a direct exchange with a routing key that no queue is bound to. What happens?",
    options:[

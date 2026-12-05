@@ -71,6 +71,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
+  min-height:100vh;display:flex;flex-direction:column;
   font-family:var(--font-body);color:var(--ink);background-color:var(--paper);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:26px 26px;-webkit-font-smoothing:antialiased;line-height:1.55;
@@ -83,7 +84,7 @@ button{font:inherit;color:inherit}
 .lbl{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 /* every screen clears the sticky bar instead of sitting against it */
-main#view{display:block;padding-top:22px}
+main#view{display:block;padding-top:22px;flex:1 0 auto}
 
 .bar{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px)}
 .bar-in{display:flex;align-items:center;gap:16px;min-height:58px;flex-wrap:wrap;padding:8px 20px;max-width:1240px;margin:0 auto}
@@ -98,9 +99,9 @@ main#view{display:block;padding-top:22px}
 .rank-meter i{display:block;height:100%;background:var(--signal);border-radius:3px;transition:width .5s ease}
 .rank-xp{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .theme-btn{
-  background:none;border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer;
-  color:var(--ink-soft);display:inline-flex;align-items:center;gap:7px;
-  font-family:var(--font-body);font-size:12.5px;line-height:1;
+  background:none;border:1px solid var(--line);border-radius:5px;padding:7px 13px;cursor:pointer;
+  color:var(--ink-soft);display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-body);font-size:12.5px;line-height:1.2;
 }
 .theme-btn:hover{color:var(--ink);background:var(--panel-2)}
 
@@ -497,7 +498,7 @@ details.src pre{margin:0;padding:0 13px 13px;font-family:var(--font-mono);font-s
 .cov span{font-family:var(--font-mono);font-size:11px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--ink-faint)}
 .cov span.on{border-color:var(--pass);color:var(--pass);background:var(--pass-soft)}
 
-footer.foot{border-top:1px solid var(--line);margin-top:20px;padding:22px 0 40px;font-size:12.5px;color:var(--ink-faint)}
+footer.foot{border-top:1px solid var(--line);margin-top:20px;flex:0 0 auto;padding:22px 0 40px;font-size:12.5px;color:var(--ink-faint)}
 footer.foot .wrap{display:flex;gap:12px 24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 footer.foot .foot-text{display:flex;flex-direction:column;gap:6px;min-width:0}
 footer.foot a{color:var(--blueprint)}
@@ -684,13 +685,9 @@ footer.foot a{color:var(--blueprint)}
 <footer class="foot">
   <div class="wrap">
     <div class="foot-text">
-      <span>The Junior track is playable. Mid and Senior are names and scenarios, not built yet.</span>
       <span>Curriculum shape follows <a href="https://github.com/puncsky/system-design-and-architecture">System Design and Architecture</a>.</span>
     </div>
-    <button class="theme-btn" id="theme" type="button">
-      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 5 5 0 0 1 0-13z" fill="currentColor"/></svg>
-      <span id="themeLabel">Use dark mode</span>
-    </button>
+    <button class="theme-btn" id="theme" type="button"><span id="themeLabel">Use dark mode</span></button>
   </div>
 </footer>
 
@@ -1610,10 +1607,10 @@ var CHALLENGES=[{
         {t:"Fourteen sequential mobile round trips at roughly 300 ms each.",ok:true,why:"Latency, not throughput. Move the hops to where they are cheap."},
         {t:"JSON parsing on the device.",why:"Parsing a few hundred kilobytes is milliseconds."}
       ]},
-      {q:"What does the gateway cost you?",options:[
-        {t:"One more hop of latency on every call.",why:"A few milliseconds inside your own network against seconds saved on the phone. Worth it. The cost that lasts is coupling."},
-        {t:"A component to own and deploy that changes whenever any of the four services does.",ok:true,why:"You buy speed on the phone and pay with a component tied to all four services."},
-        {t:"It becomes a single point of failure for the whole screen.",why:"True, and you mitigate it like any tier. The cost you cannot design away is that it changes whenever the services do."}
+      {q:"All three of these are real costs. Which one keeps costing you after the other two are handled?",options:[
+        {t:"One more hop of latency on every call.",why:"A few milliseconds inside your own network against seconds saved on the phone. You pay it once and stop noticing it."},
+        {t:"A component to own and deploy that changes whenever any of the four services does.",ok:true,why:"You buy speed on the phone and pay with a component tied to all four services, every time one of them changes."},
+        {t:"It becomes a single point of failure for the whole screen.",why:"True, and you handle it like any other tier: run more than one. The coupling is the part you cannot handle that way."}
       ]}
     ],
     solution:{blocks:[{id:"s1",type:"client",x:30,y:190},{id:"s2",type:"gateway",x:220,y:190},
@@ -1959,8 +1956,8 @@ var S3={
     {q:"Resizing on the fly at the CDN edge is also an option. What does it cost?",options:[
       {t:"You pay per transformation and you are deeper into one vendor's product.",ok:true,
        why:"A real and often correct answer. The trade is operational simplicity now against a bill and a dependency that is hard to leave."},
-      {t:"You keep no resized copies, so every miss at the edge re-reads the full-size original.",
-       why:"True, and it is part of the per-transformation bill. The cost that lasts is the vendor you are now tied to."},
+      {t:"You cannot add a new size later without re-uploading the originals.",
+       why:"The opposite. A new size is a new URL and nothing to regenerate. That flexibility is what the per-transformation bill is for."},
       {t:"Nothing extra. The CDN resizes on the first request and caches the result.",
        why:"That is how it works, and it is not free: you are billed per transformation, and leaving that vendor later is a project."}
     ]}
@@ -2404,9 +2401,9 @@ var S3={
       {t:"It sends the id of the last message it has, and asks for everything after it.",ok:true,
        why:"A cursor the client owns. No server state, and it works whether the gap was nine seconds or nine days."},
       {t:"The server tracks each client's position and pushes the difference.",
-       why:"That works and it is per-connection state on the server, which is the thing you were avoiding."},
+       why:"Then the server knows and the client does not, and that position is per-connection state on a server the client may not reconnect to."},
       {t:"It reloads the whole conversation.",
-       why:"Correct and expensive. Two years of history for a nine-second gap, 1,900 times a minute."}
+       why:"That is paying not to know: two years of history for a nine-second gap, 1,900 times a minute."}
     ]}
   ],
   solution:{blocks:[{id:"s1",type:"client",x:20,y:190},{id:"s2",type:"lb",x:160,y:190},
@@ -2777,14 +2774,14 @@ var PICKS=[
     {t:"Neither retries. Both need a dead-letter queue.",
      why:"A broker retries and dead-letters for you. That is part of what you are paying it for."}]},
 
-  {q:"You need every change to one customer's account handled in the order it happened. What gives you that?",
+  {q:"Every change to one customer's account has to be handled in the order it happened, and there are two million customers. What gives you that?",
    options:[
     {t:"Partition the log by customer id. One partition is ordered, and one reader handles it at a time.",ok:true,
      why:"Order holds inside a partition, not across the topic. The key you partition by is the unit of ordering you get."},
     {t:"Any log. Records come out in the order they went in.",
      why:"Within one partition, yes. Across partitions there is no order, and a topic usually has several."},
     {t:"A queue with one worker.",
-     why:"That does order the work, and it also caps the whole system at one worker. It is a real answer when volume is low and a dead end when it is not."}]},
+     why:"Order for every customer at the price of one worker for all two million. A real answer at low volume, a dead end here."}]},
 
   {q:"Thirty jobs a day, one service, a Postgres database already running. What is the honest answer?",
    options:[
@@ -2813,7 +2810,7 @@ var PICKS=[
     {t:"Fanout, with each consumer ignoring the jobs that are not for it.",
      why:"Then both queues hold every job and each worker throws half away. The work doubles for no gain."}]},
 
-  {q:"An order is placed. Billing, the warehouse and the audit log each need their own copy. Which exchange?",
+  {q:"An order is placed. Billing, the warehouse and the audit log each need their own copy. Which exchange is built for that?",
    options:[
     {t:"Fanout. Every bound queue gets a copy and the routing key is ignored.",ok:true,
      why:"Three readers that all want everything is exactly the case fanout is for."},
@@ -2822,14 +2819,14 @@ var PICKS=[
     {t:"Three direct exchanges, one per consumer.",
      why:"Three exchanges to express one broadcast. The producer now publishes three times."}]},
 
-  {q:"Queues want things like \"every event from the EU region\" or \"every payment event, any region\". Which exchange?",
+  {q:"Queues want things like \"every event from the EU region\" or \"every payment event, any region\". Which exchange is built for that?",
    options:[
     {t:"Topic. Keys like \"eu.payment.captured\", and bindings like \"eu.#\" or \"*.payment.*\".",ok:true,
      why:"One message matching several patterns at once is the thing topic does and the others cannot."},
     {t:"Direct, with a routing key for every combination.",
      why:"Two regions and five event types is ten keys, and every queue has to bind to all the ones it cares about."},
     {t:"Headers, with region and event type as header fields.",
-     why:"That works and is slower, because matching reads a table instead of a string. Reach for headers when the choice is not a string at all."}]},
+     why:"That works and is slower, because matching reads a table instead of a string. Headers is for choices that are not strings at all."}]},
 
   {q:"A message is published to a direct exchange with a routing key that no queue is bound to. What happens?",
    options:[
@@ -3315,8 +3312,8 @@ var T2=[
       {q:"Staff edit a product and search for it one second later. What does that requirement rule out?",options:[
         {t:"Any copy of the data that is updated after the fact, because for a moment it would disagree with what they just saved.",ok:true,
          why:"Freshness is the requirement that decides this stage. Once you can tolerate a minute, a copy becomes an option."},
-        {t:"Caching the search results.",
-         why:"Also true, and the same reason. Note which requirement is doing the ruling out: the staleness budget of nothing."},
+        {t:"Matching on part of a word, since that needs an index built ahead of time.",
+         why:"An index in the same database is written by the same save. It is ready the moment the edit commits."},
         {t:"Nothing. One second is long enough to update a search index.",
          why:"Sometimes, and not when the queue behind it is busy. Designing for a lucky case is how you get support tickets."}
       ]}
@@ -3488,7 +3485,7 @@ var T2=[
       {id:"read",w:1,label:"...and reads it.",test:function(g){return g.edge("service","db","reads");}}
     ],
     review:[
-      {q:"Nothing has moved yet. What did this step actually buy?",options:[
+      {q:"Nothing has moved yet. What did this step buy the migration?",options:[
         {t:"One place where a route can be pointed somewhere else without any caller knowing.",ok:true,
          why:"Every later step in this migration is a routing change. This is the thing that makes them routing changes."},
         {t:"A place to add caching and rate limits for the whole app.",
@@ -4151,6 +4148,13 @@ function passedStages(){
   return n;
 }
 function totalStages(){var n=0;CHALLENGES.forEach(function(c){n+=c.stages.length;});return n;}
+/* anything at all done here before: a submitted stage, earned XP, or a diagram
+   left half-drawn. Enough to call the next visit a resumption. */
+function started(){
+  if(state.xp>0)return true;
+  var any=function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))return true;return false;};
+  return any(state.results||{})||any(state.drafts||{})||any(state.picks||{});
+}
 function juniorDone(){return tier("junior").every(chPassed);}
 function midDone(){var m=tier("mid");return m.length>0&&m.every(chPassed);}
 function chStars(ch){
@@ -4228,7 +4232,7 @@ function viewHome(){
         '<span class="eyebrow">System design practice</span>'+
         '<h1 class="hero-h">Agents write the code. Someone still has to <em>design the system</em>.</h1>'+
         '<div class="hero-cta">'+
-          '<a class="btn" href="#exercises">'+(done?"Continue":"Start the Junior track")+'</a>'+
+          '<a class="btn" href="#exercises">'+(started()?"Resume":"Start the Junior track")+'</a>'+
           '<a class="btn ghost" href="#faq">How it works</a>'+
         '</div>'+
         '<div class="facts">'+

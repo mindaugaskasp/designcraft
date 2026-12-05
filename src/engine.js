@@ -201,6 +201,13 @@ function passedStages(){
   return n;
 }
 function totalStages(){var n=0;CHALLENGES.forEach(function(c){n+=c.stages.length;});return n;}
+/* anything at all done here before: a submitted stage, earned XP, or a diagram
+   left half-drawn. Enough to call the next visit a resumption. */
+function started(){
+  if(state.xp>0)return true;
+  var any=function(o){for(var k in o)if(Object.prototype.hasOwnProperty.call(o,k))return true;return false;};
+  return any(state.results||{})||any(state.drafts||{})||any(state.picks||{});
+}
 function juniorDone(){return tier("junior").every(chPassed);}
 function midDone(){var m=tier("mid");return m.length>0&&m.every(chPassed);}
 function chStars(ch){
@@ -278,7 +285,7 @@ function viewHome(){
         '<span class="eyebrow">System design practice</span>'+
         '<h1 class="hero-h">Agents write the code. Someone still has to <em>design the system</em>.</h1>'+
         '<div class="hero-cta">'+
-          '<a class="btn" href="#exercises">'+(done?"Continue":"Start the Junior track")+'</a>'+
+          '<a class="btn" href="#exercises">'+(started()?"Resume":"Start the Junior track")+'</a>'+
           '<a class="btn ghost" href="#faq">How it works</a>'+
         '</div>'+
         '<div class="facts">'+

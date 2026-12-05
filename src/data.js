@@ -863,10 +863,10 @@ var CHALLENGES=[{
         {t:"Fourteen sequential mobile round trips at roughly 300 ms each.",ok:true,why:"Latency, not throughput. Move the hops to where they are cheap."},
         {t:"JSON parsing on the device.",why:"Parsing a few hundred kilobytes is milliseconds."}
       ]},
-      {q:"What does the gateway cost you?",options:[
-        {t:"One more hop of latency on every call.",why:"A few milliseconds inside your own network against seconds saved on the phone. Worth it. The cost that lasts is coupling."},
-        {t:"A component to own and deploy that changes whenever any of the four services does.",ok:true,why:"You buy speed on the phone and pay with a component tied to all four services."},
-        {t:"It becomes a single point of failure for the whole screen.",why:"True, and you mitigate it like any tier. The cost you cannot design away is that it changes whenever the services do."}
+      {q:"All three of these are real costs. Which one keeps costing you after the other two are handled?",options:[
+        {t:"One more hop of latency on every call.",why:"A few milliseconds inside your own network against seconds saved on the phone. You pay it once and stop noticing it."},
+        {t:"A component to own and deploy that changes whenever any of the four services does.",ok:true,why:"You buy speed on the phone and pay with a component tied to all four services, every time one of them changes."},
+        {t:"It becomes a single point of failure for the whole screen.",why:"True, and you handle it like any other tier: run more than one. The coupling is the part you cannot handle that way."}
       ]}
     ],
     solution:{blocks:[{id:"s1",type:"client",x:30,y:190},{id:"s2",type:"gateway",x:220,y:190},

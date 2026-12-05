@@ -222,8 +222,8 @@ var T2=[
       {q:"Staff edit a product and search for it one second later. What does that requirement rule out?",options:[
         {t:"Any copy of the data that is updated after the fact, because for a moment it would disagree with what they just saved.",ok:true,
          why:"Freshness is the requirement that decides this stage. Once you can tolerate a minute, a copy becomes an option."},
-        {t:"Caching the search results.",
-         why:"Also true, and the same reason. Note which requirement is doing the ruling out: the staleness budget of nothing."},
+        {t:"Matching on part of a word, since that needs an index built ahead of time.",
+         why:"An index in the same database is written by the same save. It is ready the moment the edit commits."},
         {t:"Nothing. One second is long enough to update a search index.",
          why:"Sometimes, and not when the queue behind it is busy. Designing for a lucky case is how you get support tickets."}
       ]}
@@ -395,7 +395,7 @@ var T2=[
       {id:"read",w:1,label:"...and reads it.",test:function(g){return g.edge("service","db","reads");}}
     ],
     review:[
-      {q:"Nothing has moved yet. What did this step actually buy?",options:[
+      {q:"Nothing has moved yet. What did this step buy the migration?",options:[
         {t:"One place where a route can be pointed somewhere else without any caller knowing.",ok:true,
          why:"Every later step in this migration is a routing change. This is the thing that makes them routing changes."},
         {t:"A place to add caching and rate limits for the whole app.",

@@ -71,6 +71,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
+  min-height:100vh;display:flex;flex-direction:column;
   font-family:var(--font-body);color:var(--ink);background-color:var(--paper);
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:26px 26px;-webkit-font-smoothing:antialiased;line-height:1.55;
@@ -83,7 +84,7 @@ button{font:inherit;color:inherit}
 .lbl{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 /* every screen clears the sticky bar instead of sitting against it */
-main#view{display:block;padding-top:22px}
+main#view{display:block;padding-top:22px;flex:1 0 auto}
 
 .bar{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px)}
 .bar-in{display:flex;align-items:center;gap:16px;min-height:58px;flex-wrap:wrap;padding:8px 20px;max-width:1240px;margin:0 auto}
@@ -98,9 +99,9 @@ main#view{display:block;padding-top:22px}
 .rank-meter i{display:block;height:100%;background:var(--signal);border-radius:3px;transition:width .5s ease}
 .rank-xp{font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .theme-btn{
-  background:none;border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer;
-  color:var(--ink-soft);display:inline-flex;align-items:center;gap:7px;
-  font-family:var(--font-body);font-size:12.5px;line-height:1;
+  background:none;border:1px solid var(--line);border-radius:5px;padding:7px 13px;cursor:pointer;
+  color:var(--ink-soft);display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-body);font-size:12.5px;line-height:1.2;
 }
 .theme-btn:hover{color:var(--ink);background:var(--panel-2)}
 
@@ -497,7 +498,7 @@ details.src pre{margin:0;padding:0 13px 13px;font-family:var(--font-mono);font-s
 .cov span{font-family:var(--font-mono);font-size:11px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);color:var(--ink-faint)}
 .cov span.on{border-color:var(--pass);color:var(--pass);background:var(--pass-soft)}
 
-footer.foot{border-top:1px solid var(--line);margin-top:20px;padding:22px 0 40px;font-size:12.5px;color:var(--ink-faint)}
+footer.foot{border-top:1px solid var(--line);margin-top:20px;flex:0 0 auto;padding:22px 0 40px;font-size:12.5px;color:var(--ink-faint)}
 footer.foot .wrap{display:flex;gap:12px 24px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 footer.foot .foot-text{display:flex;flex-direction:column;gap:6px;min-width:0}
 footer.foot a{color:var(--blueprint)}
@@ -684,13 +685,9 @@ footer.foot a{color:var(--blueprint)}
 <footer class="foot">
   <div class="wrap">
     <div class="foot-text">
-      <span>The Junior track is playable. Mid and Senior are names and scenarios, not built yet.</span>
       <span>Curriculum shape follows <a href="https://github.com/puncsky/system-design-and-architecture">System Design and Architecture</a>.</span>
     </div>
-    <button class="theme-btn" id="theme" type="button">
-      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 5 5 0 0 1 0-13z" fill="currentColor"/></svg>
-      <span id="themeLabel">Use dark mode</span>
-    </button>
+    <button class="theme-btn" id="theme" type="button"><span id="themeLabel">Use dark mode</span></button>
   </div>
 </footer>
 
