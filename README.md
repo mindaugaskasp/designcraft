@@ -44,6 +44,11 @@ Both run in CI on every push (`.github/workflows/check.yml`), which also fails
 if `index.html` is not what `src/` currently builds — so an edit to `src/` that
 was never rebuilt turns the commit red instead of quietly serving stale code.
 
+The live site is published by that same workflow: the deploy job needs the check
+job, so a commit that fails validation never reaches GitHub Pages and the last
+good deployment keeps serving. Only `index.html` is published; the sources stay
+in the repository.
+
 `check.mjs` is the part worth knowing about. For every stage it asserts that the
 reference answer scores three stars at 100% structure, that the stage's starting
 graph does not already pass, that a perfect diagram with every question answered
