@@ -2820,6 +2820,14 @@ footer.foot a {
 .qcode code {
   white-space: pre;
 }
+.open-row > span {
+  color: var(--warn);
+}
+.open-row .dot {
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: 700;
+}
 </style>
 </head>
 
@@ -21068,10 +21076,22 @@ footer.foot a {
     const s = stageResult(live.ch.id, live.si);
     return s && s.fails || 0;
   }
+  function openEdges() {
+    return live.gr.edges.filter((e) => !e.to).length;
+  }
+  function openRowHTML() {
+    const n = openEdges();
+    if (!n) return "";
+    return '<li class="open-row"><span class="dot">!</span><span>' + plural(n, "arrow") + " unfinished, so left out of the grade.</span></li>";
+  }
+  function openTally() {
+    const n = openEdges();
+    return n ? " · " + n + " unfinished" : "";
+  }
   function hiddenChecks(rows, core, traps) {
-    byId("checks").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(rows, "check") + ", " + core + " of them required. You see them after your first submission.</span></li>";
+    byId("checks").innerHTML = openRowHTML() + '<li class="hidden-row"><span class="dot">?</span><span>' + plural(rows, "check") + ", " + core + " of them required. You see them after your first submission.</span></li>";
     byId("traps").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(traps, "thing") + " this stage is watching you not to do.</span></li>";
-    byId("tally").textContent = "after you submit";
+    byId("tally").textContent = "after you submit" + openTally();
   }
   function paintChecks() {
     if (!live.st) return;
@@ -21080,13 +21100,13 @@ footer.foot a {
       hiddenChecks(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
       return;
     }
-    byId("checks").innerHTML = res.rows.map(function(r) {
+    byId("checks").innerHTML = openRowHTML() + res.rows.map(function(r) {
       return '<li class="' + (r.pass ? "met " : "") + (r.core ? "core" : "") + '"><span class="dot">' + (r.pass ? "✓" : "") + "</span><span>" + esc(r.label) + (r.near ? '<span class="near">' + esc(r.near) + "</span>" : "") + "</span></li>";
     }).join("");
     byId("traps").innerHTML = res.traps.map(function(t) {
       return '<li class="avoid ' + (t.pass ? "met" : "broke") + '"><span class="dot">' + (t.pass ? "✓" : "×") + "</span><span>" + esc(t.label) + (t.detail ? '<span class="near">' + esc(t.detail) + "</span>" : "") + "</span></li>";
     }).join("");
-    byId("tally").textContent = Math.round(res.structure * 100) + "%" + (res.coreOk ? "" : " · a required row missing");
+    byId("tally").textContent = Math.round(res.structure * 100) + "%" + (res.coreOk ? "" : " · a required row missing") + openTally();
     glossify(byId("checks"));
     glossify(byId("traps"));
   }
@@ -22492,6 +22512,11 @@ footer.foot a {
     const broke = res.traps.filter((t) => !t.pass).length;
     return '<div class="bd"><div><b>' + Math.round(res.structure * 100) + "%</b><span>Structure</span></div><div><b>" + (res.answered ? res.right + "/" + st.review.length : "—") + "</b><span>Deep dive · " + Math.round(res.jw * 100) + "%</span></div><div><b>" + (res.trapsOk ? "clean" : broke + " broken") + "</b><span>Traps</span></div></div>";
   }
+  function openNoteHTML(gr) {
+    const n = (gr.edges || []).filter((e) => !e.to).length;
+    if (!n) return "";
+    return '<div class="unlock" style="border-color:var(--warn);background:var(--warn-soft)"><b>' + plural(n, "arrow") + " left unfinished.</b> " + (n === 1 ? "It was" : "They were") + " not graded. Join the open end to a block and submit again.</div>";
+  }
   function bindResult(ch, si, st) {
     const gn = maybe("goNext");
     if (gn) {
@@ -22528,10 +22553,10 @@ footer.foot a {
     el.innerHTML = '<div class="card pad result waiting"><details class="deep" id="deep"></details></div>';
     paintReview();
   }
-  function showResult(res, delta, quiet) {
+  function showResult(res, delta, quiet, gr = live.gr) {
     const ch = live.ch, st = live.st, si = live.si;
     const opening = !res.answered && res.diagramOk;
-    byId("result").innerHTML = '<div class="card pad result' + (res.stars >= 2 ? " pass" : "") + '"><div class="verdict">' + (opening ? "" : '<span class="bigstars">' + starHTML(res.stars) + "</span>") + "<h3>" + verdictOf(res) + "</h3>" + (delta > 0 ? '<span class="xp-won">+' + delta + " XP</span>" : "") + "</div>" + scoreBarHTML(res, st) + unlockHTML(res, ch, si) + deepNoteHTML(res) + gapsHTML(res, ch.prep && ch.prep.read || []) + '<details class="deep" id="deep"></details><p class="note" style="margin-top:16px">' + esc(st.debrief) + "</p>" + refHTML(res) + (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") + "</div>";
+    byId("result").innerHTML = '<div class="card pad result' + (res.stars >= 2 ? " pass" : "") + '"><div class="verdict">' + (opening ? "" : '<span class="bigstars">' + starHTML(res.stars) + "</span>") + "<h3>" + verdictOf(res) + "</h3>" + (delta > 0 ? '<span class="xp-won">+' + delta + " XP</span>" : "") + "</div>" + scoreBarHTML(res, st) + openNoteHTML(gr) + unlockHTML(res, ch, si) + deepNoteHTML(res) + gapsHTML(res, ch.prep && ch.prep.read || []) + '<details class="deep" id="deep"></details><p class="note" style="margin-top:16px">' + esc(st.debrief) + "</p>" + refHTML(res) + (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") + "</div>";
     paintReview();
     bindResult(ch, si, st);
     glossify(byId("result"));
@@ -22723,8 +22748,10 @@ footer.foot a {
     paintHints();
     sync();
     const prev = stageResult(ch.id, si);
-    if (prev) showResult(scoreAll(st, prev.graph || live.gr, prev.answers || live.answers), 0, true);
-    else showWaiting();
+    if (prev) {
+      const was = prev.graph || live.gr;
+      showResult(scoreAll(st, was, prev.answers || live.answers), 0, true, was);
+    } else showWaiting();
   }
 
   // src/app/router.ts

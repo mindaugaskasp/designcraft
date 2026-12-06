@@ -768,3 +768,6 @@ footer.foot a{color:var(--blueprint)}
   border-radius:8px;background:var(--panel-2);font-family:var(--font-mono);
   font-size:12.2px;line-height:1.6;color:var(--ink);tab-size:2}
 .qcode code{white-space:pre}
+
+.open-row>span{color:var(--warn)}
+.open-row .dot{border-color:var(--warn);color:var(--warn);font-weight:700}

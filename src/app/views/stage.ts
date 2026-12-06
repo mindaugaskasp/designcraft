@@ -201,6 +201,9 @@ export function viewChallenge(ch: Challenge, si: number): void {
   paintHints();
   sync();
   const prev = stageResult(ch.id, si);
-  if (prev) showResult(scoreAll(st, prev.graph || live.gr, prev.answers || live.answers), 0, true);
+  if (prev) {
+    const was = prev.graph || live.gr;
+    showResult(scoreAll(st, was, prev.answers || live.answers), 0, true, was);
+  }
   else showWaiting();
 }

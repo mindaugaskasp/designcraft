@@ -28,15 +28,33 @@ export function failCount(): number {
   return (s && s.fails) || 0;
 }
 
+/* Arrows with one end still in mid-air. They sit on the canvas and not in the
+ * system, so the panel counts them rather than let one pass for a decision. */
+function openEdges(): number {
+  return live.gr.edges.filter((e) => !e.to).length;
+}
+
+function openRowHTML(): string {
+  const n = openEdges();
+  if (!n) return "";
+  return '<li class="open-row"><span class="dot">!</span><span>' +
+    plural(n, "arrow") + ' unfinished, so left out of the grade.</span></li>';
+}
+
+function openTally(): string {
+  const n = openEdges();
+  return n ? " · " + n + " unfinished" : "";
+}
+
 function hiddenChecks(rows: number, core: number, traps: number): void {
-  byId("checks").innerHTML =
+  byId("checks").innerHTML = openRowHTML() +
     '<li class="hidden-row"><span class="dot">?</span><span>' +
     plural(rows, "check") + ', ' + core + ' of them required. You see them after your first submission.' +
     '</span></li>';
   byId("traps").innerHTML =
     '<li class="hidden-row"><span class="dot">?</span><span>' +
     plural(traps, "thing") + ' this stage is watching you not to do.</span></li>';
-  byId("tally").textContent = "after you submit";
+  byId("tally").textContent = "after you submit" + openTally();
 }
 
 /** What the current diagram passes, as the player draws it. */
@@ -47,7 +65,7 @@ export function paintChecks(): void {
     hiddenChecks(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
     return;
   }
-  byId("checks").innerHTML = res.rows.map(function (r) {
+  byId("checks").innerHTML = openRowHTML() + res.rows.map(function (r) {
     return '<li class="' + (r.pass ? "met " : "") + (r.core ? "core" : "") + '">' +
       '<span class="dot">' + (r.pass ? "✓" : "") + '</span>' +
       '<span>' + esc(r.label) + (r.near ? '<span class="near">' + esc(r.near) + '</span>' : "") +
@@ -59,7 +77,7 @@ export function paintChecks(): void {
       (t.detail ? '<span class="near">' + esc(t.detail) + '</span>' : "") + '</span></li>';
   }).join("");
   byId("tally").textContent = Math.round(res.structure * 100) + "%" +
-    (res.coreOk ? "" : " · a required row missing");
+    (res.coreOk ? "" : " · a required row missing") + openTally();
   glossify(byId("checks"));
   glossify(byId("traps"));
 }

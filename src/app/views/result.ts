@@ -1,7 +1,7 @@
-import type {Challenge, Question, Score, Stage} from "../../model/types.ts";
+import type {Challenge, Question, Score, Stage, Wiring} from "../../model/types.ts";
 import {toMermaid} from "../../model/mermaid.ts";
 import {DEFAULT_JUDGE_WEIGHT, scoreAll} from "../../model/scoring.ts";
-import {byId, clone, esc, maybe, qs, starHTML} from "../dom.ts";
+import {byId, clone, esc, maybe, plural, qs, starHTML} from "../dom.ts";
 import {draw} from "../diagram.ts";
 import {glossify} from "../gloss.ts";
 import {gapsHTML} from "./gaps.ts";
@@ -109,6 +109,17 @@ function scoreBarHTML(res: Score, st: Stage): string {
   '</div>';
 }
 
+/* An unfinished arrow was on the canvas when this was graded, and the grader
+ * never saw it. Said here so nobody reads the verdict wondering why. */
+function openNoteHTML(gr: Wiring): string {
+  const n = (gr.edges || []).filter((e) => !e.to).length;
+  if (!n) return "";
+  return '<div class="unlock" style="border-color:var(--warn);background:var(--warn-soft)">' +
+    '<b>' + plural(n, "arrow") + ' left unfinished.</b> ' +
+    (n === 1 ? "It was" : "They were") + ' not graded. Join the open end to a block ' +
+    'and submit again.</div>';
+}
+
 function bindResult(ch: Challenge, si: number, st: Stage): void {
   const gn = maybe("goNext");
   if (gn) {
@@ -152,7 +163,8 @@ export function showWaiting(): void {
 }
 
 /** The verdict card. `quiet` marks a result carried over from a past visit. */
-export function showResult(res: Score, delta: number, quiet: boolean): void {
+export function showResult(res: Score, delta: number, quiet: boolean,
+  gr: Wiring = live.gr): void {
   const ch = live.ch as Challenge, st = live.st as Stage, si = live.si;
   const opening = !res.answered && res.diagramOk;
 
@@ -162,6 +174,7 @@ export function showResult(res: Score, delta: number, quiet: boolean): void {
       '<h3>' + verdictOf(res) + '</h3>' +
       (delta > 0 ? '<span class="xp-won">+' + delta + ' XP</span>' : "") + '</div>' +
     scoreBarHTML(res, st) +
+    openNoteHTML(gr) +
     unlockHTML(res, ch, si) +
     deepNoteHTML(res) +
     gapsHTML(res, (ch.prep && ch.prep.read) || []) +
