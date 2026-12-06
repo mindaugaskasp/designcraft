@@ -1,5 +1,5 @@
 import type {Challenge} from "../../model/types.ts";
-import {MS} from "../links.ts";
+import {MDN, MS, MSB} from "../links.ts";
 
 export const photoStorage: Challenge = {
   id:"photo-storage",title:"Photo storage",tags:["object storage","CDN","upload path"],
@@ -9,6 +9,7 @@ export const photoStorage: Challenge = {
   concepts:[
     {name:"Valet key",text:"The service hands out a short-lived credential and the client talks to storage directly. Your servers never touch the payload.",link:{label:"Azure patterns: Valet Key",href:MS+"valet-key"}},
     {name:"Static content hosting",text:"Files that never change belong in object storage behind a CDN, not in a database row.",link:{label:"Azure patterns: Static Content Hosting",href:MS+"static-content-hosting"}},
+    {name:"Edge caching",text:"A CDN keeps a copy of a file in cities near your readers and answers from there. The second person to ask never reaches your storage at all. You tell it how long to keep a copy; a file that never changes is the easy case, because the answer is a year.",link:{label:"Azure: CDN best practices",href:MSB+"cdn"}},
     {name:"Metadata separation",text:"The database keeps a key, a size and a content type. That is a small row, not eight megabytes.",link:{label:"AWS S3: Object metadata",href:"https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html"}}
   ],
   seed:{blocks:[{id:"b1",type:"client",x:52,y:190}],edges:[]},
@@ -59,7 +60,10 @@ export const photoStorage: Challenge = {
         test:function(g){return g.edge("service","client","presigned URL")||g.edge("client","service","presigned URL");}},
       {id:"auth",w:1,label:"The client still talks to the service first.",test:function(g){return g.edge("client","service");}},
       {id:"meta",w:2,label:"The database keeps metadata only.",test:function(g){return g.edge("service","db");}},
-      {id:"cdn",w:2,label:"A CDN fronts the reads.",test:function(g){return g.has("cdn");}},
+      {id:"cdn",w:2,label:"A CDN fronts the reads.",
+        why:"A copy near the reader, answered without touching your storage or your servers.",
+        link:{label:"Azure: CDN best practices",href:MSB+"cdn"},
+        test:function(g){return g.has("cdn");}},
       {id:"cdnread",w:2,label:"Pages load the photo from the CDN.",why:"2.1M daily reads of immutable files is what an edge cache is for.",link:{label:"Static Content Hosting",href:MS+"static-content-hosting"},
         test:function(g){return g.edge("cdn","client")||g.edge("client","cdn");}}
     ],
@@ -117,7 +121,10 @@ export const photoStorage: Challenge = {
       {id:"consume",w:2,label:"The worker picks the job up.",test:function(g){return g.link("queue","worker")||g.edge("objstore","worker");}},
       {id:"write",w:2,label:"The resized version is written back to storage.",
         test:function(g){return g.edge("worker","objstore");}},
-      {id:"cdn",w:2,label:"The CDN still serves the gallery.",test:function(g){return g.has("cdn")&&g.edge("cdn","client");}},
+      {id:"cdn",w:2,label:"The CDN still serves the gallery.",
+        why:"Resizing cuts the bytes. The edge cache is what stops them leaving twice.",
+        link:{label:"Azure: CDN best practices",href:MSB+"cdn"},
+        test:function(g){return g.has("cdn")&&g.edge("cdn","client");}},
       {id:"meta",w:1,label:"The database still holds the metadata.",test:function(g){return g.edge("service","db");}}
     ],
     traps:[
@@ -176,7 +183,11 @@ export const photoStorage: Challenge = {
     {t:"Presigned URLs",src:"AWS",href:"https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html",
      why:"The concrete version of the same idea."},
     {t:"Static Content Hosting",src:"Microsoft",href:MS+"static-content-hosting",
-     why:"Serving files from storage and an edge cache instead of from your app."}
+     why:"Serving files from storage and an edge cache instead of from your app."},
+    {t:"Content delivery networks",src:"Microsoft",href:MSB+"cdn",
+     why:"What an edge cache does for you, what it costs, and when it is the wrong tool."},
+    {t:"HTTP caching",src:"MDN",href:MDN+"HTTP/Guides/Caching",
+     why:"The headers that decide how long a CDN keeps your file, and how you change one early."}
   ]
 },
 };

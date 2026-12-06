@@ -51,10 +51,6 @@ export function anchorTo(a: Block, px: number, py: number): Pt {
   return [ax + dx * s, ay + dy * s];
 }
 
-function anchorPt(a: Block, b: Block): Pt {
-  return anchorTo(a, b.x + BW / 2, b.y + BH / 2);
-}
-
 export function clampLbl(v: number, max: number): number {
   return Math.max(12, Math.min(max - 12, v));
 }
@@ -97,24 +93,71 @@ function elbowRoute(a: Block, b: Block, bow: number, bend: Pt | null): Route {
           mx: (p1[0] + p2[0]) / 2, my: gy, ox: 0, oy: -1, p1, p2};
 }
 
-/** A curve through the point the player dragged the arrow to. */
-function bentRoute(a: Block, b: Block, bend: Pt): Route {
-  const p1 = anchorTo(a, bend[0], bend[1]), p2 = anchorTo(b, bend[0], bend[1]);
-  const kx = 2 * bend[0] - (p1[0] + p2[0]) / 2, ky = 2 * bend[1] - (p1[1] + p2[1]) / 2;
-  const vx = p2[0] - p1[0], vy = p2[1] - p1[1], vl = Math.sqrt(vx * vx + vy * vy) || 1;
-  return {d: "M" + p1[0] + "," + p1[1] + " Q" + kx + "," + ky + " " + p2[0] + "," + p2[1],
-          mx: bend[0], my: bend[1], ox: vy / vl, oy: -vx / vl, p1, p2};
+/* An arrow leaves and arrives square to the side it touches, the way a hand
+ * draws one. Which side that is depends only on where the other end sits. */
+const NORM: Record<Side, Pt> = {t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0]};
+
+function exitSide(a: Block, tx: number, ty: number): Side {
+  const hb = halfBox(a), dx = tx - (a.x + BW / 2), dy = ty - (a.y + BH / 2);
+  if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
+  return dy > 0 ? "b" : "t";
 }
 
-/** The default: a gentle curve, bowed aside when arrows share a pair of blocks. */
+/* Arrows between the same two blocks leave from different spots on the side
+ * rather than from one, so they read as two routes and not a split hair. */
+function portPt(a: Block, side: Side, slide: number): Pt {
+  const p = sidePt(a, side), hb = halfBox(a), n = NORM[side];
+  const room = (side === "t" || side === "b" ? hb[0] : hb[1]) - 16;
+  const s = Math.max(-room, Math.min(room, slide));
+  const along: Pt = side === "t" || side === "b" ? [1, 0] : [0, 1];
+  return [p[0] + along[0] * s + n[0] * 4, p[1] + along[1] * s + n[1] * 4];
+}
+
+/* How far the handles reach: enough to round the corner, never so far that a
+ * short hop balloons. */
+function reach(p1: Pt, p2: Pt): number {
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+  return Math.max(26, Math.min(150, Math.sqrt(dx * dx + dy * dy) * 0.42));
+}
+
+function cubic(p1: Pt, c1: Pt, c2: Pt, p2: Pt): Route {
+  /* The point and the direction halfway along, for the label to sit beside. */
+  const mx = (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8;
+  const my = (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8;
+  const tx = 0.75 * (c1[0] - p1[0]) + 1.5 * (c2[0] - c1[0]) + 0.75 * (p2[0] - c2[0]);
+  const ty = 0.75 * (c1[1] - p1[1]) + 1.5 * (c2[1] - c1[1]) + 0.75 * (p2[1] - c2[1]);
+  const tl = Math.sqrt(tx * tx + ty * ty) || 1;
+  return {d: "M" + p1[0] + "," + p1[1] + " C" + c1[0] + "," + c1[1] +
+             " " + c2[0] + "," + c2[1] + " " + p2[0] + "," + p2[1],
+          mx, my, ox: ty / tl, oy: -tx / tl, p1, p2};
+}
+
+/** A curve through the point the player dragged the arrow to. */
+function bentRoute(a: Block, b: Block, bend: Pt): Route {
+  const sa = exitSide(a, bend[0], bend[1]), sb = exitSide(b, bend[0], bend[1]);
+  const p1 = portPt(a, sa, 0), p2 = portPt(b, sb, 0);
+  const k = reach(p1, p2);
+  const c1: Pt = [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k];
+  const c2: Pt = [p2[0] + NORM[sb][0] * k, p2[1] + NORM[sb][1] * k];
+  /* Both handles move together by four thirds of the gap, which is what it
+   * takes to pull the halfway point onto the spot under the cursor. */
+  const hx = (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8;
+  const hy = (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8;
+  const dx = (bend[0] - hx) * 4 / 3, dy = (bend[1] - hy) * 4 / 3;
+  const r = cubic(p1, [c1[0] + dx, c1[1] + dy], [c2[0] + dx, c2[1] + dy], p2);
+  return {...r, mx: bend[0], my: bend[1]};
+}
+
+/** The default: square off each block, bowed aside when arrows share a pair. */
 function curveRoute(a: Block, b: Block, bow: number): Route {
-  const p1 = anchorPt(a, b), p2 = anchorPt(b, a);
-  const ux = p2[0] - p1[0], uy = p2[1] - p1[1], ul = Math.sqrt(ux * ux + uy * uy) || 1;
-  const nx = uy / ul, ny = -ux / ul;
-  const cx = (p1[0] + p2[0]) / 2 + nx * bow * 2, cy = (p1[1] + p2[1]) / 2 + ny * bow * 2;
-  return {d: "M" + p1[0] + "," + p1[1] + " Q" + cx + "," + cy + " " + p2[0] + "," + p2[1],
-          mx: (p1[0] + 2 * cx + p2[0]) / 4, my: (p1[1] + 2 * cy + p2[1]) / 4,
-          ox: nx, oy: ny, p1, p2};
+  const ac: Pt = [a.x + BW / 2, a.y + BH / 2], bc: Pt = [b.x + BW / 2, b.y + BH / 2];
+  const sa = exitSide(a, bc[0], bc[1]), sb = exitSide(b, ac[0], ac[1]);
+  /* Both ends slide the same way, so a there-and-back pair runs as two lanes.
+   * Flipping the sign at the far end would hand them the very same two points. */
+  const p1 = portPt(a, sa, bow), p2 = portPt(b, sb, bow);
+  const k = reach(p1, p2);
+  return cubic(p1, [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k],
+               [p2[0] + NORM[sb][0] * k, p2[1] + NORM[sb][1] * k], p2);
 }
 
 /** Everything the canvas needs to draw one arrow and place its label. */

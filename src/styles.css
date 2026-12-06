@@ -725,3 +725,28 @@ footer.foot a{color:var(--blueprint)}
   .ptable{font-size:12.5px}
   .ptable td,.ptable th{padding-left:0;padding-right:8px}
 }
+.nb{margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line-soft)}
+.nb:first-of-type{border-top:0;padding-top:4px}
+.nbname{margin:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+.nbname span{margin-left:8px;font-family:var(--font-mono);font-size:9.5px;font-weight:400;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint)}
+.nbwhat{margin:4px 0 8px;font-size:13px;line-height:1.5;color:var(--ink-dim)}
+.nb .gapreads{gap:6px}
+.nb .gapread{padding:6px 10px;font-size:12px}
+/* A coloured arrow: the line, its head (context-stroke), and its label chip. */
+.wire.c-edge{stroke:var(--fam-edge)}
+.wire.c-app{stroke:var(--fam-app)}
+.wire.c-data{stroke:var(--fam-data)}
+.wire.c-msg{stroke:var(--fam-msg)}
+.wire.c-ext{stroke:var(--fam-ext)}
+.wire-lbl.c-edge{border-color:var(--fam-edge)}
+.wire-lbl.c-app{border-color:var(--fam-app)}
+.wire-lbl.c-data{border-color:var(--fam-data)}
+.wire-lbl.c-msg{border-color:var(--fam-msg)}
+.wire-lbl.c-ext{border-color:var(--fam-ext)}
+.wtint{color:var(--ink-faint)}
+.wtint.c-edge{color:var(--fam-edge)}
+.wtint.c-app{color:var(--fam-app)}
+.wtint.c-data{color:var(--fam-data)}
+.wtint.c-msg{color:var(--fam-msg)}
+.wtint.c-ext{color:var(--fam-ext)}

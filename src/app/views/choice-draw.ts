@@ -104,7 +104,7 @@ function bindDrawStage(p: PickSet, ch: Challenge): void {
   rc.addEventListener("click", function () {
     if (rc.dataset.sure !== "1") {
       rc.dataset.sure = "1";
-      rc.textContent = "Discard this diagram?";
+      rc.textContent = "Clear the canvas?";
       return;
     }
     rc.dataset.sure = "";
@@ -113,6 +113,7 @@ function bindDrawStage(p: PickSet, ch: Challenge): void {
     live.gr = startGraph(ch, 0);
     live.sel = null;
     live.selEdge = null;
+    live.ok = "Back to the starting canvas. Undo brings it back.";
     sync();
   });
   byId("submit").addEventListener("click", function () { submitDraw(p); });

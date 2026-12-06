@@ -2,6 +2,7 @@ import type {Challenge, Stage} from "../../model/types.ts";
 import {scoreAll} from "../../model/scoring.ts";
 import {byId, esc, maybe, qs, view} from "../dom.ts";
 import {glossify} from "../gloss.ts";
+import {newBlocksHTML} from "./newblocks.ts";
 import {stageResult} from "../progress.ts";
 import {save, state} from "../state.ts";
 import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
@@ -52,6 +53,7 @@ function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string 
     '<h1>' + esc(ch.system) + '</h1>' +
     asksHTML(ch, si, st) +
     requirementsHTML(ch, si, st) +
+    newBlocksHTML(ch.id, si) +
     '<details class="fold"><summary>Concepts</summary>' +
       ch.concepts.map(conceptHTML).join("") + '</details>' +
     '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p>' +
@@ -66,7 +68,7 @@ function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string 
 }
 
 /** The right column: the canvas, your notes, the deep dive and the verdict. */
-function studioHTML(st: Stage): string {
+function studioHTML(st: Stage, si: number): string {
   return '<div class="studio">' +
     canvasHTML() +
     '<div class="card pad notes">' +
@@ -75,7 +77,8 @@ function studioHTML(st: Stage): string {
       '<textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div>' +
     '<div class="actions">' +
       '<button class="btn" type="button" id="submit">Submit design</button>' +
-      '<button class="btn ghost" type="button" id="resetCode">Start over</button>' +
+      '<button class="btn ghost" type="button" id="resetCode">' +
+        esc(resetWords(si).idle) + '</button>' +
       '<span class="spacer"></span>' +
       '<span class="lbl">' + st.xp + ' XP at three stars</span>' +
     '</div>' +
@@ -105,21 +108,33 @@ function loadStage(ch: Challenge, si: number): void {
   live.armed = null;
 }
 
-/** Start over: one click arms it, the second discards the draft. */
+/* The button puts back what the stage opened with, which after stage one is
+ * the diagram you finished the stage before with. Saying so is the whole
+ * point: "Start over" reads like an empty canvas, and it never was one. */
+function resetWords(si: number): {idle: string; sure: string} {
+  if (si === 0) return {idle: "Start over", sure: "Clear the canvas?"};
+  return {idle: "Back to stage " + si,
+    sure: "Replace this with the stage " + si + " diagram?"};
+}
+
+/** One click arms it, the second puts the stage's opening diagram back. */
 function bindReset(ch: Challenge, si: number): void {
   const rc = byId<HTMLButtonElement>("resetCode");
+  const words = resetWords(si);
   rc.addEventListener("click", function () {
     if (rc.dataset.sure !== "1") {
       rc.dataset.sure = "1";
-      rc.textContent = "Discard this diagram?";
+      rc.textContent = words.sure;
       return;
     }
     rc.dataset.sure = "";
-    rc.textContent = "Start over";
+    rc.textContent = words.idle;
     delete state.drafts[draftKey()];
     live.gr = startGraph(ch, si);
     live.sel = null;
     live.selEdge = null;
+    live.ok = si === 0 ? "Back to the starting canvas. Undo brings it back."
+      : "Back to the stage " + si + " diagram. Undo brings yours back.";
     sync();
   });
 }
@@ -179,7 +194,7 @@ export function viewChallenge(ch: Challenge, si: number): void {
 
   view().innerHTML =
     '<div class="wrap">' + stagebarHTML(ch, si) +
-      '<div class="play">' + briefHTML(ch, si, st, hs.length) + studioHTML(st) + '</div>' +
+      '<div class="play">' + briefHTML(ch, si, st, hs.length) + studioHTML(st, si) + '</div>' +
     '</div>';
 
   bindStage(ch, si, hs.length);

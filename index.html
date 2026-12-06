@@ -2688,6 +2688,91 @@ footer.foot a {
     padding-right: 8px;
   }
 }
+.nb {
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+.nb:first-of-type {
+  border-top: 0;
+  padding-top: 4px;
+}
+.nbname {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.nbname span {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.nbwhat {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+.nb .gapreads {
+  gap: 6px;
+}
+.nb .gapread {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.wire.c-edge {
+  stroke: var(--fam-edge);
+}
+.wire.c-app {
+  stroke: var(--fam-app);
+}
+.wire.c-data {
+  stroke: var(--fam-data);
+}
+.wire.c-msg {
+  stroke: var(--fam-msg);
+}
+.wire.c-ext {
+  stroke: var(--fam-ext);
+}
+.wire-lbl.c-edge {
+  border-color: var(--fam-edge);
+}
+.wire-lbl.c-app {
+  border-color: var(--fam-app);
+}
+.wire-lbl.c-data {
+  border-color: var(--fam-data);
+}
+.wire-lbl.c-msg {
+  border-color: var(--fam-msg);
+}
+.wire-lbl.c-ext {
+  border-color: var(--fam-ext);
+}
+.wtint {
+  color: var(--ink-faint);
+}
+.wtint.c-edge {
+  color: var(--fam-edge);
+}
+.wtint.c-app {
+  color: var(--fam-app);
+}
+.wtint.c-data {
+  color: var(--fam-data);
+}
+.wtint.c-msg {
+  color: var(--fam-msg);
+}
+.wtint.c-ext {
+  color: var(--fam-ext);
+}
 </style>
 </head>
 
@@ -2845,6 +2930,9 @@ footer.foot a {
     { k: "DLQ", re: /\bDLQ\b/, tip: "Dead-letter queue: where a job is parked after it has failed too many times, so a person can look at it." },
     { k: "presigned", re: /\bpresigned\b/i, tip: "A link with permission and an expiry built into it, letting whoever holds it read or write one file in storage directly." },
     { k: "egress", re: /\begress\b/i, tip: "Bytes leaving your provider's network. Most clouds bill you for them." },
+    { k: "CDN", re: /\bCDN\b/, tip: "Content delivery network: machines in cities near your readers that keep a copy of a file and answer for it, so most requests never reach you. You set how long a copy is kept." },
+    { k: "edge cache", re: /\bedge cache\b/i, tip: "The copy a CDN holds close to the reader. A hit is answered there; a miss is fetched from you once and then held." },
+    { k: "origin", re: /\borigin\b/i, tip: "What a CDN fetches from when it has no copy: your storage, or your servers." },
     { k: "fan-out", re: /\bfan-out\b/i, tip: "Delivering one message to many recipients." },
     { k: "stateless", re: /\bstateless\b/i, tip: "Any instance can answer any request, because nothing is kept in one process's memory." },
     { k: "sticky sessions", re: /\bsticky sessions\b/i, tip: "The load balancer keeps sending the same user back to the same instance, so that instance's memory still has their session." },
@@ -4216,6 +4304,7 @@ footer.foot a {
     concepts: [
       { name: "Valet key", text: "The service hands out a short-lived credential and the client talks to storage directly. Your servers never touch the payload.", link: { label: "Azure patterns: Valet Key", href: MS + "valet-key" } },
       { name: "Static content hosting", text: "Files that never change belong in object storage behind a CDN, not in a database row.", link: { label: "Azure patterns: Static Content Hosting", href: MS + "static-content-hosting" } },
+      { name: "Edge caching", text: "A CDN keeps a copy of a file in cities near your readers and answers from there. The second person to ask never reaches your storage at all. You tell it how long to keep a copy; a file that never changes is the easy case, because the answer is a year.", link: { label: "Azure: CDN best practices", href: MSB + "cdn" } },
       { name: "Metadata separation", text: "The database keeps a key, a size and a content type. That is a small row, not eight megabytes.", link: { label: "AWS S3: Object metadata", href: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingMetadata.html" } }
     ],
     seed: { blocks: [{ id: "b1", type: "client", x: 52, y: 190 }], edges: [] },
@@ -4312,9 +4401,16 @@ footer.foot a {
           { id: "meta", w: 2, label: "The database keeps metadata only.", test: function(g) {
             return g.edge("service", "db");
           } },
-          { id: "cdn", w: 2, label: "A CDN fronts the reads.", test: function(g) {
-            return g.has("cdn");
-          } },
+          {
+            id: "cdn",
+            w: 2,
+            label: "A CDN fronts the reads.",
+            why: "A copy near the reader, answered without touching your storage or your servers.",
+            link: { label: "Azure: CDN best practices", href: MSB + "cdn" },
+            test: function(g) {
+              return g.has("cdn");
+            }
+          },
           {
             id: "cdnread",
             w: 2,
@@ -4428,9 +4524,16 @@ footer.foot a {
               return g.edge("worker", "objstore");
             }
           },
-          { id: "cdn", w: 2, label: "The CDN still serves the gallery.", test: function(g) {
-            return g.has("cdn") && g.edge("cdn", "client");
-          } },
+          {
+            id: "cdn",
+            w: 2,
+            label: "The CDN still serves the gallery.",
+            why: "Resizing cuts the bytes. The edge cache is what stops them leaving twice.",
+            link: { label: "Azure: CDN best practices", href: MSB + "cdn" },
+            test: function(g) {
+              return g.has("cdn") && g.edge("cdn", "client");
+            }
+          },
           { id: "meta", w: 1, label: "The database still holds the metadata.", test: function(g) {
             return g.edge("service", "db");
           } }
@@ -4545,6 +4648,18 @@ footer.foot a {
           src: "Microsoft",
           href: MS + "static-content-hosting",
           why: "Serving files from storage and an edge cache instead of from your app."
+        },
+        {
+          t: "Content delivery networks",
+          src: "Microsoft",
+          href: MSB + "cdn",
+          why: "What an edge cache does for you, what it costs, and when it is the wrong tool."
+        },
+        {
+          t: "HTTP caching",
+          src: "MDN",
+          href: MDN + "HTTP/Guides/Caching",
+          why: "The headers that decide how long a CDN keeps your file, and how you change one early."
         }
       ]
     }
@@ -19065,17 +19180,6 @@ footer.foot a {
     if (side === "l") return [cx - hb[0], cy];
     return [cx + hb[0], cy];
   }
-  function anchorTo(a, px, py) {
-    const ax = a.x + BW / 2, ay = a.y + BH / 2;
-    const dx = px - ax, dy = py - ay;
-    if (!dx && !dy) return [ax, ay];
-    const hb = halfBox(a);
-    const s = Math.min(dx ? (hb[0] + 4) / Math.abs(dx) : 1e9, dy ? (hb[1] + 4) / Math.abs(dy) : 1e9);
-    return [ax + dx * s, ay + dy * s];
-  }
-  function anchorPt(a, b) {
-    return anchorTo(a, b.x + BW / 2, b.y + BH / 2);
-  }
   function clampLbl(v, max) {
     return Math.max(12, Math.min(max - 12, v));
   }
@@ -19122,34 +19226,62 @@ footer.foot a {
       p2
     };
   }
-  function bentRoute(a, b, bend) {
-    const p1 = anchorTo(a, bend[0], bend[1]), p2 = anchorTo(b, bend[0], bend[1]);
-    const kx = 2 * bend[0] - (p1[0] + p2[0]) / 2, ky = 2 * bend[1] - (p1[1] + p2[1]) / 2;
-    const vx = p2[0] - p1[0], vy = p2[1] - p1[1], vl = Math.sqrt(vx * vx + vy * vy) || 1;
+  var NORM = { t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0] };
+  function exitSide(a, tx, ty) {
+    const hb = halfBox(a), dx = tx - (a.x + BW / 2), dy = ty - (a.y + BH / 2);
+    if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
+    return dy > 0 ? "b" : "t";
+  }
+  function portPt(a, side, slide) {
+    const p = sidePt(a, side), hb = halfBox(a), n = NORM[side];
+    const room = (side === "t" || side === "b" ? hb[0] : hb[1]) - 16;
+    const s = Math.max(-room, Math.min(room, slide));
+    const along = side === "t" || side === "b" ? [1, 0] : [0, 1];
+    return [p[0] + along[0] * s + n[0] * 4, p[1] + along[1] * s + n[1] * 4];
+  }
+  function reach(p1, p2) {
+    const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+    return Math.max(26, Math.min(150, Math.sqrt(dx * dx + dy * dy) * 0.42));
+  }
+  function cubic(p1, c1, c2, p2) {
+    const mx = (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8;
+    const my = (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8;
+    const tx = 0.75 * (c1[0] - p1[0]) + 1.5 * (c2[0] - c1[0]) + 0.75 * (p2[0] - c2[0]);
+    const ty = 0.75 * (c1[1] - p1[1]) + 1.5 * (c2[1] - c1[1]) + 0.75 * (p2[1] - c2[1]);
+    const tl = Math.sqrt(tx * tx + ty * ty) || 1;
     return {
-      d: "M" + p1[0] + "," + p1[1] + " Q" + kx + "," + ky + " " + p2[0] + "," + p2[1],
-      mx: bend[0],
-      my: bend[1],
-      ox: vy / vl,
-      oy: -vx / vl,
+      d: "M" + p1[0] + "," + p1[1] + " C" + c1[0] + "," + c1[1] + " " + c2[0] + "," + c2[1] + " " + p2[0] + "," + p2[1],
+      mx,
+      my,
+      ox: ty / tl,
+      oy: -tx / tl,
       p1,
       p2
     };
   }
+  function bentRoute(a, b, bend) {
+    const sa = exitSide(a, bend[0], bend[1]), sb = exitSide(b, bend[0], bend[1]);
+    const p1 = portPt(a, sa, 0), p2 = portPt(b, sb, 0);
+    const k = reach(p1, p2);
+    const c1 = [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k];
+    const c2 = [p2[0] + NORM[sb][0] * k, p2[1] + NORM[sb][1] * k];
+    const hx = (p1[0] + 3 * c1[0] + 3 * c2[0] + p2[0]) / 8;
+    const hy = (p1[1] + 3 * c1[1] + 3 * c2[1] + p2[1]) / 8;
+    const dx = (bend[0] - hx) * 4 / 3, dy = (bend[1] - hy) * 4 / 3;
+    const r = cubic(p1, [c1[0] + dx, c1[1] + dy], [c2[0] + dx, c2[1] + dy], p2);
+    return { ...r, mx: bend[0], my: bend[1] };
+  }
   function curveRoute(a, b, bow) {
-    const p1 = anchorPt(a, b), p2 = anchorPt(b, a);
-    const ux = p2[0] - p1[0], uy = p2[1] - p1[1], ul = Math.sqrt(ux * ux + uy * uy) || 1;
-    const nx = uy / ul, ny = -ux / ul;
-    const cx = (p1[0] + p2[0]) / 2 + nx * bow * 2, cy = (p1[1] + p2[1]) / 2 + ny * bow * 2;
-    return {
-      d: "M" + p1[0] + "," + p1[1] + " Q" + cx + "," + cy + " " + p2[0] + "," + p2[1],
-      mx: (p1[0] + 2 * cx + p2[0]) / 4,
-      my: (p1[1] + 2 * cy + p2[1]) / 4,
-      ox: nx,
-      oy: ny,
+    const ac = [a.x + BW / 2, a.y + BH / 2], bc = [b.x + BW / 2, b.y + BH / 2];
+    const sa = exitSide(a, bc[0], bc[1]), sb = exitSide(b, ac[0], ac[1]);
+    const p1 = portPt(a, sa, bow), p2 = portPt(b, sb, bow);
+    const k = reach(p1, p2);
+    return cubic(
       p1,
+      [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k],
+      [p2[0] + NORM[sb][0] * k, p2[1] + NORM[sb][1] * k],
       p2
-    };
+    );
   }
   function edgeGeom(gr, e) {
     const byId2 = {};
@@ -19215,7 +19347,7 @@ footer.foot a {
       }
       (adj[from] = adj[from] || []).push(to);
     });
-    function reach(startIds, goals, blocked) {
+    function reach2(startIds, goals, blocked) {
       const seen = {};
       const q = [];
       startIds.forEach(function(s) {
@@ -19242,7 +19374,7 @@ footer.foot a {
       });
       return s;
     }
-    return { blocks, edges, typeOf, ids, setOf, reach };
+    return { blocks, edges, typeOf, ids, setOf, reach: reach2 };
   }
   function edgeQueries(ix) {
     const { edges, typeOf } = ix;
@@ -19726,9 +19858,21 @@ footer.foot a {
     });
     return hit;
   }
+  var WIRE_COLOURS = ["", "edge", "app", "data", "msg", "ext"];
+  var COLOUR_NAME = {
+    "": "plain",
+    edge: "blue",
+    app: "violet",
+    data: "green",
+    msg: "amber",
+    ext: "red"
+  };
+  function colourClass(e) {
+    return e.c && WIRE_COLOURS.indexOf(e.c) > 0 ? " c-" + e.c : "";
+  }
   function arrow(g, e, i) {
     const sel = live.selEdge === i;
-    const pa = svgPath(g.d, "wire" + (sel ? " sel" : ""));
+    const pa = svgPath(g.d, "wire" + colourClass(e) + (sel ? " sel" : ""));
     pa.setAttribute("id", "w" + i);
     pa.setAttribute("marker-end", sel ? "url(#ahs)" : "url(#ah)");
     if (e.both) pa.setAttribute("marker-start", sel ? "url(#ahbs)" : "url(#ahb)");
@@ -19812,6 +19956,21 @@ footer.foot a {
       }
     );
     route2.setAttribute("aria-pressed", e.rt === "elbow" || bent ? "true" : "false");
+    const next = WIRE_COLOURS[(WIRE_COLOURS.indexOf(e.c || "") + 1) % WIRE_COLOURS.length];
+    const tint = toolButton(
+      "wtint" + colourClass(e),
+      "●",
+      "Colour this arrow " + COLOUR_NAME[next],
+      "Colour the link between " + an + " and " + bn + " " + COLOUR_NAME[next],
+      function() {
+        if (next) {
+          e.c = next;
+        } else {
+          delete e.c;
+        }
+        live.selEdge = i;
+      }
+    );
     const kill = toolButton(
       "wkill",
       "×",
@@ -19822,7 +19981,7 @@ footer.foot a {
         live.selEdge = null;
       }
     );
-    [swap, both, route2, kill].forEach((b) => tools.appendChild(b));
+    [swap, both, route2, tint, kill].forEach((b) => tools.appendChild(b));
     return tools;
   }
   function bindPillDrag(cv, pill, g, e, i) {
@@ -19892,7 +20051,7 @@ footer.foot a {
   }
   function labelPill(cv, g, e, i) {
     const pill = document.createElement("div");
-    pill.className = "wire-lbl" + (live.selEdge === i ? " sel" : "");
+    pill.className = "wire-lbl" + colourClass(e) + (live.selEdge === i ? " sel" : "");
     pill.setAttribute("data-edge", String(i));
     pill.style.left = g.lx + "px";
     pill.style.top = g.ly + "px";
@@ -20728,7 +20887,7 @@ footer.foot a {
   }
 
   // src/app/studio/canvas.html
-  var canvas_default = '<div class="card" style="overflow:hidden">\n  <div class="studio-top">\n    <span class="lbl">Canvas</span>\n    <button class="flowtog" type="button" id="flowTog">Flow</button>\n    <span class="lbl" style="margin-left:auto" id="counts"></span>\n  </div>\n  <div class="palette" id="palette"></div>\n  <div class="canvas-scroll">\n    <div class="canvas" id="canvas">\n      <svg class="wires" id="wires" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true">\n        <defs>\n          <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n          <marker id="ahb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahbs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n        </defs>\n      </svg>\n      <svg class="pkts" id="pkts" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true"></svg>\n    </div>\n  </div>\n  <div class="status" id="status"></div>\n  <details class="src">\n    <summary>Generated Mermaid</summary>\n    <pre id="mmd"></pre>\n    <div style="padding:0 13px 13px">\n      <button class="btn ghost sm" type="button" id="copyMmd">Copy</button>\n    </div>\n  </details>\n</div>\n';
+  var canvas_default = '<div class="card" style="overflow:hidden">\n  <div class="studio-top">\n    <span class="lbl">Canvas</span>\n    <button class="flowtog" type="button" id="flowTog">Flow</button>\n    <span class="lbl" style="margin-left:auto" id="counts"></span>\n  </div>\n  <div class="palette" id="palette"></div>\n  <div class="canvas-scroll">\n    <div class="canvas" id="canvas">\n      <svg class="wires" id="wires" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true">\n        <defs>\n          <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke"></path>\n          </marker>\n          <marker id="ahs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke"></path>\n          </marker>\n          <marker id="ahb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke"></path>\n          </marker>\n          <marker id="ahbs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="context-stroke"></path>\n          </marker>\n        </defs>\n      </svg>\n      <svg class="pkts" id="pkts" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true"></svg>\n    </div>\n  </div>\n  <div class="status" id="status"></div>\n  <details class="src">\n    <summary>Generated Mermaid</summary>\n    <pre id="mmd"></pre>\n    <div style="padding:0 13px 13px">\n      <button class="btn ghost sm" type="button" id="copyMmd">Copy</button>\n    </div>\n  </details>\n</div>\n';
 
   // src/app/studio/canvas.ts
   function canvasHTML() {
@@ -20909,7 +21068,7 @@ footer.foot a {
     rc.addEventListener("click", function() {
       if (rc.dataset.sure !== "1") {
         rc.dataset.sure = "1";
-        rc.textContent = "Discard this diagram?";
+        rc.textContent = "Clear the canvas?";
         return;
       }
       rc.dataset.sure = "";
@@ -20918,6 +21077,7 @@ footer.foot a {
       live.gr = startGraph(ch, 0);
       live.sel = null;
       live.selEdge = null;
+      live.ok = "Back to the starting canvas. Undo brings it back.";
       sync();
     });
     byId("submit").addEventListener("click", function() {
@@ -21351,6 +21511,164 @@ footer.foot a {
     bindReset();
   }
 
+  // src/content/blocks-read.ts
+  var S3 = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/";
+  var SQS = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/";
+  var RABBIT = "https://www.rabbitmq.com/tutorials";
+  var BLOCK_READ = {
+    client: {
+      what: "Whoever is calling you: a browser, a phone app, another company's server. You do not control it and you cannot trust what it sends.",
+      read: [{ t: "HTTP overview", src: "MDN", href: MDN + "HTTP/Guides/Overview" }]
+    },
+    cdn: {
+      what: "Machines in cities near your readers that keep a copy of a file and answer for it. The second person to ask never reaches you. You set how long a copy is kept.",
+      real: "CloudFront, Cloudflare, Fastly, Akamai",
+      read: [
+        { t: "Content delivery networks", src: "Microsoft", href: MSB + "cdn" },
+        { t: "HTTP caching", src: "MDN", href: MDN + "HTTP/Guides/Caching" }
+      ]
+    },
+    lb: {
+      what: "One address in front of several identical instances. It spreads requests over whichever are healthy, so losing one is not an outage.",
+      real: "NGINX, HAProxy, AWS ALB",
+      read: [
+        { t: "HTTP load balancing", src: "NGINX", href: "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/" },
+        { t: "Load balancing in the datacenter", src: "Google SRE", href: SRE + "load-balancing-datacenter/" }
+      ]
+    },
+    gateway: {
+      what: "One front door that calls several services and hands back one answer, so the caller makes one request instead of nine.",
+      real: "Kong, AWS API Gateway, or a service you write",
+      read: [
+        { t: "Gateway Aggregation", src: "Microsoft", href: MS + "gateway-aggregation" },
+        { t: "Backends for Frontends", src: "Microsoft", href: MS + "backends-for-frontends" }
+      ]
+    },
+    service: {
+      what: "Your own code, running on several interchangeable instances. Keep nothing in one instance's memory that another would need.",
+      read: [{ t: "Processes", src: "12factor", href: "https://12factor.net/processes" }]
+    },
+    worker: {
+      what: "Your code again, but pulling jobs off a queue instead of answering requests. Nobody is waiting on it, so it can be slow, retry, and run many at once.",
+      read: [
+        { t: "Competing Consumers", src: "Microsoft", href: MS + "competing-consumers" },
+        { t: "Queue-Based Load Leveling", src: "Microsoft", href: MS + "queue-based-load-leveling" }
+      ]
+    },
+    conn: {
+      what: "A server that holds connections open so it can push a message the moment it happens, rather than waiting to be asked. Every open connection is memory on one box.",
+      real: "WebSockets, or server-sent events for one direction",
+      read: [
+        { t: "The WebSockets API", src: "MDN", href: MDN + "API/WebSockets_API" },
+        { t: "Server-sent events", src: "MDN", href: MDN + "API/Server-sent_events" }
+      ]
+    },
+    cache: {
+      what: "A key-value store in memory, in front of something slower. It is allowed to lose everything: whatever it drops, you fetch again.",
+      real: "Redis, Memcached",
+      read: [
+        { t: "Cache-Aside", src: "Microsoft", href: MS + "cache-aside" },
+        { t: "Key eviction", src: "Redis", href: "https://redis.io/docs/latest/develop/reference/eviction/" },
+        { t: "Caching best practices", src: "Microsoft", href: MSB + "caching" }
+      ]
+    },
+    db: {
+      what: "The copy of record. One primary takes the writes, so it is the one place a rule like “never twice” can be enforced.",
+      real: "PostgreSQL, MySQL",
+      read: [{ t: "PostgreSQL documentation", src: "PostgreSQL", href: PG }]
+    },
+    replica: {
+      what: "A follower that copies the primary and answers reads. It is always a little behind, so anything that must be current reads the primary.",
+      read: [
+        { t: "Hot standby", src: "PostgreSQL", href: PG + "hot-standby.html" },
+        { t: "CQRS", src: "Microsoft", href: MS + "cqrs" }
+      ]
+    },
+    standby: {
+      what: "A follower kept for one purpose: to be promoted when the primary is gone. It serves nobody until that day, which is what makes it ready.",
+      read: [{ t: "High availability and replication", src: "PostgreSQL", href: PG + "high-availability.html" }]
+    },
+    objstore: {
+      what: "Where the bytes of a file live. Cheap per gigabyte, addressed by key, no queries. A photo, a video, an export, a backup.",
+      real: "S3, GCS, Azure Blob Storage",
+      read: [
+        { t: "What is Amazon S3?", src: "AWS", href: S3 + "Welcome.html" },
+        { t: "Static Content Hosting", src: "Microsoft", href: MS + "static-content-hosting" }
+      ]
+    },
+    index: {
+      what: "A second copy of your data, shaped for searching rather than for truth: ranked matches, typos forgiven, fields you can filter on. It is derived, so it can always be rebuilt.",
+      real: "Elasticsearch, OpenSearch",
+      read: [
+        { t: "Elasticsearch reference", src: "Elastic", href: "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" },
+        { t: "Index Table", src: "Microsoft", href: MS + "index-table" }
+      ]
+    },
+    queue: {
+      what: "A line of messages between two bits of your system. The sender is done once the message is in; the reader takes it when it can. Each message goes to exactly one reader.",
+      real: "RabbitMQ, SQS, Kafka",
+      read: [
+        { t: "RabbitMQ tutorials", src: "RabbitMQ", href: RABBIT },
+        { t: "Amazon SQS", src: "AWS", href: SQS + "welcome.html" },
+        { t: "Kafka documentation", src: "Apache", href: "https://kafka.apache.org/documentation/" }
+      ]
+    },
+    dlq: {
+      what: "Where a message goes after it has failed too many times, so one poisonous job stops blocking the queue and a person can look at it.",
+      read: [{ t: "Dead-letter queues", src: "AWS", href: SQS + "sqs-dead-letter-queues.html" }]
+    },
+    exchange: {
+      what: "Takes one message and puts a copy on every queue bound to it, so five teams each get all of it instead of a fifth each.",
+      real: "RabbitMQ exchanges, SNS, a Kafka topic with several consumer groups",
+      read: [
+        { t: "AMQP concepts", src: "RabbitMQ", href: RABBIT + "/amqp-concepts" },
+        { t: "Publisher-Subscriber", src: "Microsoft", href: MS + "publisher-subscriber" }
+      ]
+    },
+    workflow: {
+      what: "Owns a job made of several steps, remembers which ones are done, and can wait days between them. When a step fails it knows what to undo.",
+      real: "Temporal, AWS Step Functions",
+      read: [
+        { t: "Understanding Temporal", src: "Temporal", href: "https://docs.temporal.io/evaluate/understanding-temporal" },
+        { t: "AWS Step Functions", src: "AWS", href: "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html" }
+      ]
+    },
+    external: {
+      what: "Somebody else's service. It will be slow one day and wrong another, and you cannot deploy a fix. Design for the day it misbehaves.",
+      read: [
+        { t: "Circuit Breaker", src: "Microsoft", href: MS + "circuit-breaker" },
+        { t: "Timeouts, retries and backoff with jitter", src: "AWS", href: AWS + "timeouts-retries-and-backoff-with-jitter/" }
+      ]
+    }
+  };
+
+  // src/app/views/newblocks.ts
+  function newBlocks(chId, si) {
+    const seen = {};
+    for (const c of CHALLENGES) {
+      for (let i = 0; i < c.stages.length; i++) {
+        const allowed = c.stages[i].allowed || [];
+        if (c.id === chId && i === si) return allowed.filter((t) => !seen[t]);
+        allowed.forEach(function(t) {
+          seen[t] = 1;
+        });
+      }
+    }
+    return [];
+  }
+  function oneHTML(t) {
+    const b = BLOCK_READ[t];
+    if (!b) return "";
+    return '<div class="nb"><p class="nbname">' + esc(TYPES[t].name) + (b.real ? "<span>" + esc(b.real) + "</span>" : "") + '</p><p class="nbwhat">' + esc(b.what) + '</p><div class="gapreads">' + b.read.map(function(r) {
+      return '<a class="gapread" href="' + esc(r.href) + '" target="_blank" rel="noopener">' + esc(r.t) + "<span>" + esc(r.src) + "</span></a>";
+    }).join("") + "</div></div>";
+  }
+  function newBlocksHTML(chId, si) {
+    const fresh = newBlocks(chId, si);
+    if (!fresh.length) return "";
+    return '<details class="fold" open><summary>New on this canvas · ' + fresh.map((t) => esc(TYPES[t].name)).join(", ") + "</summary>" + fresh.map(oneHTML).join("") + "</details>";
+  }
+
   // src/app/views/stagebar.ts
   function tabHTML2(ch, si, i) {
     const s = ch.stages[i];
@@ -21599,10 +21917,10 @@ footer.foot a {
     (_a = qs(".brief .req")) == null ? void 0 : _a.classList.add("req-new");
   }
   function briefHTML2(ch, si, st, hints) {
-    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(ch.title) + "</p><h1>" + esc(ch.system) + "</h1>" + asksHTML(ch, si, st) + requirementsHTML(ch, si, st) + '<details class="fold"><summary>Concepts</summary>' + ch.concepts.map(conceptHTML).join("") + '</details><p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><details class="fold"><summary>Graded on <em id="tally"></em></summary><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></details>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
+    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(ch.title) + "</p><h1>" + esc(ch.system) + "</h1>" + asksHTML(ch, si, st) + requirementsHTML(ch, si, st) + newBlocksHTML(ch.id, si) + '<details class="fold"><summary>Concepts</summary>' + ch.concepts.map(conceptHTML).join("") + '</details><p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><details class="fold"><summary>Graded on <em id="tally"></em></summary><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></details>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
   }
-  function studioHTML(st) {
-    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">Start over</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><details class="card deep" id="deep"></details><div id="result"></div></div>';
+  function studioHTML(st, si) {
+    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">' + esc(resetWords(si).idle) + '</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><details class="card deep" id="deep"></details><div id="result"></div></div>';
   }
   function loadStage(ch, si) {
     live.ch = ch;
@@ -21623,20 +21941,29 @@ footer.foot a {
     live.selEdge = null;
     live.armed = null;
   }
+  function resetWords(si) {
+    if (si === 0) return { idle: "Start over", sure: "Clear the canvas?" };
+    return {
+      idle: "Back to stage " + si,
+      sure: "Replace this with the stage " + si + " diagram?"
+    };
+  }
   function bindReset2(ch, si) {
     const rc = byId("resetCode");
+    const words = resetWords(si);
     rc.addEventListener("click", function() {
       if (rc.dataset.sure !== "1") {
         rc.dataset.sure = "1";
-        rc.textContent = "Discard this diagram?";
+        rc.textContent = words.sure;
         return;
       }
       rc.dataset.sure = "";
-      rc.textContent = "Start over";
+      rc.textContent = words.idle;
       delete state.drafts[draftKey()];
       live.gr = startGraph(ch, si);
       live.sel = null;
       live.selEdge = null;
+      live.ok = si === 0 ? "Back to the starting canvas. Undo brings it back." : "Back to the stage " + si + " diagram. Undo brings yours back.";
       sync();
     });
   }
@@ -21688,7 +22015,7 @@ footer.foot a {
     loadStage(ch, si);
     const st = ch.stages[si];
     const hs = (ch.hints ? ch.hints[si] : []) || [];
-    view().innerHTML = '<div class="wrap">' + stagebarHTML(ch, si) + '<div class="play">' + briefHTML2(ch, si, st, hs.length) + studioHTML(st) + "</div></div>";
+    view().innerHTML = '<div class="wrap">' + stagebarHTML(ch, si) + '<div class="play">' + briefHTML2(ch, si, st, hs.length) + studioHTML(st, si) + "</div></div>";
     bindStage(ch, si, hs.length);
     flashRequirements(ch, si);
     paintHints();

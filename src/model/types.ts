@@ -36,6 +36,8 @@ export interface Edge {
   by?: number;
   /** How far the label sits off the line. */
   no?: number;
+  /** A colour from the family palette: "edge", "app", "data", "msg", "ext". */
+  c?: string;
 }
 
 /** A diagram as the grader reads it: identity and wiring, no coordinates. */

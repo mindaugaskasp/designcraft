@@ -59,9 +59,20 @@ function bendStrip(cv: HTMLElement, g: EdgeGeom, e: Edge, i: number): SVGPathEle
   return hit;
 }
 
+/* The five families the palette is already grouped by, so a coloured route
+ * means something: the edge path, the data path, the messaging path. */
+export const WIRE_COLOURS = ["", "edge", "app", "data", "msg", "ext"];
+const COLOUR_NAME: Record<string, string> = {
+  "": "plain", edge: "blue", app: "violet", data: "green", msg: "amber", ext: "red",
+};
+
+export function colourClass(e: Edge): string {
+  return e.c && WIRE_COLOURS.indexOf(e.c) > 0 ? " c-" + e.c : "";
+}
+
 function arrow(g: EdgeGeom, e: Edge, i: number): SVGPathElement {
   const sel = live.selEdge === i;
-  const pa = svgPath(g.d, "wire" + (sel ? " sel" : ""));
+  const pa = svgPath(g.d, "wire" + colourClass(e) + (sel ? " sel" : ""));
   pa.setAttribute("id", "w" + i);
   pa.setAttribute("marker-end", sel ? "url(#ahs)" : "url(#ah)");
   if (e.both) pa.setAttribute("marker-start", sel ? "url(#ahbs)" : "url(#ahb)");
@@ -138,13 +149,21 @@ function pillTools(e: Edge, i: number, an: string, bn: string): HTMLDivElement {
     });
   route.setAttribute("aria-pressed", (e.rt === "elbow" || bent) ? "true" : "false");
 
+  const next = WIRE_COLOURS[(WIRE_COLOURS.indexOf(e.c || "") + 1) % WIRE_COLOURS.length];
+  const tint = toolButton("wtint" + colourClass(e), "●",
+    "Colour this arrow " + COLOUR_NAME[next],
+    "Colour the link between " + an + " and " + bn + " " + COLOUR_NAME[next], function () {
+      if (next) { e.c = next; } else { delete e.c; }
+      live.selEdge = i;
+    });
+
   const kill = toolButton("wkill", "×", "Remove this arrow",
     "Remove the link between " + an + " and " + bn, function () {
       live.gr.edges.splice(i, 1);
       live.selEdge = null;
     });
 
-  [swap, both, route, kill].forEach((b) => tools.appendChild(b));
+  [swap, both, route, tint, kill].forEach((b) => tools.appendChild(b));
   return tools;
 }
 
@@ -211,7 +230,7 @@ function labelButton(g: EdgeGeom, e: Edge, i: number): HTMLButtonElement {
 /** The label, its tools, and everything you can do to an arrow by hand. */
 function labelPill(cv: HTMLElement, g: EdgeGeom, e: Edge, i: number): HTMLElement {
   const pill = document.createElement("div");
-  pill.className = "wire-lbl" + (live.selEdge === i ? " sel" : "");
+  pill.className = "wire-lbl" + colourClass(e) + (live.selEdge === i ? " sel" : "");
   pill.setAttribute("data-edge", String(i));
   pill.style.left = g.lx + "px";
   pill.style.top = g.ly + "px";
