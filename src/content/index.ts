@@ -9,12 +9,15 @@ import {hotCounters} from "./junior/hot-counters.ts";
 import {longJobs} from "./junior/long-jobs.ts";
 import {rateLimiting} from "./junior/rate-limiting.ts";
 import {flakyDependency} from "./junior/flaky-dependency.ts";
+import {openDoors} from "./junior/open-doors.ts";
 import {chat} from "./mid/chat.ts";
 import {webhooks} from "./mid/webhooks.ts";
 import {search} from "./mid/search.ts";
+import {tenants} from "./mid/tenants.ts";
 import {strangler} from "./senior/strangler.ts";
 import {ledger} from "./senior/ledger.ts";
 import {saga} from "./senior/saga.ts";
+import {whoReadIt} from "./senior/who-read-it.ts";
 import {broker} from "./picks/broker.ts";
 import {exchanges} from "./picks/exchanges.ts";
 import {pickdb} from "./picks/pickdb.ts";
@@ -26,6 +29,7 @@ import {breaches} from "./picks/breaches.ts";
 import {replication} from "./picks/replication.ts";
 import {indexes} from "./picks/indexes.ts";
 import {bigtables} from "./picks/bigtables.ts";
+import {orm} from "./picks/orm.ts";
 
 /* The running order. Each exercise assumes the ones before it: a block is
  * introduced once and then reused, so queue and worker arrive in async-work,
@@ -45,12 +49,15 @@ export const CHALLENGES: Challenge[] = [
   longJobs,
   rateLimiting,
   flakyDependency,
+  openDoors,
   chat,
   webhooks,
   search,
+  tenants,
   strangler,
   ledger,
   saga,
+  whoReadIt,
 ];
 
 /* Optional sets on picking between tools. No stars, no XP, no unlocks. */
@@ -64,6 +71,7 @@ export const PICKS: PickSet[] = [
   replication,
   indexes,
   bigtables,
+  orm,
   containers,
   breaches,
 ];

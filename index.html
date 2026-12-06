@@ -5947,6 +5947,468 @@ footer.foot a {
     }
   };
 
+  // src/content/junior/open-doors.ts
+  var OWASP = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
+  var SECRETS = "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html";
+  var openDoors = {
+    id: "open-doors",
+    title: "Doors you left open",
+    tags: ["secrets", "blast radius", "one way in"],
+    blurb: "The app ships with your database password in it, the partner was given a login, and the reminder job can write to everything. Three diagrams, three doors.",
+    concepts: [
+      {
+        name: "Anything in the client is public",
+        text: "An app on a phone is a file anyone can download and open. A key compiled into it is a key you published, however it was stored. The only fix is for the key to live somewhere the user never gets a copy of.",
+        link: { label: "OWASP: Secrets management", href: SECRETS }
+      },
+      {
+        name: "One way in",
+        text: "Every address reachable from the internet is something to keep patched, watched and authenticated. Two doors is twice the work and the second one is the one nobody remembers.",
+        link: { label: "Azure patterns: Gateway routing", href: MS + "gateway-routing" }
+      },
+      {
+        name: "Blast radius",
+        text: "You cannot stop every credential leaking. You can decide in advance how far each one gets. The question to ask of any component is what it would cost you if somebody else were holding its login.",
+        link: { label: "OWASP API Security Top 10", href: OWASP }
+      }
+    ],
+    /* The broken diagram the exercise starts on: the app holds both keys. */
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 40, y: 180 },
+        { id: "b2", type: "db", x: 470, y: 60 },
+        { id: "b3", type: "external", x: 470, y: 300 }
+      ],
+      edges: [{ from: "b1", to: "b2", label: "reads" }, { from: "b1", to: "b3", label: "sends" }]
+    },
+    stages: [
+      {
+        name: "Make it work",
+        xp: 35,
+        judgeWeight: 0.45,
+        goal: "Take the keys out of the app.",
+        scenario: "A booking app for a chain of salons. The phone app queries the bookings table with a database password compiled into it, and texts the confirmation by calling the SMS provider with your account key. Somebody pulled both keys out of the downloaded app in an afternoon and spent four thousand pounds of texts.",
+        numbers: [["Users", "500"], ["Bookings", "90 / day"], ["Texts", "90 / day"], ["Keys in the app bundle", "2"], ["Texts bought by a stranger", "£4,100"], ["Changing a key today", "a new app release"]],
+        constraint: "Nothing the user can download holds a credential. Every key lives on a machine you control.",
+        allowed: ["client", "service", "db", "external"],
+        checks: [
+          { id: "front", w: 2, label: "The app talks to a service of yours.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          { id: "read", w: 2, label: "The service reads the bookings, not the app.", test: function(g) {
+            return g.edge("service", "db", "reads");
+          } },
+          { id: "write", w: 2, label: "The service writes the bookings.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          {
+            id: "sms",
+            w: 2,
+            label: "The service holds the provider key and makes the call.",
+            why: "The key moves from a file half a million people can download to one process you can change in a deploy.",
+            test: function(g) {
+              return g.edge("service", "external", "sends");
+            }
+          },
+          { id: "answer", w: 1, label: "The app gets an answer.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "appcalls",
+            hard: true,
+            label: "The app does not call the SMS provider itself.",
+            test: function(g) {
+              return !g.edge("client", "external");
+            },
+            detail: function() {
+              return "That arrow is the stolen key. Whatever the app sends it with, the user has a copy.";
+            }
+          }
+        ],
+        review: [
+          { q: "The key was in an encrypted string in the app, not in plain text. Why did that not help?", options: [
+            {
+              t: "The app has to decrypt it to use it, so the way to decrypt it is in the app too.",
+              ok: true,
+              why: "Obfuscation buys you an afternoon of somebody's time. It does not change who holds the secret."
+            },
+            {
+              t: "The encryption was weak. A stronger cipher would have held.",
+              why: "The cipher was never the weak part. The key to it shipped alongside."
+            },
+            {
+              t: "The key was in the app bundle rather than the device keychain.",
+              why: "The keychain protects it from other apps on that phone. It does not protect it from the phone's owner."
+            }
+          ] },
+          { q: "The app now calls your service. What does that change on the day the SMS key leaks again?", options: [
+            {
+              t: "You replace it in one deploy, and nobody has to install anything.",
+              ok: true,
+              why: "How fast a secret can be replaced is most of what makes it survivable. A key you can only change in an app release is a key you are stuck with."
+            },
+            {
+              t: "Nothing. A leaked key is a leaked key.",
+              why: "The leak is the same; what it costs you is not. One is an afternoon, the other is a release and a month of old versions."
+            },
+            {
+              t: "The provider can tell your service and the app apart, so they can block one.",
+              why: "They see one account either way. The difference is on your side."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 20, y: 180 },
+            { id: "s2", type: "service", x: 230, y: 180 },
+            { id: "s3", type: "db", x: 470, y: 60 },
+            { id: "s4", type: "external", x: 470, y: 300 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s4", label: "sends" }
+          ]
+        },
+        debrief: "Four blocks, and the two arrows that mattered are the ones that are gone. Both keys now live in one process you can redeploy in a minute, which is the whole of what you bought."
+      },
+      {
+        name: "Make it scale",
+        xp: 75,
+        goal: "Two more doors appeared without anyone deciding to open them.",
+        scenario: "Forty thousand users. Staff got a booking admin tool, which went live on its own address because that was quickest. A partner who sells gift vouchers asked for booking counts and was given a read-only database login, because that was quickest too. Neither is on any diagram.",
+        numbers: [["Users", "40,000"], ["Bookings", "6,000 / day"], ["Addresses on the internet", "2"], ["Outsiders with a database login", "1"], ["Admin tool authentication", "its own"], ["Last security review", "never"]],
+        constraint: "One way in from outside. Nobody outside your network holds a login to your data.",
+        allowed: ["client", "gateway", "service", "db", "external"],
+        checks: [
+          { id: "front", w: 2, label: "Customers come in through one front door.", test: function(g) {
+            return g.edge("client", "gateway");
+          } },
+          {
+            id: "fan",
+            w: 2,
+            label: "That door reaches both the customer service and the admin one.",
+            why: "Two services is fine. Two addresses on the internet is two of everything: patching, certificates, authentication, and somewhere for a mistake to hide.",
+            test: function(g) {
+              return g.count("service") >= 2 && g.edgeCount("gateway", "service") >= 2;
+            },
+            near: function(g) {
+              return g.count("service") < 2 ? "The admin tool is a second service. Draw it." : "";
+            }
+          },
+          {
+            id: "partner",
+            w: 2,
+            label: "The partner comes in through the same door as everyone else.",
+            why: "Then their access is a rule you can read, change and switch off, rather than a password in somebody's email.",
+            test: function(g) {
+              return g.edge("external", "gateway");
+            }
+          },
+          { id: "read", w: 2, label: "Services read the database.", test: function(g) {
+            return g.edge("service", "db", "reads");
+          } },
+          { id: "write", w: 2, label: "Services write the database.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          { id: "sms", w: 1, label: "Confirmations still go out through the provider.", test: function(g) {
+            return g.edge("service", "external", "sends");
+          } },
+          { id: "answer", w: 1, label: "The front door answers the app.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "partnerdb",
+            hard: true,
+            label: "No outsider holds a login to your database.",
+            test: function(g) {
+              return !g.edge("external", "db") && !g.edge("external", "replica");
+            },
+            detail: function() {
+              return "The arrow from the partner to the database is the door. Everything they may see should be something your code decided to show them.";
+            }
+          },
+          {
+            id: "ownaddress",
+            label: "No service has an address of its own on the internet.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            },
+            detail: function() {
+              return "A service the app can reach without passing the front door is a second front door.";
+            }
+          }
+        ],
+        review: [
+          { q: "The partner's login was read-only on one view. What is still wrong with it?", options: [
+            {
+              t: "It is a standing credential against your data that your code never sees used, so nothing of yours can limit, log or revoke it in a hurry.",
+              ok: true,
+              why: "Read-only bounds the damage. It does not give you a way to notice, slow down or shut off whoever is holding it."
+            },
+            {
+              t: "A view can be joined against other tables, so read-only is not really limited.",
+              why: "Not without rights on those tables. The problem is the standing access, not the view."
+            },
+            {
+              t: "Database protocols are not encrypted by default, so the data crosses the internet in the clear.",
+              why: "Usually configurable, and often already on. It would be one more thing wrong rather than the thing."
+            }
+          ] },
+          { q: "The admin tool is only used by eleven staff on the office network. Does it still need to be behind the door?", options: [
+            {
+              t: "Yes. It is the service with the most dangerous actions, and “only staff use it” is a habit rather than a control.",
+              ok: true,
+              why: "The address is public whether or not the users are. An admin tool is exactly the thing worth being strict about."
+            },
+            {
+              t: "No. Restricting it to the office addresses is simpler and achieves the same thing.",
+              why: "Closer than nothing, and it breaks the moment one of the eleven works from home, which is when somebody opens it up again."
+            },
+            {
+              t: "No. Eleven users will not attract attention.",
+              why: "Nothing about this is targeted. The scanners find the address, not the company."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 40 },
+            { id: "s2", type: "gateway", x: 200, y: 120 },
+            { id: "s3", type: "service", x: 400, y: 40 },
+            { id: "s4", type: "service", x: 400, y: 200 },
+            { id: "s5", type: "db", x: 620, y: 120 },
+            { id: "s6", type: "external", x: 400, y: 330 },
+            { id: "s7", type: "external", x: 16, y: 250 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s7", to: "s2", label: "" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s4", label: "" },
+            { from: "s3", to: "s5", label: "reads" },
+            { from: "s3", to: "s5", label: "writes" },
+            { from: "s4", to: "s5", label: "reads" },
+            { from: "s4", to: "s5", label: "writes" },
+            { from: "s3", to: "s6", label: "sends" }
+          ]
+        },
+        debrief: "Nothing was added that the business asked for, and two doors closed. The partner now gets exactly what a piece of your code decided to give them, and the admin tool is no longer a second address for somebody to find."
+      },
+      {
+        name: "Keep it running",
+        xp: 100,
+        goal: "A laptop was stolen. Work out what it could reach.",
+        scenario: "A contractor's laptop went missing with the deploy credentials on it. The review asks one question about each component: if somebody else were holding its login, what could they do? The reminder job is the worst answer. It only sends texts, and its login can read and write every table.",
+        numbers: [["Reminders", "6,000 / day"], ["What the job needs", "read bookings"], ["What its login allows", "read and write everything"], ["Components sharing that login", "4"], ["Time to change it", "unknown"], ["Tables it has touched", "2"]],
+        constraint: "Each component reaches only what it uses. The reminder job never writes.",
+        allowed: ["client", "gateway", "service", "db", "replica", "queue", "worker", "external"],
+        checks: [
+          {
+            id: "front",
+            w: 2,
+            label: "The front door and both services are still there.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.count("service") >= 2;
+            }
+          },
+          { id: "write", w: 2, label: "The services still own the writes.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          {
+            id: "follower",
+            w: 2,
+            label: "A follower of the primary exists.",
+            why: "It is what gives the reminder job somewhere to read that is not the machine taking bookings.",
+            test: function(g) {
+              return g.edge("db", "replica", "replicates");
+            }
+          },
+          {
+            id: "wread",
+            w: 2,
+            label: "The reminder job reads the follower.",
+            why: "Reading a follower is a smaller permission than reading the primary, and it keeps six thousand scans off the machine customers are booking on.",
+            test: function(g) {
+              return g.edge("worker", "replica", "reads");
+            },
+            near: function(g) {
+              return g.edge("worker", "db", "reads") ? "The job reads the primary. It only needs a copy, and a copy is the smaller key." : "";
+            }
+          },
+          {
+            id: "queued",
+            w: 2,
+            label: "Reminders are queued rather than sent from the request.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue") && g.link("queue", "worker");
+            }
+          },
+          { id: "sms", w: 2, label: "The job is what talks to the SMS provider.", test: function(g) {
+            return g.edge("worker", "external", "sends");
+          } },
+          { id: "answer", w: 1, label: "The front door still answers the app.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "workerwrite",
+            hard: true,
+            label: "The reminder job cannot write to the primary.",
+            test: function(g) {
+              return !g.edge("worker", "db");
+            },
+            detail: function() {
+              return "Any arrow from the job to the primary is the permission the review was about. It sends texts.";
+            }
+          },
+          {
+            id: "partnerdb",
+            label: "No outsider holds a login to your data.",
+            test: function(g) {
+              return !g.edge("external", "db") && !g.edge("external", "replica");
+            }
+          }
+        ],
+        review: [
+          { q: "Why is “what could this login do” a better question than “how did they get in”?", options: [
+            {
+              t: "You will not prevent every way in, and you decide the answer to the first question in advance, on a normal Tuesday.",
+              ok: true,
+              why: "Entry is partly luck. Blast radius is entirely design, and it is the half you control."
+            },
+            {
+              t: "The way in is usually impossible to establish after the fact.",
+              why: "Often it is, with logs. Both questions are worth asking; only one of them you can answer before the incident."
+            },
+            {
+              t: "Because the way in is almost always phishing, so there is nothing to learn.",
+              why: "It often is, and knowing that still leaves you to decide what the stolen session could reach."
+            }
+          ] },
+          { q: "Somebody suggests one login per component is too much to manage. What is the honest reply?", options: [
+            {
+              t: "It is more to manage, and the shared one is why a texting job can empty the bookings table.",
+              ok: true,
+              why: "Name the cost rather than denying it. Four components on one credential means the smallest of them sets the blast radius for all four."
+            },
+            {
+              t: "It is no extra work once you have a secrets manager.",
+              why: "There is less than people fear and more than none: rotation, naming, and somebody owning the list."
+            },
+            {
+              t: "The database can tell the components apart by connection, so one login is enough.",
+              why: "It can log which connection did what. It cannot refuse the write, which is the part that mattered."
+            }
+          ] },
+          { q: "The job now reads a follower. What has that not fixed?", options: [
+            {
+              t: "A stolen reminder login still reads every booking in the business, just from a copy.",
+              ok: true,
+              why: "Writes were the sharp edge and the read is still wide. The next step is a login scoped to the columns the job actually uses."
+            },
+            {
+              t: "Nothing. Read-only on a follower is as small as the permission gets.",
+              why: "It is smaller. Reading six thousand customers' phone numbers is not small."
+            },
+            {
+              t: "The follower can lag, so reminders can go out against stale bookings.",
+              why: "True and minor: a booking cancelled in the last few seconds. It is not the security answer."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 30 },
+            { id: "s2", type: "gateway", x: 180, y: 110 },
+            { id: "s3", type: "service", x: 360, y: 30 },
+            { id: "s4", type: "service", x: 360, y: 170 },
+            { id: "s5", type: "db", x: 560, y: 110 },
+            { id: "s6", type: "replica", x: 560, y: 250 },
+            { id: "s7", type: "queue", x: 180, y: 250 },
+            { id: "s8", type: "worker", x: 360, y: 330 },
+            { id: "s9", type: "external", x: 560, y: 370 },
+            { id: "s10", type: "external", x: 16, y: 250 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s10", to: "s2", label: "" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s4", label: "" },
+            { from: "s3", to: "s5", label: "reads" },
+            { from: "s3", to: "s5", label: "writes" },
+            { from: "s4", to: "s5", label: "reads" },
+            { from: "s4", to: "s5", label: "writes" },
+            { from: "s5", to: "s6", label: "replicates" },
+            { from: "s3", to: "s7", label: "enqueue" },
+            { from: "s7", to: "s8", label: "consumes" },
+            { from: "s8", to: "s6", label: "reads" },
+            { from: "s8", to: "s9", label: "sends" }
+          ]
+        },
+        debrief: "The texting job can no longer change a booking, and it reads a copy rather than the machine customers are booking on. Nothing here stops a laptop being stolen. It decides what the next stolen laptop is worth, which is the only half of that you own."
+      }
+    ],
+    hints: [
+      [
+        "Both arrows leaving the app are the exercise. Something of yours has to stand between them.",
+        "Two keys, one place to keep them."
+      ],
+      [
+        "The admin tool is a second service, and it should not have a second address.",
+        "The partner is an outsider who needs an answer, not a login."
+      ],
+      [
+        "The reminder job needs to read bookings. Nothing else.",
+        "A follower is a smaller key than the primary, and it keeps the scans off the booking machine."
+      ]
+    ],
+    prep: {
+      mins: 12,
+      need: [
+        "Anything shipped to a user's device is readable by that user, including keys, however they are stored or obfuscated.",
+        "A credential's worth is how far it reaches and how fast you can replace it, not how long it is.",
+        "Least privilege: every component gets the smallest access that lets it do its job, decided before anything goes wrong.",
+        "One way in from outside means one place to patch, authenticate and watch."
+      ],
+      read: [
+        {
+          t: "OWASP API Security Top 10",
+          src: "OWASP",
+          href: OWASP,
+          why: "The ten ways APIs are broken into. Broken object level authorisation is first for a reason."
+        },
+        {
+          t: "Secrets management",
+          src: "OWASP",
+          href: SECRETS,
+          why: "Where a key should live, how it gets there, and how it is replaced."
+        },
+        {
+          t: "Gateway routing",
+          src: "Microsoft",
+          href: MS + "gateway-routing",
+          why: "One address in front of several services, and what the front door is for beyond routing."
+        },
+        {
+          t: "Valet key",
+          src: "Microsoft",
+          href: MS + "valet-key",
+          why: "Handing out access that is narrow and expires, instead of a credential that does not."
+        }
+      ]
+    }
+  };
+
   // src/content/mid/chat.ts
   var chat = {
     id: "chat",
@@ -7150,6 +7612,508 @@ footer.foot a {
           src: "Microsoft",
           href: MS + "index-table",
           why: "Short, and makes the cost of a second copy explicit."
+        }
+      ]
+    }
+  };
+
+  // src/content/mid/tenants.ts
+  var MT = "https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/";
+  var AWSISO = "https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/tenant-isolation.html";
+  var BOLA = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
+  var tenants = {
+    id: "tenants",
+    level: "mid",
+    title: "Four hundred customers in one table",
+    tags: ["multi-tenancy", "isolation", "blast radius"],
+    blurb: "Every table has a tenant_id and every query is supposed to carry it. Last month one of them did not, and now one of the four hundred is a bank.",
+    concepts: [
+      {
+        name: "One WHERE clause from a breach",
+        text: "A shared schema is cheap to run and the cheapest thing to get wrong. Every query is correct until the one that forgets, and a forgotten filter does not throw: it returns somebody else's rows.",
+        link: { label: "OWASP: broken object level authorisation", href: BOLA }
+      },
+      {
+        name: "Scope it in one place",
+        text: "If four hundred queries each have to remember the tenant, you have four hundred chances to forget. The filter belongs in the one component that reads the rows, applied where nobody writing a query can leave it out.",
+        link: { label: "AWS: tenant isolation", href: AWSISO }
+      },
+      {
+        name: "Separating one tenant",
+        text: "Sometimes the answer is not a better filter: it is that this customer's rows must not sit next to anyone else's. Moving one of four hundred is a routing problem, not a migration of the whole product.",
+        link: { label: "Azure: tenancy models", href: MT + "considerations/tenancy-models" }
+      }
+    ],
+    /* The broken diagram: two things reach the rows without going through the
+     * code that knows about tenants. */
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 16, y: 170 },
+        { id: "b2", type: "service", x: 230, y: 170 },
+        { id: "b3", type: "db", x: 470, y: 170 },
+        { id: "b4", type: "worker", x: 230, y: 330 },
+        { id: "b5", type: "external", x: 16, y: 330 }
+      ],
+      edges: [
+        { from: "b1", to: "b2", label: "" },
+        { from: "b2", to: "b3", label: "reads" },
+        { from: "b2", to: "b3", label: "writes" },
+        { from: "b4", to: "b3", label: "reads" },
+        { from: "b5", to: "b3", label: "reads" }
+      ]
+    },
+    stages: [
+      {
+        name: "One way to the rows",
+        xp: 45,
+        judgeWeight: 0.45,
+        goal: "Everything that reads customer rows goes through the code that knows about tenants.",
+        scenario: "Four hundred salon chains share one schema. The product's own queries carry the tenant. A nightly reporting job and a business-intelligence vendor both query the tables directly, and one of them produced a report last month with another chain's invoices in it.",
+        numbers: [["Tenants", "400"], ["Rows in invoices", "31 million"], ["Query paths to the tables", "3"], ["Paths that scope by tenant", "1"], ["Wrong-tenant incidents", "1 (that you know of)"], ["Tables with a tenant_id", "28"]],
+        constraint: "One component reads customer rows. Everything else asks it.",
+        allowed: ["client", "service", "db", "worker", "external"],
+        checks: [
+          { id: "front", w: 2, label: "Customers reach the product through the service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          { id: "read", w: 2, label: "The service reads the rows.", test: function(g) {
+            return g.edge("service", "db", "reads");
+          } },
+          { id: "write", w: 2, label: "The service writes the rows.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          {
+            id: "viajob",
+            w: 2,
+            label: "The reporting job asks the service instead of the tables.",
+            why: "A job with its own SQL is a second place the tenant filter has to be remembered, written by somebody who was thinking about reports.",
+            test: function(g) {
+              return g.edge("worker", "service");
+            },
+            near: function(g) {
+              return g.has("worker") ? "The job is on the canvas. Say who it gets its data from." : "";
+            }
+          },
+          {
+            id: "viavendor",
+            w: 2,
+            label: "The vendor asks the service too.",
+            why: "Then what they may see is a decision in your code, which you can change, log and switch off.",
+            test: function(g) {
+              return g.edge("external", "service");
+            }
+          },
+          { id: "answer", w: 1, label: "The service answers.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "jobdb",
+            hard: true,
+            label: "Nothing but the service queries the tables.",
+            test: function(g) {
+              return !g.edge("worker", "db") && !g.edge("external", "db");
+            },
+            detail: function(g) {
+              const who = g.edge("worker", "db") ? g.edge("external", "db") ? "The job and the vendor both query" : "The job queries" : "The vendor queries";
+              return who + " the tables directly. That is where the wrong tenant came from.";
+            }
+          }
+        ],
+        review: [
+          { q: "Somebody proposes enforcing the filter in the database with row-level security instead. Is that better?", options: [
+            {
+              t: "Often yes, and only if every caller connects as somebody the database can identify. Here the job and the vendor share a login, so it would enforce nothing.",
+              ok: true,
+              why: "Row-level security is a real answer with a precondition. Meeting the precondition is the same work as routing everything through one service."
+            },
+            {
+              t: "No. Application code is the only place that knows which tenant a request is for.",
+              why: "The database can know, if you set it per connection or per transaction. Plenty of products do exactly this."
+            },
+            {
+              t: "Yes, and it removes the need for the service to filter at all.",
+              why: "Two layers is the normal answer. Taking the application filter out the day you add the database one is a lot of faith in one setting."
+            }
+          ] },
+          { q: "The vendor says calling your API is slower than reading the tables, and it is. What do you tell them?", options: [
+            {
+              t: "That the slower path is the one you can bound, and offer them a bulk endpoint or a scheduled export rather than a login.",
+              ok: true,
+              why: "Take the complaint seriously and answer it with shape, not with access. The export is coming later in this exercise anyway."
+            },
+            {
+              t: "That their access is a security risk and the latency is not your problem.",
+              why: "True and useless. They will ask the account manager and get the login back."
+            },
+            {
+              t: "That they should cache the results on their side.",
+              why: "Reasonable advice, and it does not help the overnight pull of 31 million rows that is their actual job."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 170 },
+            { id: "s2", type: "service", x: 230, y: 170 },
+            { id: "s3", type: "db", x: 470, y: 170 },
+            { id: "s4", type: "worker", x: 230, y: 330 },
+            { id: "s5", type: "external", x: 16, y: 330 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s4", to: "s2", label: "" },
+            { from: "s5", to: "s2", label: "" }
+          ]
+        },
+        debrief: "Nothing moved and two arrows turned around. There is now one piece of code between four hundred customers and each other, which is not safety by itself: it is the one place where safety can be written once."
+      },
+      {
+        name: "The one that cannot share",
+        xp: 95,
+        goal: "One tenant's rows must not sit next to anybody else's.",
+        scenario: "One of the four hundred is a bank. Their regulator will not accept a shared schema, whatever your filter does. Giving all four hundred a database each costs forty times what you spend now and nobody is asking for it.",
+        numbers: [["Tenants", "400"], ["Tenants needing separation", "1"], ["Shared database cost", "£900 / month"], ["A database each", "£36,000 / month"], ["One extra database", "£400 / month"], ["Code paths that change", "1"]],
+        constraint: "One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
+        allowed: ["client", "service", "db", "worker", "external"],
+        checks: [
+          { id: "front", w: 2, label: "Customers still reach the product through the service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "two",
+            w: 2,
+            label: "There are two databases: the shared one and the separated one.",
+            why: "Separation is a different machine, not a different schema on the same one. The regulator's question is about the disk.",
+            test: function(g) {
+              return g.count("db") >= 2;
+            },
+            near: function(g) {
+              return g.count("db") === 1 ? "One database still holds all four hundred." : "";
+            }
+          },
+          {
+            id: "both",
+            w: 2,
+            label: "The same service reaches both of them.",
+            why: "The routing is the design. One service that picks the connection by tenant is why nothing above it has to know.",
+            test: function(g) {
+              return g.everyOf("db", function(id) {
+                return g.anyLink(id, "service");
+              });
+            },
+            near: function(g) {
+              return g.count("db") >= 2 ? "One of the two databases is not connected to anything." : "";
+            }
+          },
+          { id: "read", w: 2, label: "The service reads.", test: function(g) {
+            return g.edge("service", "db", "reads");
+          } },
+          { id: "write", w: 2, label: "The service writes.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          { id: "viajob", w: 2, label: "The reporting job still asks the service.", test: function(g) {
+            return g.edge("worker", "service");
+          } },
+          { id: "viavendor", w: 1, label: "The vendor still asks the service.", test: function(g) {
+            return g.edge("external", "service");
+          } },
+          { id: "answer", w: 1, label: "The service still answers.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "jobdb",
+            hard: true,
+            label: "Still nothing but the service queries the tables.",
+            test: function(g) {
+              return !g.edge("worker", "db") && !g.edge("external", "db");
+            }
+          }
+        ],
+        review: [
+          { q: "Why move one tenant rather than give every tenant their own database?", options: [
+            {
+              t: "One customer is asking and the other 399 are paying. Forty times the bill for a requirement one of them has is a bad trade you can make later.",
+              ok: true,
+              why: "A database per tenant is a real model with real benefits. It is not the answer to one regulator's letter."
+            },
+            {
+              t: "Four hundred databases cannot be migrated or backed up reliably.",
+              why: "They can, and people run far more than four hundred. The cost is operational and real, not impossible."
+            },
+            {
+              t: "The shared schema is faster, so splitting it would slow the product down.",
+              why: "Per query it is usually the other way: a smaller table is faster. Cost and operations are what decide this."
+            }
+          ] },
+          { q: "Which part of this is most likely to break six months from now?", options: [
+            {
+              t: "A query written against the shared connection by somebody who did not know a second one exists.",
+              ok: true,
+              why: "The routing works until a new code path picks the default. This is why the connection is chosen in one place, and why it should be awkward to get at directly."
+            },
+            {
+              t: "The two databases drifting apart in schema.",
+              why: "A real cost of this design, and one a migration tool run against both will catch loudly."
+            },
+            {
+              t: "The separated tenant outgrowing its own database.",
+              why: "One tenant out of four hundred, on hardware sized for all of them. Unlikely to be the first thing."
+            }
+          ] },
+          { q: "The bank asks what stops your engineers reading their data. What is the honest answer?", options: [
+            {
+              t: "Not the separation. That is a different control: who may connect, from where, and what gets recorded when they do.",
+              ok: true,
+              why: "Separation bounds what a bug in the product reaches. It says nothing about the people with the credentials."
+            },
+            {
+              t: "The separate database, since only their own service connection has the password.",
+              why: "Their service connection, and whoever can read the deploy configuration or open a console."
+            },
+            {
+              t: "Encryption at rest on the separated database.",
+              why: "That protects a stolen disk. An engineer with the connection reads plaintext."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 170 },
+            { id: "s2", type: "service", x: 230, y: 170 },
+            { id: "s3", type: "db", x: 470, y: 50 },
+            { id: "s4", type: "db", x: 470, y: 280 },
+            { id: "s5", type: "worker", x: 230, y: 330 },
+            { id: "s6", type: "external", x: 16, y: 330 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s4", label: "reads" },
+            { from: "s2", to: "s4", label: "writes" },
+            { from: "s5", to: "s2", label: "" },
+            { from: "s6", to: "s2", label: "" }
+          ]
+        },
+        debrief: "Six blocks, and the only thing that knows there are two databases is the one component that was already the only thing allowed to read them. That is what the first stage bought: a place to put this."
+      },
+      {
+        name: "Search leaked it too",
+        xp: 140,
+        goal: "The copies of the data need the same answer as the data.",
+        scenario: "Invoice search runs on one shared index, and the tenant filter is part of the query, which is the mistake you just removed one layer down. The nightly export drops every chain's CSV into one bucket, and the link in the email does not expire.",
+        numbers: [["Documents in the index", "31 million"], ["Indexes", "1"], ["Export files per night", "400"], ["Buckets", "1"], ["Link expiry", "none"], ["Staleness allowed", "2 minutes"]],
+        constraint: "The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",
+        allowed: ["client", "service", "db", "worker", "queue", "index", "objstore", "external"],
+        checks: [
+          { id: "front", w: 2, label: "Customers still reach the product through the service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          { id: "two", w: 2, label: "The two databases are still there.", test: function(g) {
+            return g.count("db") >= 2 && g.edge("service", "db", "writes");
+          } },
+          {
+            id: "idx",
+            w: 2,
+            label: "The separated tenant has an index of its own.",
+            why: "A shared index is a shared copy. Everything the schema had to answer for, the index has to answer for as well.",
+            test: function(g) {
+              return g.count("index") >= 2;
+            },
+            near: function(g) {
+              return g.count("index") === 1 ? "One index still holds all four hundred." : "";
+            }
+          },
+          { id: "search", w: 2, label: "The service searches the indexes.", test: function(g) {
+            return g.edge("service", "index", "reads");
+          } },
+          {
+            id: "feed",
+            w: 2,
+            label: "Index updates leave the request on a queue.",
+            why: "Two stores cannot commit together. The queue is what turns a failed index write into a late one, inside the two minutes you are allowed.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue") && g.link("queue", "worker");
+            }
+          },
+          { id: "apply", w: 2, label: "A worker writes the indexes.", test: function(g) {
+            return g.edge("worker", "index", "writes");
+          } },
+          { id: "export", w: 2, label: "Exports are written to object storage.", test: function(g) {
+            return g.edge("worker", "objstore", "writes");
+          } },
+          {
+            id: "signed",
+            w: 2,
+            label: "The service hands back a link that is scoped and expires.",
+            why: "The file is one tenant's whole invoice history. A link that does not expire is a copy of it that outlives the employee who was sent it.",
+            test: function(g) {
+              return g.edge("service", "client", "presigned URL");
+            },
+            near: function(g) {
+              return g.edge("service", "client") ? "Something comes back from the service. Say what kind of link it is." : "";
+            }
+          },
+          { id: "fetch", w: 1, label: "The file is fetched from storage.", test: function(g) {
+            return g.edge("objstore", "client");
+          } },
+          { id: "viavendor", w: 1, label: "The vendor still asks the service.", test: function(g) {
+            return g.edge("external", "service");
+          } }
+        ],
+        traps: [
+          {
+            id: "jobdb",
+            hard: true,
+            label: "Still nothing but the service queries the tables.",
+            test: function(g) {
+              return !g.edge("worker", "db") && !g.edge("external", "db");
+            }
+          },
+          {
+            id: "idxdirect",
+            label: "Nothing outside your code searches the index.",
+            test: function(g) {
+              return !g.edge("client", "index") && !g.edge("external", "index");
+            }
+          }
+        ],
+        review: [
+          { q: "Why does the separated tenant need its own index, when the filter in the service is now correct?", options: [
+            {
+              t: "Because the promise was that their data does not sit next to anyone else's, and an index is a copy of the data.",
+              ok: true,
+              why: "The regulator's question was about where the bytes are. A correct filter over a shared copy is the arrangement they refused."
+            },
+            {
+              t: "Because search filters are easier to get wrong than SQL ones.",
+              why: "Arguably true, and the reason here is the promise, not the difficulty."
+            },
+            {
+              t: "Because one index of 31 million documents is too large to search quickly.",
+              why: "That is a small index. Performance is not what is deciding this."
+            }
+          ] },
+          { q: "The export link now expires in fifteen minutes. A manager forwards it to a colleague who opens it an hour later. What have you learned?", options: [
+            {
+              t: "That expiry bounds the window and nothing more. The control you still want is who the link was issued to, recorded.",
+              ok: true,
+              why: "Short links reduce how long a leak lasts. Attribution is what tells you whose leak it was, and the two are different jobs."
+            },
+            {
+              t: "That fifteen minutes is too short and should be a day.",
+              why: "Then the leaked link works for a day. Make it re-issuable instead of long-lived."
+            },
+            {
+              t: "That the export should be emailed as an attachment instead.",
+              why: "Now a tenant's whole invoice history is in two mailboxes and a mail server, forever."
+            }
+          ] },
+          { q: "Everything is scoped and separated. What is still a single point of failure for all four hundred?", options: [
+            {
+              t: "The service. It holds the credentials to every store and decides, every time, which tenant is asking.",
+              ok: true,
+              why: "Concentrating the decision is what made it reviewable. It also means one bug in it is a bug for all of them, which is the trade you accepted in stage one."
+            },
+            {
+              t: "The queue, because index updates for every tenant pass through it.",
+              why: "A backlog there costs you freshness for everyone. It does not show one tenant another's data."
+            },
+            {
+              t: "The shared database, which still holds 399 of them.",
+              why: "It does, and that was true before and is what the separation was for."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 30 },
+            { id: "s2", type: "service", x: 200, y: 110 },
+            { id: "s3", type: "db", x: 400, y: 30 },
+            { id: "s4", type: "db", x: 400, y: 170 },
+            { id: "s5", type: "index", x: 600, y: 30 },
+            { id: "s6", type: "index", x: 600, y: 170 },
+            { id: "s7", type: "queue", x: 200, y: 250 },
+            { id: "s8", type: "worker", x: 400, y: 310 },
+            { id: "s9", type: "objstore", x: 600, y: 310 },
+            { id: "s10", type: "external", x: 16, y: 250 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s1", label: "presigned URL" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s4", label: "reads" },
+            { from: "s2", to: "s4", label: "writes" },
+            { from: "s2", to: "s5", label: "reads" },
+            { from: "s2", to: "s6", label: "reads" },
+            { from: "s2", to: "s7", label: "enqueue" },
+            { from: "s7", to: "s8", label: "consumes" },
+            { from: "s8", to: "s5", label: "writes" },
+            { from: "s8", to: "s6", label: "writes" },
+            { from: "s8", to: "s9", label: "writes" },
+            { from: "s9", to: "s1", label: "serves" },
+            { from: "s10", to: "s2", label: "" }
+          ]
+        },
+        debrief: "The rule turned out to be about copies, not about tables. The index is a copy, the export is a copy, and each one needed the same answer the database got two stages ago. The service is still the only thing that decides who is asking, which is the single bug worth reviewing hardest."
+      }
+    ],
+    hints: [
+      [
+        "Two arrows point at the database that should point at the service.",
+        "The vendor needs an answer, not a login."
+      ],
+      [
+        "Separation means a second database, not a second schema.",
+        "Only one component should know there are two."
+      ],
+      [
+        "An index is a copy of the data, so it gets the same rule the data got.",
+        "The export link is a copy of a tenant's history. Scope it and expire it."
+      ]
+    ],
+    prep: {
+      mins: 15,
+      need: [
+        "Shared-schema multi-tenancy: one set of tables with a tenant_id column, filtered on every query.",
+        "The filter has to live where it cannot be forgotten, which means one component reads the rows and everything else asks it.",
+        "Separating one tenant means a database of its own, with the routing decided in that same one place.",
+        "Every copy of the data - an index, an export, a cache - inherits whatever rule the data had."
+      ],
+      read: [
+        {
+          t: "Multitenant architecture",
+          src: "Microsoft",
+          href: MT + "overview",
+          why: "The models, from one database for everybody to one each, with the cost of each."
+        },
+        {
+          t: "Tenancy models",
+          src: "Microsoft",
+          href: MT + "considerations/tenancy-models",
+          why: "The page to read before arguing about shared schema. Includes the mixed model this exercise ends on."
+        },
+        {
+          t: "Tenant isolation",
+          src: "AWS",
+          href: AWSISO,
+          why: "Where the enforcement goes, and why hoping every query is right is not a model."
+        },
+        {
+          t: "OWASP API Security Top 10",
+          src: "OWASP",
+          href: BOLA,
+          why: "Broken object level authorisation is first on the list. This exercise is that, one table at a time."
         }
       ]
     }
@@ -8563,6 +9527,538 @@ footer.foot a {
           src: "Garcia-Molina & Salem",
           href: "https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf",
           why: "The original paper. Short, readable, and forty years ahead of the microservice it describes."
+        }
+      ]
+    }
+  };
+
+  // src/content/senior/who-read-it.ts
+  var LOGGING = "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html";
+  var NIST = "https://csrc.nist.gov/pubs/sp/800/61/r2/final";
+  var BOLA2 = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
+  var whoReadIt = {
+    id: "who-read-it",
+    level: "senior",
+    title: "Who read it",
+    tags: ["audit", "insider", "detection"],
+    blurb: "A support agent read sixty thousand customer records over five weeks. Nothing refused it, nothing noticed it, and nobody can say which sixty thousand.",
+    concepts: [
+      {
+        name: "The diagram is not wrong",
+        text: "Everything here already goes through one service with a login behind it. The design has no broken arrow. What it has is no answer to the question an incident asks, which is a different kind of missing.",
+        link: { label: "OWASP: logging", href: LOGGING }
+      },
+      {
+        name: "Reads are the unlogged half",
+        text: "Most systems keep a careful history of writes and nothing at all about reads. Then the breach is a read, and the honest answer to what was taken is everything that account could reach.",
+        link: { label: "NIST: incident handling", href: NIST }
+      },
+      {
+        name: "A limit on volume, not on rate",
+        text: "Rate limits stop a machine hammering you. They do nothing about an account quietly taking three hundred records a day for five weeks. The number worth bounding is how much one account may see.",
+        link: { label: "OWASP API Security Top 10", href: BOLA2 }
+      }
+    ],
+    /* Nothing on this diagram is drawn wrongly. That is the point of it. */
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 16, y: 160 },
+        { id: "b2", type: "service", x: 220, y: 160 },
+        { id: "b3", type: "db", x: 460, y: 160 }
+      ],
+      edges: [
+        { from: "b1", to: "b2", label: "" },
+        { from: "b2", to: "b3", label: "reads" },
+        { from: "b2", to: "b3", label: "writes" }
+      ]
+    },
+    stages: [
+      {
+        name: "Say who read what",
+        xp: 50,
+        judgeWeight: 0.45,
+        goal: "Be able to answer the question the incident asks.",
+        scenario: "A CRM used by nine hundred agents. Every read goes through the service and every agent signs in, so no arrow on the diagram is wrong. The incident review asks which records the agent opened. Nothing in the system knows.",
+        numbers: [["Agents", "900"], ["Record reads", "400 / s"], ["Customer records", "4.1 million"], ["Reads recorded", "0"], ["Records the account could reach", "4.1 million"], ["Answer given to customers", "“we cannot say”"]],
+        constraint: "Every read of a customer record is written down, and not in the database it describes. A read must not fail because the recording did.",
+        allowed: ["client", "service", "db", "queue", "worker"],
+        checks: [
+          {
+            id: "serve",
+            w: 2,
+            label: "The service still reads and writes customer records.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          {
+            id: "log",
+            w: 2,
+            label: "Every read puts an access record on a queue.",
+            why: "Four hundred a second, and the read must not wait on the recording or fail with it. The queue is what buys that, and it is also what you give up: a crash can lose the last few.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue");
+            },
+            near: function(g) {
+              return g.has("queue") ? "The queue is drawn and nothing is put on it." : "";
+            }
+          },
+          { id: "apply", w: 2, label: "A worker consumes them.", test: function(g) {
+            return g.link("queue", "worker");
+          } },
+          {
+            id: "separate",
+            w: 2,
+            label: "The access records live somewhere other than the records they describe.",
+            why: "An account that can change a customer should not be able to change the record of having looked at one. Same machine, same credentials, same blast radius.",
+            test: function(g) {
+              return g.count("db") >= 2;
+            },
+            near: function(g) {
+              return g.count("db") === 1 ? "One database holds the customers and would hold their access history too." : "";
+            }
+          },
+          { id: "store", w: 2, label: "The worker writes the access records down.", test: function(g) {
+            return g.edge("worker", "db", "writes");
+          } },
+          { id: "answer", w: 1, label: "The agent still gets an answer.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "auditread",
+            label: "The service does not read the access records while serving agents.",
+            test: function(g) {
+              return g.count("db") < 2 || g.edgeCount("service", "db") <= 2;
+            },
+            detail: function() {
+              return "Writing the history and serving from it are different jobs on different schedules. Keep the agent's path to the one database it needs.";
+            }
+          }
+        ],
+        review: [
+          { q: "Recording a read through a queue means a crash can lose the last few seconds of history. Why take that?", options: [
+            {
+              t: "Because the alternative is a read that fails when the audit store does, and an audit system that can take the product down gets turned off.",
+              ok: true,
+              why: "The honest trade. A small, bounded gap in history beats a control nobody is willing to leave switched on."
+            },
+            {
+              t: "Because four hundred synchronous writes a second is more than a database can take.",
+              why: "It is not. A modest machine does far more. Coupling the read's fate to the audit store's is the problem."
+            },
+            {
+              t: "Because the queue preserves the order of the reads, which the audit needs.",
+              why: "Most do not promise order, and the record carries its own timestamp anyway."
+            }
+          ] },
+          { q: "Why not keep the access records in the same database, in their own table?", options: [
+            {
+              t: "Because the credential that reaches the customers would reach the history of who read them, and that is the credential under suspicion.",
+              ok: true,
+              why: "An audit trail an insider can edit is a story rather than evidence. Separation here is about who can write, not about disk."
+            },
+            {
+              t: "Because the audit table would grow faster than the customer tables and slow them down.",
+              why: "It would grow faster. Partitioning handles that, and it is not why it has to be elsewhere."
+            },
+            {
+              t: "Because joining audit rows against customer rows would be too slow at this size.",
+              why: "You rarely want that join, and when you do it is a reporting query nobody is waiting on."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 160 },
+            { id: "s2", type: "service", x: 200, y: 160 },
+            { id: "s3", type: "db", x: 420, y: 40 },
+            { id: "s4", type: "queue", x: 200, y: 310 },
+            { id: "s5", type: "worker", x: 400, y: 310 },
+            { id: "s6", type: "db", x: 600, y: 310 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s4", label: "enqueue" },
+            { from: "s4", to: "s5", label: "consumes" },
+            { from: "s5", to: "s6", label: "writes" }
+          ]
+        },
+        debrief: "Two blocks and a queue, and the system can now answer the question it was asked. It still cannot refuse anything and still has nobody watching, which are the next two stages. Note what this cost: four hundred extra writes a second, forever, for a question you hope never to ask."
+      },
+      {
+        name: "Nobody pulls the whole book",
+        xp: 110,
+        goal: "Bound how much one account may see.",
+        scenario: "The agent used search with an empty term, five hundred records at a time, a hundred and twenty times a day. Every request was ordinary. The per-minute rate limit on the API never came near firing, because nothing about this was fast.",
+        numbers: [["Requests that tripped the rate limit", "0"], ["Records per request", "up to 500"], ["Requests per day by that account", "120"], ["Records a normal agent opens", "60 / day"], ["Records that account took", "60,000"], ["Days to notice", "35"]],
+        constraint: "One place counts how many records an account has seen today, shared across every instance, and refuses past the limit.",
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker"],
+        checks: [
+          {
+            id: "door",
+            w: 2,
+            label: "Agents come in through one front door.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.edge("gateway", "service");
+            }
+          },
+          {
+            id: "counter",
+            w: 2,
+            label: "The door counts against a store outside itself.",
+            why: "Six instances with a counter each is six times the limit, and it resets on every deploy. You met this with request rates; records are the same arithmetic.",
+            test: function(g) {
+              return g.edge("gateway", "cache", "reads") && g.edge("gateway", "cache", "writes");
+            },
+            near: function(g) {
+              return g.link("gateway", "cache") ? "The counter is reached but only one way. The door has to read it and add to it." : "";
+            }
+          },
+          {
+            id: "refuse",
+            w: 2,
+            label: "An account over the limit is refused, and told so.",
+            test: function(g) {
+              return g.edge("gateway", "client", "429 + Retry-After");
+            }
+          },
+          {
+            id: "serve",
+            w: 2,
+            label: "The service still reads and writes customer records.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          { id: "log", w: 2, label: "Reads are still recorded on the queue.", test: function(g) {
+            return g.edge("service", "queue", "enqueue");
+          } },
+          {
+            id: "store",
+            w: 2,
+            label: "A worker still writes them to their own store.",
+            test: function(g) {
+              return g.link("queue", "worker") && g.edge("worker", "db", "writes") && g.count("db") >= 2;
+            }
+          },
+          { id: "answer", w: 1, label: "The door answers the agent.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "bypass",
+            hard: true,
+            label: "Nothing reaches the service except through the door.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            },
+            detail: function() {
+              return "An agent who can reach the service directly is an agent the counter never sees.";
+            }
+          }
+        ],
+        review: [
+          { q: "What is the limit counting?", options: [
+            {
+              t: "Records returned, because that is the thing being taken. Requests are only the container they came in.",
+              ok: true,
+              why: "Five hundred records in one request and one record in five hundred requests are the same loss and opposite rate-limit readings."
+            },
+            {
+              t: "Requests per account per day, which is simpler and close enough.",
+              why: "Close enough until somebody raises the page size, which is a parameter they control."
+            },
+            {
+              t: "Bytes returned, which covers records of any size.",
+              why: "Harder to reason about and easy to move with a field selection. Records are the unit people were harmed in."
+            }
+          ] },
+          { q: "An agent handling a large migration genuinely needs four thousand records today. What does the design need?", options: [
+            {
+              t: "A way to raise one account's limit deliberately, recorded, with an expiry.",
+              ok: true,
+              why: "Every real limit needs a documented way over it, or the first legitimate case gets the limit removed for everybody."
+            },
+            {
+              t: "A limit set high enough that real work never meets it.",
+              why: "That is the limit the agent in this scenario was already under."
+            },
+            {
+              t: "An exemption for accounts with the migration role.",
+              why: "Workable, and a role is permanent and gets handed out. An expiry is what keeps it honest."
+            }
+          ] },
+          { q: "The counter is in a cache. It restarts and every count is zero. How bad is that?", options: [
+            {
+              t: "Annoying rather than serious, because the access records are the real history and they are in a database.",
+              ok: true,
+              why: "The counter is an enforcement convenience; the audit store is the record. Knowing which of your two copies is authoritative is the whole answer."
+            },
+            {
+              t: "Serious. The day's enforcement is gone and somebody could take the whole book.",
+              why: "They would still be recorded doing it, and the watcher in the next stage reads that, not the counter."
+            },
+            {
+              t: "Not a problem, since the cache can be made durable.",
+              why: "It can, and you would be paying for durability on a counter whose authoritative copy is already somewhere else."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 30 },
+            { id: "s2", type: "gateway", x: 180, y: 110 },
+            { id: "s3", type: "service", x: 370, y: 30 },
+            { id: "s4", type: "db", x: 580, y: 30 },
+            { id: "s5", type: "cache", x: 180, y: 250 },
+            { id: "s6", type: "queue", x: 370, y: 170 },
+            { id: "s7", type: "worker", x: 370, y: 310 },
+            { id: "s8", type: "db", x: 580, y: 250 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s1", label: "429 + Retry-After" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s5", label: "reads" },
+            { from: "s2", to: "s5", label: "writes" },
+            { from: "s3", to: "s4", label: "reads" },
+            { from: "s3", to: "s4", label: "writes" },
+            { from: "s3", to: "s6", label: "enqueue" },
+            { from: "s6", to: "s7", label: "consumes" },
+            { from: "s7", to: "s8", label: "writes" }
+          ]
+        },
+        debrief: "The fast version of this theft is now impossible and the slow one is not. Sixty thousand records over thirty-five days is seventeen hundred a day, and any limit low enough to catch that is low enough to stop the agents doing their jobs. That is the next stage, and it is not a limit."
+      },
+      {
+        name: "Thirty-five days",
+        xp: 160,
+        goal: "Somebody has to be reading the access records.",
+        scenario: "The limit holds. An account taking three hundred records a day, every day, stays under it forever and the history of it sits in a database nobody opens. The review's last finding is that stopping the account took a deploy.",
+        numbers: [["Daily limit", "2,000 records"], ["Normal agent", "60 / day"], ["The slow version", "300 / day"], ["Days under the limit", "forever"], ["People reading the access records", "0"], ["Time to stop an account", "one deploy"]],
+        constraint: "Something reads the access records and raises what it finds. Stopping an account is a change to the thing the door already reads, not a release.",
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "external"],
+        checks: [
+          {
+            id: "door",
+            w: 2,
+            label: "The door and the shared counter are still there.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.link("gateway", "cache");
+            }
+          },
+          {
+            id: "refuse",
+            w: 2,
+            label: "An account over the limit is still refused.",
+            test: function(g) {
+              return g.edge("gateway", "client", "429 + Retry-After");
+            }
+          },
+          {
+            id: "log",
+            w: 2,
+            label: "Reads are still recorded to their own store.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue") && g.link("queue", "worker") && g.edge("worker", "db", "writes") && g.count("db") >= 2;
+            }
+          },
+          {
+            id: "watch",
+            w: 2,
+            label: "Something reads the access records looking for a pattern.",
+            why: "The history was complete and correct for thirty-five days. Nothing read it, so it answered a question nobody had asked yet.",
+            test: function(g) {
+              return g.count("worker") >= 2 && g.edge("worker", "db", "reads");
+            },
+            near: function(g) {
+              return g.count("worker") < 2 ? "One worker writes the history. Something else has to read it." : "";
+            }
+          },
+          {
+            id: "raise",
+            w: 2,
+            label: "What it finds reaches a person.",
+            why: "A detection with no way out of the system is a row in a table, which is what you already had.",
+            test: function(g) {
+              return g.edge("worker", "external", "sends");
+            }
+          },
+          {
+            id: "stop",
+            w: 2,
+            label: "An account can be stopped without a deploy.",
+            why: "The door already reads a shared store on every request. Stopping somebody is a write to it, and it takes effect on their next call.",
+            test: function(g) {
+              return g.edge("worker", "cache", "writes");
+            },
+            near: function(g) {
+              return g.has("cache") ? "The door reads the shared store on every request. Nothing else writes to it." : "";
+            }
+          },
+          {
+            id: "serve",
+            w: 2,
+            label: "The service still reads and writes customer records.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          { id: "answer", w: 1, label: "The door still answers the agent.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "bypass",
+            hard: true,
+            label: "Nothing still reaches the service except through the door.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            }
+          },
+          {
+            id: "watcherwrite",
+            label: "The watcher does not write to the access records it reads.",
+            test: function(g) {
+              return !g.edge("worker", "db", "invalidate");
+            }
+          }
+        ],
+        review: [
+          { q: "What should the watcher compare three hundred records a day against?", options: [
+            {
+              t: "What that agent, and agents like them, normally do. Sixty is the number that makes three hundred interesting.",
+              ok: true,
+              why: "A fixed threshold is either so high it misses this or so low it fires all day. The baseline is what carries the signal."
+            },
+            {
+              t: "The daily limit, alerting at some percentage of it.",
+              why: "Three hundred against a limit of two thousand is fifteen percent, which looks like a quiet day."
+            },
+            {
+              t: "The total records in the system, alerting on any account reading an unusual share.",
+              why: "Three hundred out of 4.1 million is nothing, every day, forever."
+            }
+          ] },
+          { q: "The watcher will produce false alarms. What decides whether this survives contact with the team?", options: [
+            {
+              t: "Whether the first action is cheap and reversible. Asking a manager beats suspending an account.",
+              ok: true,
+              why: "Detection that only has an expensive response gets tuned until it fires at nothing. Give it something small to do and it stays switched on."
+            },
+            {
+              t: "How accurate the baseline is. Get the false positive rate low enough and the problem goes away.",
+              why: "At nine hundred agents, even a very low rate is several a week. You are designing for the alarms, not against them."
+            },
+            {
+              t: "Whether the alerts go to a team whose job it is, rather than to engineering.",
+              why: "It matters a great deal and it is downstream of the first question: they will stop reading them either way if acting on one is costly."
+            }
+          ] },
+          { q: "Stopping an account is now a write to the counter store. What is the objection, and is it fatal?", options: [
+            {
+              t: "A security decision now lives in something treated as a cache, so it is lost on a restart. Not fatal, if the authoritative list is in a database and the store is refilled from it.",
+              ok: true,
+              why: "Cache as the fast path, database as the truth, refill on start. The same shape as every other derived copy in these exercises."
+            },
+            {
+              t: "No objection. The door has to read something fast, and this is that thing.",
+              why: "The speed is right and the durability is not. A suspended account that un-suspends itself on a Redis failover is a bad surprise."
+            },
+            {
+              t: "It is fatal. Enforcement belongs in the identity system, not in a cache.",
+              why: "Belongs there eventually, and that is a change to another team's system. This works tomorrow and does not stop you doing that."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 30 },
+            { id: "s2", type: "gateway", x: 180, y: 110 },
+            { id: "s3", type: "service", x: 370, y: 30 },
+            { id: "s4", type: "db", x: 580, y: 30 },
+            { id: "s5", type: "cache", x: 180, y: 250 },
+            { id: "s6", type: "queue", x: 370, y: 170 },
+            { id: "s7", type: "worker", x: 370, y: 310 },
+            { id: "s8", type: "db", x: 580, y: 250 },
+            { id: "s9", type: "worker", x: 16, y: 370 },
+            { id: "s10", type: "external", x: 580, y: 370 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s1", label: "429 + Retry-After" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s5", label: "reads" },
+            { from: "s2", to: "s5", label: "writes" },
+            { from: "s3", to: "s4", label: "reads" },
+            { from: "s3", to: "s4", label: "writes" },
+            { from: "s3", to: "s6", label: "enqueue" },
+            { from: "s6", to: "s7", label: "consumes" },
+            { from: "s7", to: "s8", label: "writes" },
+            { from: "s9", to: "s8", label: "reads" },
+            { from: "s9", to: "s5", label: "writes" },
+            { from: "s9", to: "s10", label: "sends" }
+          ]
+        },
+        debrief: "Three arrows from one new worker: it reads the history, it tells somebody, and it can shut a door that is already being checked on every request. None of this would have stopped the first day of the theft. It would have ended it on about the third, which is the number the customers were actually asking about."
+      }
+    ],
+    hints: [
+      [
+        "Nothing on the starting diagram is drawn wrongly. What is missing is a record of reads.",
+        "Four hundred a second. The read must not wait on the recording, and must not fail with it.",
+        "The history does not belong on the machine it is a history of."
+      ],
+      [
+        "Six instances with a counter each is six times the limit.",
+        "The thing to count is records returned, not requests."
+      ],
+      [
+        "One worker writes the history. Something else has to read it.",
+        "The door already reads a shared store on every request. That is where a stop takes effect."
+      ]
+    ],
+    prep: {
+      mins: 16,
+      need: [
+        "Most systems record writes and not reads, so after a breach the honest answer to what was taken is everything that account could reach.",
+        "An audit trail is only evidence if the people under suspicion cannot change it, which means a different store and different credentials.",
+        "A rate limit bounds speed. Bounding exposure means counting the records an account has seen, not the requests it made.",
+        "Detection needs a baseline of normal and a first response cheap enough that nobody switches the alerting off."
+      ],
+      read: [
+        {
+          t: "Logging",
+          src: "OWASP",
+          href: LOGGING,
+          why: "What to record, what never to record, and where it should go."
+        },
+        {
+          t: "OWASP API Security Top 10",
+          src: "OWASP",
+          href: BOLA2,
+          why: "Unrestricted resource consumption and broken authorisation, which are both halves of this exercise."
+        },
+        {
+          t: "Computer Security Incident Handling Guide",
+          src: "NIST",
+          href: NIST,
+          why: "What an incident review will ask you, which is the specification for what to record now."
+        },
+        {
+          t: "Site Reliability Engineering",
+          src: "Google",
+          href: "https://sre.google/sre-book/practical-alerting/",
+          why: "Alerting that people keep reading. The chapter is about availability and the lesson transfers exactly."
         }
       ]
     }
@@ -10531,6 +12027,247 @@ footer.foot a {
     ]
   };
 
+  // src/content/picks/orm.ts
+  var EAA = "https://martinfowler.com/eaaCatalog/";
+  var orm = {
+    id: "orm",
+    title: "ORMs, Active Record and Data Mapper",
+    blurb: "An ORM is not there to save you writing SQL. It is there to stop two parts of one request disagreeing about the same row.",
+    mins: 9,
+    read: [
+      {
+        t: "Active Record",
+        src: "Fowler",
+        href: EAA + "activeRecord.html",
+        why: "The pattern in one page: the object is the row and knows how to save itself."
+      },
+      {
+        t: "Data Mapper",
+        src: "Fowler",
+        href: EAA + "dataMapper.html",
+        why: "The other one: the object knows nothing about the database and something else moves it."
+      },
+      {
+        t: "Unit of Work",
+        src: "Fowler",
+        href: EAA + "unitOfWork.html",
+        why: "The part people forget an ORM is doing for them, and miss most when they drop it."
+      },
+      {
+        t: "Session basics",
+        src: "SQLAlchemy",
+        href: "https://docs.sqlalchemy.org/en/20/orm/session_basics.html",
+        why: "A working mapper's own account of identity map, flush and the transaction boundary."
+      },
+      {
+        t: "OrmHate",
+        src: "Fowler",
+        href: "https://martinfowler.com/bliki/OrmHate.html",
+        why: "The fair version of the complaint, and which part of it is actually the relational model's fault."
+      }
+    ],
+    questions: [
+      {
+        q: "What is the problem an ORM is built to solve?",
+        options: [
+          {
+            t: "Rows and objects are different shapes: one row can be loaded twice in one request and become two objects that disagree.",
+            ok: true,
+            why: "The identity map and the unit of work are the answer to that. Generating SQL is the visible part; keeping one row as one object is the valuable part."
+          },
+          {
+            t: "Writing SQL by hand is slow and error-prone.",
+            why: "Some of it is, and a query builder would fix that without any of the rest."
+          },
+          {
+            t: "Making the application portable between databases.",
+            why: "Sold as a benefit, rarely collected. Teams change database roughly never, and the ORM is not what stops them."
+          }
+        ]
+      },
+      {
+        q: "Active Record and Data Mapper. What actually differs?",
+        options: [
+          {
+            t: "Where the persistence lives. In Active Record the object carries it; in Data Mapper a separate class does, and the object does not know a database exists.",
+            ok: true,
+            why: "Everything else follows from that: how you test it, whether your domain objects can be constructed freely, and how far the schema's shape reaches into your code."
+          },
+          {
+            t: "Active Record maps one class to one table; Data Mapper can map one class across several.",
+            why: "Usually true in practice and it is a consequence, not the definition. Nothing stops an Active Record class joining."
+          },
+          {
+            t: "Data Mapper is lazy by default and Active Record is eager.",
+            why: "Both do both. Loading strategy is a setting, not the pattern."
+          }
+        ]
+      },
+      {
+        q: "When does Active Record start to hurt?",
+        options: [
+          {
+            t: "When the domain object grows behaviour that has nothing to do with storage, and you cannot make one in a test without a database.",
+            ok: true,
+            why: "The convenience and the coupling are the same property. It is a very good trade for a CRUD application and a bad one for a rich model."
+          },
+          {
+            t: "When the table has more than a few dozen columns.",
+            why: "Wide tables are awkward in any pattern. Not what decides this."
+          },
+          {
+            t: "When you need more than one database connection.",
+            why: "Every mature Active Record library handles that."
+          }
+        ]
+      },
+      {
+        q: "So when is Active Record the right pick?",
+        options: [
+          {
+            t: "When your objects largely are the rows: a form saves a record, a page lists records, and the shape of the two matches.",
+            ok: true,
+            why: "Most applications are this. Data Mapper's indirection is a cost you pay for a model you have not got."
+          },
+          {
+            t: "When the team is small, because Data Mapper needs more people.",
+            why: "It needs more typing. Team size is not the variable."
+          },
+          {
+            t: "When performance matters, because there is one less layer.",
+            why: "The layer is not where the time goes. The queries are."
+          }
+        ]
+      },
+      {
+        q: "A page lists 50 orders and shows each one's customer name. It issues 51 queries. What happened?",
+        options: [
+          {
+            t: "The customer was loaded lazily, one row at a time, inside the loop over the orders.",
+            ok: true,
+            why: "The N+1. It is invisible in the code, which reads like a property access, and it is the single commonest ORM performance bug."
+          },
+          {
+            t: "The ORM failed to cache the customers it had already loaded.",
+            why: "The identity map does hold them. It helps when the same customer repeats, and fifty orders usually mean fifty customers."
+          },
+          {
+            t: "The association was configured as a join rather than a subquery.",
+            why: "Either would be one query. The problem is that neither was asked for."
+          }
+        ]
+      },
+      {
+        q: "Your fix is to eagerly load customers with the orders. What should you be careful of?",
+        options: [
+          {
+            t: "Making it the default everywhere, so pages that never touch the customer pay for the join anyway.",
+            ok: true,
+            why: "Eager loading belongs at the call site that needs it. Set on the mapping, it is an N+1 traded for a slow query on every other page."
+          },
+          {
+            t: "The join returning duplicate order rows.",
+            why: "For a many-to-one it does not, and for collections the library handles it."
+          },
+          {
+            t: "Losing lazy loading elsewhere in the request.",
+            why: "Eager loading one association does not disable the others."
+          }
+        ]
+      },
+      {
+        q: "An object loaded in a request is serialised after the transaction closed, and the serialiser blows up. Why?",
+        options: [
+          {
+            t: "It touched an association that was never loaded, and there is no longer a session to load it from.",
+            ok: true,
+            why: "The detached-object problem. It is the price of lazy loading: the object looks like a plain object and is not one until the session ends."
+          },
+          {
+            t: "The object was garbage collected when the session closed.",
+            why: "It is a normal object and stays alive. What it lost was the ability to fetch more."
+          },
+          {
+            t: "The transaction rolled back, so the loaded data is no longer valid.",
+            why: "Committed or not, what you already read is still in memory."
+          }
+        ]
+      },
+      {
+        q: "A monthly report joins six tables, groups, and uses a window function. Where should it live?",
+        options: [
+          {
+            t: "In SQL, hand-written, next to the code that calls it. The ORM has nothing to offer a query that returns no entities.",
+            ok: true,
+            why: "Every good ORM has a hatch for exactly this. Using it is not a defeat; forcing the report through the mapper is."
+          },
+          {
+            t: "In the ORM's query language, so the report is portable with the rest.",
+            why: "You will spend the afternoon expressing a window function in an object language and get worse SQL out."
+          },
+          {
+            t: "In a materialised view, so the application does not see the complexity.",
+            why: "Often a good idea for the cost, and it does not answer where the query is written. It is still SQL."
+          }
+        ]
+      },
+      {
+        q: "Deleting 400,000 rows through the ORM takes forty minutes. What is it doing?",
+        options: [
+          {
+            t: "Loading each row into an object and deleting them one at a time, with callbacks, so it can keep its own bookkeeping right.",
+            ok: true,
+            why: "The unit of work is the feature. For bulk operations it is pure cost, and every library has a bulk path that skips it and the callbacks with it."
+          },
+          {
+            t: "Wrapping each delete in its own transaction.",
+            why: "Usually one transaction for the lot, which is its own problem on 400,000 rows."
+          },
+          {
+            t: "Rebuilding the indexes after each delete.",
+            why: "The database maintains indexes per statement either way."
+          }
+        ]
+      },
+      {
+        q: "Someone says “the ORM is slow”. What is usually true?",
+        options: [
+          {
+            t: "The queries it was asked to make are slow, or there are far more of them than anybody intended.",
+            ok: true,
+            why: "Mapping a row to an object is microseconds. Fifty-one round trips, or a missing index, is everything else."
+          },
+          {
+            t: "The mapping layer's reflection and object construction dominate.",
+            why: "Measurable in tight loops over millions of rows, and almost never what the complaint is about."
+          },
+          {
+            t: "The generated SQL is worse than hand-written SQL.",
+            why: "For simple queries it is usually the same SQL you would write. It is the number of them that differs."
+          }
+        ]
+      },
+      {
+        q: "When is no ORM the better answer?",
+        options: [
+          {
+            t: "When the work is mostly set-based: reporting, pipelines, anything where rows go in and out without becoming a domain object on the way.",
+            ok: true,
+            why: "Nothing to map means nothing to gain. A thin result-to-struct mapper and real SQL is less code and clearer."
+          },
+          {
+            t: "When the team knows SQL well.",
+            why: "They will still want the identity map on the day two parts of a request load the same order."
+          },
+          {
+            t: "When the application has to be fast.",
+            why: "The fast path is a hand-written query, and most libraries let you run one without giving up the rest."
+          }
+        ]
+      }
+    ]
+  };
+
   // src/content/index.ts
   var CHALLENGES = [
     shortLinks,
@@ -10543,12 +12280,15 @@ footer.foot a {
     longJobs,
     rateLimiting,
     flakyDependency,
+    openDoors,
     chat,
     webhooks,
     search,
+    tenants,
     strangler,
     ledger,
-    saga
+    saga,
+    whoReadIt
   ];
   var PICKS = [
     broker,
@@ -10560,6 +12300,7 @@ footer.foot a {
     replication,
     indexes,
     bigtables,
+    orm,
     containers,
     breaches
   ];
@@ -12676,8 +14417,8 @@ footer.foot a {
       items: [
         { t: "Zero-downtime schema change", s: "Add a NOT NULL column to a 400 million row table while the site keeps serving." },
         { t: "Scheduled and recurring work", s: "Nightly billing that must not run twice, must catch up after a six-hour outage, and must not stampede at midnight." },
-        { t: "Multi-tenant isolation", s: "One schema, 400 customers. One of them now needs their data held in the EU." },
-        { t: "Finding out what broke", s: "Two percent of requests fail and nobody can say which dependency. Logs, traces, an SLO and an alert that means something." }
+        { t: "Finding out what broke", s: "Two percent of requests fail and nobody can say which dependency. Logs, traces, an SLO and an alert that means something." },
+        { t: "The feed", s: "Nine hundred people follow an average account and two million follow one of them. Build the timeline for both." }
       ]
     },
     {
@@ -12687,7 +14428,10 @@ footer.foot a {
         { t: "Overselling the last unit", s: "Checkout works and Black Friday oversold 240 items. Add reservation without holding a lock through a ten-minute checkout." },
         { t: "One region, and it went down", s: "You run in one region with a nightly backup in another. The business now wants at most fifteen minutes of data loss. Change what you run, and say who declares the failover." },
         { t: "The event five teams depend on", s: "A field in your order-placed event has to change shape. Five teams consume it and two of them you cannot deploy with." },
-        { t: "The bill tripled", s: "Traffic doubled and the bill tripled. The logging pipeline is sixty percent of it. Cut the cost without losing what you need at three in the morning." }
+        { t: "The bill tripled", s: "Traffic doubled and the bill tripled. The logging pipeline is sixty percent of it. Cut the cost without losing what you need at three in the morning." },
+        { t: "Two systems, one product", s: "The monolith and three new services both serve customers for the next eighteen months. Decide who owns what, and how you get back." },
+        { t: "Streaming to a million screens", s: "Nobody streams video from your servers. Work out what you do serve, and what decides which file a phone on a train is sent." },
+        { t: "The marketplace", s: "Four million listings, sixty thousand sellers. Listings have to come back in forty milliseconds and the orders have to be right." }
       ]
     }
   ];
