@@ -13,7 +13,6 @@ export const asyncWork: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"0.001 req/s · 50 signups a day",
     goal:"Fifty signups a day and a welcome email.",
     scenario:"A new product. Someone signs up, you create the account and send a welcome email through a provider that answers in about 200 ms and almost never fails.",
     numbers:[["Signups","50 / day"],["Provider call","~200 ms"],["Provider errors","rare"],["Signup p99","~400 ms"]],
@@ -43,7 +42,6 @@ export const asyncWork: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"0.03 req/s · 3,000 signups a day",
     goal:"The provider got slow and signup went with it.",
     scenario:"Signup p99 is 2.4 seconds, 1.9 of it the provider call. When the provider errors, signup returns a 500 even though the account was created. The welcome email may arrive up to two minutes late.",
     numbers:[["Signups","3,000 / day"],["Signup p99 today","2,400 ms"],["Provider p50","1,900 ms"],["Provider p99","9,000 ms"],["Provider errors","0.4%"],["Acceptable delay","2 minutes"]],
@@ -87,7 +85,6 @@ export const asyncWork: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    scale:"0.03 req/s · provider caps you at 100 a minute",
     goal:"The provider added a rate limit and your queue stopped moving.",
     scenario:"The email provider now caps you at 100 messages a minute and returns 429 above it. Your worker retries immediately, gets 429 again, and keeps the same job at the head of the queue. A marketing send pushed 4,000 signups through in an hour and the queue did not drain for a day and a half.",
     numbers:[["Provider cap","100 / min"],["Backlog after the send","4,100 jobs"],["Worker retry delay","immediate"],["Time to drain","34 hours"],["Jobs stuck at the head","1"],["Acceptable delay","2 minutes"]],

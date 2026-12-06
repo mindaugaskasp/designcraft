@@ -11,38 +11,33 @@ export function conceptHTML(k: Concept): string {
   return '<div class="concept">' + head + '<p>' + esc(k.text) + '</p></div>';
 }
 
-function numberRow(label: string, value: string, was: Record<string, string>, first: boolean): string {
-  let cls = "", pre = "";
-  if (!first) {
-    if (was[label] === undefined) { cls = "is-new"; pre = '<em class="ntag">new</em>'; }
-    else if (was[label] !== value) { cls = "is-chg"; pre = '<s>' + esc(was[label]) + '</s>'; }
-  }
-  return '<li class="' + cls + '"><span>' + esc(label) + '</span><b>' + pre + esc(value) + '</b></li>';
+/* A row marks itself only when a figure that was already there has moved, and
+ * keeps the old value under it. A figure this stage introduces is not a change
+ * to anything, and a page where every row is marked marks nothing. */
+function numberRow(label: string, value: string, before: string | undefined): string {
+  const moved = before !== undefined && before !== value;
+  return '<li class="' + (moved ? "moved" : "") + '">' +
+    '<span>' + esc(label) + '</span><b>' + esc(value) +
+    (moved ? '<s>was ' + esc(before) + '</s>' : "") + '</b></li>';
 }
 
-/** Stages after the first show which numbers moved, and which no longer apply. */
+/** The figures the design has to hold up against. */
 export function numbersHTML(ch: Challenge, si: number): string {
   const st: Stage = ch.stages[si];
   const prev = si > 0 ? ch.stages[si - 1] : null;
   const was: Record<string, string> = {};
-  const seen: Record<string, 1> = {};
   if (prev) prev.numbers.forEach(function (n) { was[n[0]] = n[1]; });
+  const here: Record<string, 1> = {};
 
-  const out = st.numbers.map(function (n) {
-    seen[n[0]] = 1;
-    return numberRow(n[0], n[1], was, !prev);
+  const rows = st.numbers.map(function (n) {
+    here[n[0]] = 1;
+    return numberRow(n[0], n[1], prev ? was[n[0]] : n[1]);
   });
-  if (prev) prev.numbers.forEach(function (n) {
-    if (seen[n[0]]) return;
-    out.push('<li class="is-gone"><span>' + esc(n[0]) + '</span><b>' +
-      '<em class="ntag drop">was</em><s>' + esc(n[1]) + '</s></b></li>');
-  });
-  return '<ul class="numbers">' + out.join("") + '</ul>';
-}
-
-/** The old line, struck through, next to the one that replaced it. */
-export function changedNote(ch: Challenge, si: number, key: "scale" | "constraint"): string {
-  const now = ch.stages[si][key] || "";
-  const old = si > 0 ? (ch.stages[si - 1][key] || "") : "";
-  return (old && old !== now ? '<s>' + esc(old) + '</s> ' : "") + esc(now);
+  /* Figures the stage before had and this one does not: one quiet line, not a
+     row each, because they are no longer something to design against. */
+  const dropped = prev ? prev.numbers.filter((n) => !here[n[0]]).map((n) => n[0]) : [];
+  return '<ul class="numbers">' + rows.join("") + '</ul>' +
+    (dropped.length
+      ? '<p class="dropped">No longer in play: ' + esc(dropped.join(", ")) + '.</p>'
+      : "");
 }

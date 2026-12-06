@@ -156,7 +156,6 @@ function checkStageText(tag: string, st: Stage): void {
   const words: (keyof Stage)[] = ["name", "goal", "scenario", "constraint", "debrief"];
   for (const k of words) if (!st[k]) bad(`${tag}: missing ${k}`);
   if (!st.numbers || st.numbers.length < 3) bad(`${tag}: needs 3+ numbers`);
-  if (!st.scale) bad(`${tag}: missing scale (the traffic this stage targets)`);
   if (!st.checks || st.checks.length < 3) bad(`${tag}: needs 3+ checks`);
   if (!st.review || !st.review.length) bad(`${tag}: needs review questions`);
   if (st.allowed) for (const t of st.allowed) if (!types.includes(t)) bad(`${tag}: allowed has ${t}`);
@@ -206,11 +205,30 @@ function checkStage(ch: Challenge, st: Stage, si: number): void {
   checkMermaid(tag, st);
 }
 
+/* A stage starts from the diagram the stage before it ended on. If its palette
+ * has dropped a block that answer contains, the player walks in already broken
+ * by the hard "only the blocks this system needs" trap, holding a block they
+ * were told to draw and cannot now delete without losing the point of it. */
+function checkCarried(ch: Challenge): void {
+  ch.stages.forEach(function (st, si) {
+    if (si === 0 || !st.allowed) return;
+    const allowed = st.allowed;
+    const seen: Record<string, 1> = {};
+    (ch.stages[si - 1].solution.blocks || []).forEach(function (b) {
+      if (seen[b.type] || allowed.indexOf(b.type) >= 0) return;
+      seen[b.type] = 1;
+      bad(`${ch.id}/s${si + 1}: stage ${si} leaves a ${TYPES[b.type].name} on the canvas, ` +
+        `and this stage's palette does not allow one`);
+    });
+  });
+}
+
 function checkChallenge(ch: Challenge): number {
   if (!/^[a-z-]+$/.test(ch.id)) bad(`${ch.id}: bad id`);
   if (!ch.concepts || ch.concepts.length < 2) bad(`${ch.id}: needs concepts`);
   checkGraph(`${ch.id} seed`, ch.seed);
   checkPrep(ch);
+  checkCarried(ch);
   let xp = 0;
   ch.stages.forEach(function (st, si) {
     if ((ch.level || "junior") === "junior") xp += st.xp;

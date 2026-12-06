@@ -97,8 +97,10 @@ function briefHTML(p: PickSet, ch: Challenge, st: Stage): string {
   return '<div class="brief card pad">' +
     '<p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + '</a></p>' +
     '<h1>' + esc(st.name) + '</h1>' +
+    '<p class="grp">Context</p>' +
     '<p class="goal">' + esc(st.goal) + '</p>' +
     '<p class="scenario">' + esc(st.scenario) + '</p>' +
+    '<p class="grp">Requirements</p>' +
     numbersHTML(ch, 0) +
     '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p>' +
     '<p class="grp">What this is graded on · <span id="tally"></span></p>' +

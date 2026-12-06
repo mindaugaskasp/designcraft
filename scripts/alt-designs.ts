@@ -50,6 +50,12 @@ export const ALT: AltDesign[] = [
                E("service", "queue", "enqueue"), E("worker", "queue", "consumes"),
                E("worker", "external", "sends"), E("worker", "dlq", "on failure")]}},
 
+  {name: "availability s2: sessions in the database already there, no cache",
+   id: "availability", stage: 1, pass: true,
+   g: {blocks: [B("client"), B("lb"), B("service", "a"), B("service", "b"), B("db")],
+       edges: [E("client", "lb"), E("lb", "a"), E("lb", "b"),
+               E("a", "db", "reads"), E("b", "db", "writes")]}},
+
   {name: "read-scaling s2: writes aimed at the replica (wiring error)",
    id: "read-scaling", stage: 1, pass: false,
    g: {blocks: [B("client"), B("service"), B("cache"), B("db"), B("replica")],
@@ -71,6 +77,12 @@ export const ALT: AltDesign[] = [
        edges: [E("client", "service"), E("service", "client", "returns"), E("service", "queue", "enqueue"),
                E("queue", "worker", "consumes"), E("worker", "db", "reads"),
                E("worker", "objstore", "writes"), E("objstore", "client", "serves")]}},
+
+  {name: "availability s2: a shared store only one of the two instances reads",
+   id: "availability", stage: 1, pass: false,
+   g: {blocks: [B("client"), B("lb"), B("service", "a"), B("service", "b"), B("cache"), B("db")],
+       edges: [E("client", "lb"), E("lb", "a"), E("lb", "b"),
+               E("a", "cache", "reads"), E("a", "db", "writes")]}},
 
   {name: "rate-limiting s2: every component bolted on for no reason",
    id: "rate-limiting", stage: 1, pass: false,

@@ -13,7 +13,6 @@ export const photoStorage: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"0.04 req/s · 3,000 photo reads a day",
     goal:"Profile photos for a small community.",
     scenario:"Four hundred members, twenty uploads a day. You need somewhere to put the file and a way to find it again.",
     numbers:[["Members","400"],["Uploads","20 / day"],["Photo reads","3,000 / day"],["Max file size","8 MB"]],
@@ -44,7 +43,6 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"25 req/s · 2.1M photo reads a day",
     goal:"120,000 members and two million photo reads a day.",
     scenario:"Every page view loads an avatar, and every upload still routes 8 MB through your application. Application memory and bandwidth are now the bottleneck on both paths.",
     numbers:[["Members","120,000"],["Uploads","~400 / day"],["Photo reads","2.1M / day"],["Max file size","8 MB"],["Egress today","all through the app"]],
@@ -87,7 +85,6 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Keep it running",xp:95,
-    scale:"25 req/s · 41 TB leaving a month",
     goal:"The CDN contract changed and the bill went up four times.",
     scenario:"Your CDN moved to per-gigabyte egress billing. The gallery shows 60 thumbnails a page and every one of them is the full 8 MB original, scaled down in the browser. Nobody noticed while egress was flat-rate.",
     numbers:[["Originals","8 MB average"],["Thumbnail shown at","320 px"],["Gallery views","410,000 / day"],["Egress now","41 TB / month"],["Egress if resized","1.2 TB / month"],["New rate","per GB"]],

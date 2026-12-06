@@ -13,7 +13,6 @@ export const longJobs: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"40 exports a day · 2 seconds each",
     goal:"Export this month's orders.",
     scenario:"Finance wants a CSV of the month's orders. That is about 5,000 rows and the query takes two seconds. The user clicks Export and waits.",
     numbers:[["Rows per export","~5,000"],["Build time","~2 s"],["Proxy timeout","30 s"],["Exports","~40 / day"]],
@@ -42,16 +41,15 @@ export const longJobs: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"40 exports a day · 4 minutes each",
     goal:"Two hundred thousand rows, four minutes, dead at thirty seconds.",
     scenario:"Finance now exports the full order history. The request builds the file in memory and streams it back, the proxy kills it at 30 seconds, and the web worker holding it is pinned the whole time.",
-    numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 seconds"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
+    numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 s"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
     constraint:"The request that starts an export must return in under a second.",
-    allowed:["client", "service", "queue", "worker", "replica", "objstore", "cache"],
+    allowed:["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
     checks:[
       {id:"queue",w:2,label:"A queue holds the pending export.",test:function(g){return g.has("queue");}},
       {id:"enq",w:2,label:"The service enqueues the job.",test:function(g){return g.edge("service","queue");}},
-      {id:"worker",w:2,label:"A worker builds the file.",test:function(g){return g.edge("queue","worker");}},
+      {id:"worker",w:2,label:"A worker builds the file.",test:function(g){return g.link("queue","worker");}},
       {id:"fast",w:2,label:"The request returns immediately with a job id.",why:"Accepting the work and doing the work are two different jobs.",
         test:function(g){return g.edgeIn("service","client",["returns","job status"]);},
         near:function(g){return g.edge("service","client")?"The reply link is there but unlabelled. Label it so it is clear what comes back.":"";}},
@@ -107,12 +105,11 @@ export const longJobs: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    scale:"40 exports a day · links must die after 15 minutes",
     goal:"An export link was pasted into a public channel.",
     scenario:"A finance export URL was shared in a public Slack. The link had no expiry and no identity attached, so anyone with it could download the full order history. Security now needs every download to expire and to be traceable to a person.",
     numbers:[["Exports","40 / day"],["File size","40-90 MB"],["Link lifetime today","forever"],["Required lifetime","15 minutes"],["Rows in a full export","200,000"],["Downloads that must pass through your service","none"]],
     constraint:"The file still must not pass through your application servers.",
-    allowed:["client","service","queue","worker","replica","objstore","cache"],
+    allowed:["client","service","queue","worker","db","replica","objstore","cache"],
     checks:[
       {id:"queue",w:2,label:"The export is still built by a worker off a queue.",
         test:function(g){return g.has("queue")&&g.link("queue","worker");}},

@@ -8,21 +8,43 @@ import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
 import {onKey} from "../studio/keys.ts";
 import {paintHints} from "../studio/checks.ts";
 import {draftKey, histReset, live, startGraph, sync, syncSubmit} from "../studio/session.ts";
-import {changedNote, conceptHTML, numbersHTML} from "./brief.ts";
+import {conceptHTML, numbersHTML} from "./brief.ts";
 import {viewPrep} from "./prep.ts";
 import {paintReview, showResult, submit} from "./result.ts";
 import {bindStagebar, stagebarHTML} from "./stagebar.ts";
+
+/** Why you are here: the ask, then the story behind it. */
+function contextHTML(st: Stage): string {
+  return '<p class="grp">Context</p>' +
+    '<p class="goal">' + esc(st.goal) + '</p>' +
+    '<p class="scenario">' + esc(st.scenario) + '</p>';
+}
+
+/** What the design has to hold up against: the load, the figures, the limit. */
+function requirementsHTML(ch: Challenge, si: number, st: Stage): string {
+  return '<section class="req">' +
+    '<p class="grp">Requirements</p>' +
+    numbersHTML(ch, si) +
+    '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p>' +
+    '</section>';
+}
+
+/* A later stage opens on the diagram you drew for the one before it, so the
+ * canvas says nothing has happened. The figures are the only thing that moved,
+ * so light them up once on the way in, and only before you have touched the
+ * stage: coming back to your own unfinished work is not news. */
+function flashRequirements(ch: Challenge, si: number): void {
+  if (si === 0 || stageResult(ch.id, si) || state.drafts[draftKey()]) return;
+  qs(".brief .req")?.classList.add("req-new");
+}
 
 /** The left column: what you are being asked for and how it is graded. */
 function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string {
   return '<div class="brief card pad">' +
     '<p class="lbl">Stage ' + (si + 1) + ' of ' + ch.stages.length + ' · ' + esc(st.name) + '</p>' +
     '<h1>' + esc(ch.title) + '</h1>' +
-    (st.scale ? '<p class="scale"><span>Designed for</span><b>' + changedNote(ch, si, "scale") + '</b></p>' : "") +
-    '<p class="goal">' + esc(st.goal) + '</p>' +
-    '<p class="scenario">' + esc(st.scenario) + '</p>' +
-    numbersHTML(ch, si) +
-    '<p class="note"><b>Constraint.</b> ' + changedNote(ch, si, "constraint") + '</p>' +
+    contextHTML(st) +
+    requirementsHTML(ch, si, st) +
     '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") +
     '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p>' +
     '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
@@ -152,6 +174,7 @@ export function viewChallenge(ch: Challenge, si: number): void {
     '</div>';
 
   bindStage(ch, si, hs.length);
+  flashRequirements(ch, si);
   paintHints();
   paintReview();
   sync();

@@ -13,7 +13,6 @@ export const hotCounters: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"0.002 req/s · 200 views a day",
     goal:"Show a view count on each article.",
     scenario:"A small publication wants a view count under each article. Two hundred views a day across the whole site.",
     numbers:[["Page views","200 / day"],["Articles","120"],["Writes","200 / day"],["Accuracy","exact is easy here"]],
@@ -43,7 +42,6 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"9,000 writes/s · 50 hot rows",
     goal:"Nine thousand writes a second on fifty hot rows.",
     scenario:"The site took off. Every view still runs the same UPDATE, now 9,000 times a second and contending on a handful of rows. The primary spends more time on counters than on anything else.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Articles","240,000"],["Hot at any moment","~50"],["Flush to the database","every 10 seconds"],["Count freshness","2 minutes is fine"],["Accuracy needed","within 1%"]],
@@ -84,7 +82,6 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    scale:"9,000 writes/s · £400k billed on the total",
     goal:"The number became money.",
     scenario:"Advertising now bills on these view counts. Finance needs yesterday's number to be exact and auditable. The live page can stay approximate, but a count that lives only in a memory store and flushes every ten seconds is not something you can invoice against.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Live page accuracy","within 1% is still fine"],["Billing accuracy","exact"],["Lost on a restart today","up to 10 seconds"],["Monthly invoice value","£400k"]],

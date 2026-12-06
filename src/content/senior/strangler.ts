@@ -17,7 +17,6 @@ export const strangler: Challenge = {
   stages:[
   {
     name:"One front door",xp:50,judgeWeight:0.45,
-    scale:"900 req/s · one app, one database",
     goal:"Make it possible to move a route later.",
     scenario:"One application, one database, four hundred tables. Orders are about a third of the code and most of the incidents. Three partners, an iOS app and the website all call your URLs directly, and you cannot ask any of them to change.",
     numbers:[["Requests","900 / s"],["App instances","6"],["Order endpoints","38"],["Callers you control","2 of 5"],["Tables","410"],["Deploys","12 / day"]],
@@ -62,7 +61,6 @@ export const strangler: Challenge = {
   },
   {
     name:"Move the reads",xp:110,
-    scale:"420 order reads/s · 48M rows to copy",
     goal:"Order reads come from the new service. Writes stay where they are.",
     scenario:"The orders team has a service and an empty database. Order reads are 420 a second and order writes are 55. You are not allowed a night of downtime, a shared table, or a transaction that spans both databases.",
     numbers:[["Order reads","420 / s"],["Order writes","55 / s"],["Rows to copy","48M"],["Lag budget","2 s"],["Downtime allowed","none"],["Teams involved","2"]],
@@ -120,7 +118,6 @@ export const strangler: Challenge = {
   },
   {
     name:"Move the writes",xp:160,
-    scale:"55 order writes/s · 73 call sites left in the old app",
     goal:"The new service owns orders. The old app has to live with that.",
     scenario:"Order writes move to the new service. The old app still has seventy-three places that read order tables, twelve reports among them, and you are not deploying all of that in one go. Rolling back has to take minutes, not a night.",
     numbers:[["Order writes","55 / s"],["Old call sites","73"],["Reports","12"],["Cutover window","none"],["Rollback target","under 5 min"],["Dual-write period","0"]],

@@ -13,7 +13,6 @@ export const gateway: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"1 service · 3 calls per screen",
     goal:"One app, one service, one screen.",
     scenario:"The mobile home screen loads a profile and a list of orders. Both come from the same service. Three round trips, about 900 ms on a mobile network.",
     numbers:[["Calls per screen","3"],["Mobile round trip","~300 ms"],["Time to full screen","900 ms"],["Backing services","1"],["Target","under 1.5 s"]],
@@ -42,19 +41,18 @@ export const gateway: Challenge = {
   },
   {
     name:"Make it scale",xp:60,
-    scale:"4 services · 14 calls per screen",
     goal:"The screen now needs four services.",
     scenario:"Profile, orders, recommendations and notifications are separate services now. The app makes 14 requests, some depending on earlier ones, and the screen takes four seconds to fill.",
     numbers:[["Calls per screen","14"],["Mobile round trip","~300 ms"],["Time to full screen","4,000 ms"],["Backing services","4"],["Payload actually used","~18%"],["Target","one request, under 800 ms"]],
     constraint:"The services stay as they are. Change what the client talks to.",
-    allowed:["client", "gateway", "service", "cache"],
+    allowed:["client", "gateway", "service", "cache", "db"],
     checks:[
       {id:"gw",w:2,label:"A gateway sits in front.",test:function(g){return g.has("gateway");}},
       {id:"one",w:2,label:"The client makes one call, to the gateway.",test:function(g){return g.edge("client","gateway");}},
       {id:"keep",w:2,label:"The services are still there.",why:"This is a new front door, not a rewrite.",
-        test:function(g){return g.count("service")>=3;}},
-      {id:"fan",w:2,label:"The gateway fans out to them.",test:function(g){return g.edgeCount("gateway","service")>=3;},
-        near:function(g){return g.has("gateway")&&g.edgeCount("gateway","service")>0?"The gateway only reaches some of the services.":"";}},
+        test:function(g){return g.count("service")>=4;}},
+      {id:"fan",w:2,label:"The gateway fans out to them.",test:function(g){return g.edgeCount("gateway","service")>=4;},
+        near:function(g){return g.has("gateway")&&g.edgeCount("gateway","service")>0?"The gateway only reaches some of the four services.":"";}},
       {id:"only",w:2,label:"The client no longer calls services directly.",why:"That is the whole change. One mobile round trip instead of fourteen.",
         test:function(g){return g.onlyVia("client","service","gateway");}},
       {id:"cache",w:1,label:"A short cache on the composed response.",why:"The same screen for the same user a second later is the same bytes.",
@@ -83,12 +81,11 @@ export const gateway: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    scale:"4 services · one of them takes 8 s",
     goal:"One service moved region and took the screen with it.",
     scenario:"During the platform migration the reviews service moved to another region ahead of everything else. It now answers in 8 seconds instead of 90 ms. The gateway waits for all four services, so the whole home screen takes 8 seconds, including the three parts that are fine.",
     numbers:[["Services behind the gateway","4"],["Three of them","60-120 ms"],["Reviews service","8,000 ms"],["Screen budget","under 1 second"],["Reviews on the screen","a 4.6 star average"],["Migration finishes","in about 6 weeks"]],
     constraint:"You cannot move the service back and you cannot wait six weeks.",
-    allowed:["client","gateway","service","cache"],
+    allowed:["client","gateway","service","cache","db","worker"],
     checks:[
       {id:"keep",w:2,label:"All four services are still called.",
         why:"The screen still needs that data. Deleting a section is not a speed fix.",
@@ -100,7 +97,7 @@ export const gateway: Challenge = {
         test:function(g){return g.has("cache");}},
       {id:"serve",w:2,label:"The gateway can answer from that copy instead of waiting.",
         test:function(g){return g.edge("cache","gateway");},
-        near:function(g){return g.edge("gateway","cache")?"The gateway writes to the cache and never reads back from it. Nothing can be served from it.":"";}},
+        near:function(g){return g.edge("gateway","cache")?"Everything runs into the cache and nothing comes back out of it, so there is nothing to answer the screen with while reviews is still thinking.":"";}},
       {id:"fill",w:1,label:"Something keeps the copy up to date.",
         test:function(g){return g.edge("gateway","cache")||g.edge("service","cache")||g.edge("worker","cache");}}
     ],

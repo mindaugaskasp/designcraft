@@ -13,7 +13,6 @@ export const readScaling: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"0.03 req/s · 400 products",
     goal:"A catalogue for a small shop.",
     scenario:"Four hundred products, three thousand page views a day. A merchandiser edits a handful of prices a week.",
     numbers:[["Page views","3,000 / day"],["Load","0.03 req/s"],["Products","400"],["Edits","~20 / week"]],
@@ -43,7 +42,6 @@ export const readScaling: Challenge = {
   },
   {
     name:"Make it scale",xp:80,
-    scale:"90 req/s at peak · 50 reads per write",
     goal:"1.4 million views a day on a primary at 85% CPU.",
     scenario:"Product pages still query the primary on every view. Merchandisers edit around 2,000 products a day, and a price change must be visible within 30 seconds. Everything else may lag.",
     numbers:[["Page views","1.4M / day"],["Peak","90 req/s"],["Product edits","2,000 / day"],["Read / write ratio","50 : 1"],["Primary CPU","85%"],["Price freshness","30 seconds"]],
@@ -52,7 +50,7 @@ export const readScaling: Challenge = {
     checks:[
       {id:"cache",w:2,label:"A cache sits in front of the reads.",test:function(g){return g.edge("service","cache");}},
       {id:"primary",w:2,label:"A primary database exists.",test:function(g){return g.has("db");}},
-      {id:"replica",w:1,label:"A read replica, if you want misses off the primary entirely.",
+      {id:"replica",w:1,label:"A read replica, so cache misses do not all land on the primary.",
         why:"Optional. A cache with a high hit ratio and a correctly indexed primary is also a defensible answer at 90 req/s.",
         test:function(g){return g.has("replica");}},
       {id:"readpath",w:2,label:"If you drew a replica, reads actually use it.",
@@ -90,7 +88,6 @@ export const readScaling: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    scale:"90 req/s · 2,000 prices changed at once",
     goal:"Bulk edits and a stale cache that refills itself wrong.",
     scenario:"Merchandising shipped a bulk price import. After each run the cache is cleared correctly, then the next page view refills it from the read replica, which is twenty seconds behind mid-import. The old price goes straight back into the cache and sits there.",
     numbers:[["Bulk imports","3 / day"],["Products per import","up to 2,000"],["Replication lag during import","15-25 s"],["Cache TTL","10 minutes"],["Price freshness required","30 seconds"],["Reported wrong prices","60+ per import"]],

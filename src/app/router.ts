@@ -1,7 +1,7 @@
 import type {Challenge} from "../model/types.ts";
 import {CHALLENGES} from "../content/index.ts";
 import {esc, qsa, view} from "./dom.ts";
-import {chOpen, prevInTier, stageResult, stageUnlocked} from "./progress.ts";
+import {chOpen, lockReason, stageResult, stageUnlocked} from "./progress.ts";
 import {renderRank} from "./rank.ts";
 import {state} from "./state.ts";
 import {onKey} from "./studio/keys.ts";
@@ -26,11 +26,12 @@ function paintNav(h: string, onChallenge: boolean): void {
 }
 
 function lockedHTML(ch: Challenge): string {
-  const prev = prevInTier(ch);
+  const lk = lockReason(ch);
   return '<div class="wrap"><section class="band"><div class="card pad">' +
-    '<h2>Locked</h2><p class="note">Pass <b>' + esc(prev ? prev.title : "the exercise before it") +
-    '</b> first. Each exercise assumes the one before it.</p>' +
-    (prev ? '<p style="margin-top:14px"><a class="btn sm" href="#' + prev.id + '">Go there</a></p>' : "") +
+    '<h2>Locked</h2><p class="note">Pass <b>' + esc(lk.need) +
+    '</b> first. Each exercise assumes the ones before it.</p>' +
+    '<p style="margin-top:14px"><a class="btn sm" href="#' +
+      (lk.go ? lk.go.id : "exercises") + '">' + (lk.go ? "Go there" : "Back to exercises") + '</a></p>' +
     '</div></section></div>';
 }
 

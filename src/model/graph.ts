@@ -116,6 +116,23 @@ function pathQueries(ix: Index): PathQueries {
   };
 }
 
+/* The same diagram with the labels rubbed out. Used for one thing only: to
+ * tell apart a player who drew the wrong arrow from one who drew the right
+ * arrow and put the wrong word on it. Negative checks only get stricter under
+ * it, so it never claims a label is the problem when the shape is. */
+export function wrapUnlabelled(gr: Wiring): GraphView {
+  const ix = indexOf(gr);
+  const {edges, typeOf} = ix;
+  const any = (a: BlockType, b: BlockType): boolean =>
+    edges.some((e) => typeOf(e.from) === a && typeOf(e.to) === b);
+  return {
+    ...wrap(gr),
+    edge: any,
+    edgeIn: any,
+    link: (a, b) => any(a, b) || any(b, a),
+  };
+}
+
 /* Wraps a diagram in the questions a check is allowed to ask of it. Checks
  * never touch the blocks directly, so a drawing is graded on what it wires up
  * and never on where the boxes sit. */

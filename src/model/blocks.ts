@@ -1,6 +1,6 @@
 import type {BlockType} from "./types.ts";
 
-export type Family = "client" | "edge" | "data" | "msg" | "ext";
+export type Family = "edge" | "app" | "data" | "msg" | "ext";
 
 export interface BlockKind {
   name: string;
@@ -11,13 +11,13 @@ export interface BlockKind {
 /* Every block a player can place. The family decides its colour, the hint is
  * what the palette button says it is for. */
 export const TYPES: Record<BlockType, BlockKind> = {
-  client:  {name: "Client",           fam: "client", hint: "Browser or caller"},
+  client:  {name: "Client",           fam: "edge",   hint: "Browser or caller"},
   cdn:     {name: "CDN",              fam: "edge",   hint: "Edge cache for static bytes"},
   lb:      {name: "Load balancer",    fam: "edge",   hint: "One front door: spreads requests, and can terminate TLS or cache"},
-  service: {name: "Service",          fam: "edge",   hint: "Your application"},
-  worker:  {name: "Worker",           fam: "edge",   hint: "Consumes jobs"},
+  service: {name: "Service",          fam: "app",    hint: "Your application"},
+  worker:  {name: "Worker",           fam: "app",    hint: "Consumes jobs"},
   gateway: {name: "Gateway",          fam: "edge",   hint: "One front door, calls several services"},
-  conn:    {name: "Socket server",    fam: "edge",   hint: "Holds the open connections and pushes messages to them"},
+  conn:    {name: "Socket server",    fam: "app",    hint: "Holds the open connections and pushes messages to them"},
   cache:   {name: "Cache",            fam: "data",   hint: "Redis or Memcached"},
   db:      {name: "Database",         fam: "data",   hint: "Primary, takes writes"},
   replica: {name: "Read replica",     fam: "data",   hint: "Follower, reads only"},

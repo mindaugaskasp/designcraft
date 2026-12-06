@@ -1,7 +1,7 @@
 import type {Challenge, TrackNote} from "../../model/types.ts";
 import {TRACKS} from "../../content/tracks.ts";
 import {esc, starHTML, view} from "../dom.ts";
-import {JUNIOR, MIDS, SENIORS, chOpen, chPassed, chStars, prevInTier, stageResult} from "../progress.ts";
+import {JUNIOR, MIDS, SENIORS, chOpen, chPassed, chStars, lockReason, stageResult} from "../progress.ts";
 
 function stagePips(c: Challenge): string {
   return c.stages.map(function (st, si) {
@@ -13,9 +13,7 @@ function stagePips(c: Challenge): string {
 
 function chCard(c: Challenge, n: number): string {
   const open = chOpen(c), passed = chPassed(c);
-  const prev = prevInTier(c);
-  const why = prev ? "Locked. Finish “" + prev.title + "” first."
-                   : "Locked until the whole Junior track is passed.";
+  const why = "Locked until " + lockReason(c).need + " is passed.";
   const mark = passed ? '<span class="done-pill">Completed</span>'
     : open ? '<span class="stars">' + starHTML(chStars(c), c.stages.length * 3) + '</span>'
            : '<span class="lockmark" aria-hidden="true">✕</span>';

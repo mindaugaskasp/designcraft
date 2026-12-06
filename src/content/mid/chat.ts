@@ -13,7 +13,6 @@ export const chat: Challenge = {
   stages:[
   {
     name:"Make it work",xp:40,judgeWeight:0.45,
-    scale:"3 req/s · 40 users",
     goal:"Chat for one team of forty.",
     scenario:"One workspace, one office. People want to send messages and see history when they open the app. Eight people are typically online at once.",
     numbers:[["Users","40"],["Concurrent","~8"],["Messages","600 / day"],["Poll interval","3 s"],["Resulting load","~3 req/s"],["History","kept forever"]],
@@ -43,7 +42,6 @@ export const chat: Challenge = {
   },
   {
     name:"Make it scale",xp:90,
-    scale:"50,000 connections · 400 messages/s",
     goal:"Fifty thousand people connected at once.",
     scenario:"The product is public. Polling now means 16,000 requests a second that mostly answer nothing. Messages must arrive in under half a second, offline members need a push notification, and history goes back two years.",
     numbers:[["Concurrent connections","50,000"],["Messages","1.2M / day"],["Peak","400 msg/s"],["Recipients per message","~12"],["Delivery target","under 500 ms"],["History","2 years"]],
@@ -99,7 +97,6 @@ export const chat: Challenge = {
   },
   {
     name:"Keep it running",xp:110,
-    scale:"50,000 connections · 1,900 reconnects a minute",
     goal:"Mobile networks drop the socket and messages vanish.",
     scenario:"Over half your traffic is now mobile. A socket drops on a train, reconnects nine seconds later, and anything sent in between is gone, because delivery is a push down a connection that was not there. Users describe it as the app losing messages, which is exactly what it is.",
     numbers:[["Concurrent connections","50,000"],["Mobile share","58%"],["Reconnects","1,900 / minute"],["Average gap","4-12 seconds"],["Messages lost per day","~6,000"],["History kept","2 years"]],

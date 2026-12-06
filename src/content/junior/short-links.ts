@@ -14,7 +14,6 @@ export const shortLinks: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"0.002 req/s · 200 clicks a day",
     goal:"An internal shortener for one team.",
     scenario:"Engineering wants sc.lt/x7Qa links for runbooks and dashboards. Fifty links exist. Someone clicks one a few times an hour.",
     numbers:[["Links","50 total"],["Clicks","200 / day"],["Load","0.002 req/s"],["Users","one team"]],
@@ -44,7 +43,6 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Make it scale",xp:60,
-    scale:"10 req/s at peak · 40,000 clicks a day",
     goal:"The links now go in the weekly newsletter.",
     scenario:"Marketing puts short links in a newsletter sent to 40,000 subscribers. Most clicks land in the ten minutes after the send, and they all hit the same few hundred codes.",
     numbers:[["Links created","~30 / day"],["Clicks","40,000 / day"],["Peak after send","10 req/s"],["Distinct codes","~900"],["Redirect budget","p99 under 80 ms"]],
@@ -92,7 +90,6 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Keep it running",xp:90,
-    scale:"10 req/s · plus 15 edits a day",
     goal:"Links became editable and nobody told you.",
     scenario:"Marketing shipped an edit button last sprint. A campaign link was pointed at the wrong landing page, someone fixed it in ten seconds, and the old destination kept being served for another eleven minutes. Support took forty calls.",
     numbers:[["Edits","~15 / day"],["Clicks","40,000 / day"],["Observed staleness","up to 11 minutes"],["Allowed staleness","a few seconds"],["Cache hit ratio","97%"]],

@@ -29,7 +29,9 @@
   --fail:#9e2a33;
   --fail-soft:#f6e1e2;
   --grid:rgba(39,98,143,.08);
+  --flash:#e2edf7;
   --fam-edge:#27628f;
+  --fam-app:#5b43b4;
   --fam-data:#0c6f4f;
   --fam-msg:#8d6412;
   --fam-ext:#cf4019;
@@ -60,6 +62,7 @@
     --fail-soft:#2d1a1d;
     --grid:rgba(109,178,228,.07);
     --fam-edge:#6db2e4;
+    --fam-app:#a894f0;
     --fam-data:#45c194;
     --fam-msg:#dca644;
     --fam-ext:#ff6b3d;
@@ -86,7 +89,9 @@
   --fail:#ff7d87;
   --fail-soft:#2d1a1d;
   --grid:rgba(109,178,228,.07);
+  --flash:#16293a;
   --fam-edge:#6db2e4;
+  --fam-app:#a894f0;
   --fam-data:#45c194;
   --fam-msg:#dca644;
   --fam-ext:#ff6b3d;
@@ -646,14 +651,15 @@ section.band {
 }
 .numbers {
   list-style: none;
-  margin: 16px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   border-top: 1px solid var(--line-soft);
 }
 .numbers li {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: start;
   padding: 7px 0;
   border-bottom: 1px solid var(--line-soft);
   font-size: 13px;
@@ -663,12 +669,13 @@ section.band {
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   text-align: right;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
 .numbers span {
   color: var(--ink-soft);
 }
-.numbers li.is-new > span::before,
-.numbers li.is-chg > span::before {
+.numbers li.moved > span::before {
   content: "";
   display: inline-block;
   width: 3px;
@@ -678,37 +685,19 @@ section.band {
   margin-right: 7px;
   vertical-align: -1px;
 }
-.numbers li.is-gone {
-  opacity: .5;
-}
-.numbers li.is-gone span,
-.numbers li.is-gone b {
-  text-decoration: none;
-}
-.numbers s {
-  color: var(--ink-faint);
-  margin-right: 8px;
+.numbers b s {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
   font-weight: 400;
-}
-.ntag {
-  font-family: var(--font-mono);
-  font-style: normal;
-  font-size: 9px;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-  color: var(--blueprint);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 5px;
-  margin-right: 8px;
-  vertical-align: 1px;
-}
-.ntag.drop {
   color: var(--ink-faint);
-  background: var(--panel-2);
+  text-decoration-color: var(--line);
 }
-.note s {
+.dropped {
+  margin: 8px 0 0;
+  font-size: 11.5px;
   color: var(--ink-faint);
+  line-height: 1.5;
 }
 .gl {
   position: relative;
@@ -768,8 +757,7 @@ section.band {
   opacity: 1;
   visibility: visible;
 }
-.numbers b .gl-i::after,
-.scale b .gl-i::after {
+.numbers b .gl-i::after {
   left: auto;
   right: 0;
 }
@@ -904,6 +892,29 @@ section.band {
   color: var(--ink-faint);
   margin: 20px 0 8px;
 }
+.req {
+  margin: 0 -10px;
+  padding: 1px 10px;
+  border-radius: 6px;
+}
+@keyframes req-arrive {
+  0%, 62% {
+    background: var(--flash);
+    box-shadow: inset 2px 0 0 var(--blueprint);
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 2px 0 0 transparent;
+  }
+}
+.req-new {
+  animation: req-arrive 3.6s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .req-new {
+    animation: none;
+  }
+}
 .hint {
   font-size: 13px;
   line-height: 1.6;
@@ -930,15 +941,17 @@ section.band {
 }
 .palette {
   display: flex;
-  gap: 7px 18px;
+  gap: 5px 16px;
   flex-wrap: wrap;
-  padding: 11px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--line-soft);
 }
 .palgrp {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .palgl {
   font-family: var(--font-mono);
@@ -946,10 +959,11 @@ section.band {
   letter-spacing: .09em;
   text-transform: uppercase;
   color: var(--ink-faint);
+  flex: none;
 }
 .palrow {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 .pal {
@@ -958,7 +972,7 @@ section.band {
   gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 5px;
   cursor: pointer;
   border: 1px solid var(--line);
@@ -975,6 +989,9 @@ section.band {
   border-radius: 2px;
   flex: none;
   background: var(--fam-edge);
+}
+.pal[data-fam=app] i {
+  background: var(--fam-app);
 }
 .pal[data-fam=data] i {
   background: var(--fam-data);
@@ -1190,15 +1207,20 @@ section.band {
   right: 0;
   z-index: 9;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
   gap: 1px;
-  max-height: 168px;
+  max-height: min(280px, 48vh);
   overflow: auto;
   padding: 3px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 4px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+.wire-lbl .wmenu.up {
+  top: auto;
+  bottom: calc(100% + 3px);
 }
 .wire-lbl .wmenu button {
   font-family: var(--font-mono);
@@ -1220,28 +1242,6 @@ section.band {
 .wire-lbl.editing {
   z-index: 7;
   border-color: var(--signal);
-}
-.scale {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin: 14px 0 15px;
-  padding: 7px 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  background: var(--panel-2);
-}
-.scale span {
-  font-size: 11px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-}
-.scale b {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--ink);
 }
 .notes-top {
   display: flex;
@@ -1415,6 +1415,9 @@ section.band {
   background: var(--fam-edge);
   margin-right: 6px;
   vertical-align: 1px;
+}
+.blk[data-fam=app] .bt::before {
+  background: var(--fam-app);
 }
 .blk[data-fam=data] .bt::before {
   background: var(--fam-data);
@@ -2736,7 +2739,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.002 req/s · 200 clicks a day",
         goal: "An internal shortener for one team.",
         scenario: "Engineering wants sc.lt/x7Qa links for runbooks and dashboards. Fifty links exist. Someone clicks one a few times an hour.",
         numbers: [["Links", "50 total"], ["Clicks", "200 / day"], ["Load", "0.002 req/s"], ["Users", "one team"]],
@@ -2780,7 +2782,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 60,
-        scale: "10 req/s at peak · 40,000 clicks a day",
         goal: "The links now go in the weekly newsletter.",
         scenario: "Marketing puts short links in a newsletter sent to 40,000 subscribers. Most clicks land in the ten minutes after the send, and they all hit the same few hundred codes.",
         numbers: [["Links created", "~30 / day"], ["Clicks", "40,000 / day"], ["Peak after send", "10 req/s"], ["Distinct codes", "~900"], ["Redirect budget", "p99 under 80 ms"]],
@@ -2874,7 +2875,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 90,
-        scale: "10 req/s · plus 15 edits a day",
         goal: "Links became editable and nobody told you.",
         scenario: "Marketing shipped an edit button last sprint. A campaign link was pointed at the wrong landing page, someone fixed it in ten seconds, and the old destination kept being served for another eleven minutes. Support took forty calls.",
         numbers: [["Edits", "~15 / day"], ["Clicks", "40,000 / day"], ["Observed staleness", "up to 11 minutes"], ["Allowed staleness", "a few seconds"], ["Cache hit ratio", "97%"]],
@@ -3024,7 +3024,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "2 req/s · 20 users",
         goal: "An internal tool for twenty people.",
         scenario: "A rota tool for the support team. Everyone is in one office and nobody opens it at night. A deploy at lunchtime is not an incident.",
         numbers: [["Users", "20"], ["Traffic", "2 req/s peak"], ["Deploys", "once a week"], ["Downtime tolerance", "minutes"]],
@@ -3065,10 +3064,9 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "180 req/s · 9,000 users signed in",
         goal: "Nine thousand signed-in users, and no acceptable downtime.",
-        scenario: "The tool became customer-facing. Sessions still live in process memory, so a restart signs everyone out, and last month an instance failure took it down for 22 minutes.",
-        numbers: [["Peak traffic", "180 req/s"], ["Signed-in users", "9,000 concurrent"], ["Downtime per deploy", "40 s"], ["Unplanned outage", "22 min last month"], ["Target", "no single box can take it down"]],
+        scenario: "The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
+        numbers: [["Peak traffic", "180 req/s"], ["Signed-in users", "9,000 concurrent"], ["Session state", "in each instance's memory"], ["Downtime per deploy", "40 s"], ["Unplanned outage", "22 min last month"], ["Target", "no single box can take it down"]],
         constraint: "You cannot add a second instance until any instance can serve any request.",
         allowed: ["client", "lb", "service", "cache", "db"],
         checks: [
@@ -3093,24 +3091,17 @@ footer.foot a {
             }
           },
           {
-            id: "session",
-            w: 2,
-            label: "Session state lives in a shared store.",
-            why: "Sessions in process memory mean a restart signs everyone out.",
-            test: function(g) {
-              return g.edge("service", "cache");
-            },
-            near: function(g) {
-              return g.has("cache") ? "The store is on the canvas but no instance reads it." : "";
-            }
-          },
-          {
             id: "shared",
             w: 2,
-            label: "Every instance can reach that store.",
-            why: "If only one instance holds the session you have sticky sessions again.",
+            label: "Every instance reads session state from one store outside them.",
+            why: "A session in process memory belongs to one instance. Restart it and those users are signed out; lose it and they go with it. A cache or the database both qualify, so long as every instance reads the same one.",
             test: function(g) {
-              return g.edgeCount("service", "cache") >= 2;
+              return g.edgeCount("service", "cache") >= 2 || g.edgeCount("service", "db") >= 2;
+            },
+            near: function(g) {
+              if (g.has("cache") && g.edgeCount("service", "cache") === 1) return "The cache is there, but only one instance reads it.";
+              if (g.edgeCount("service", "db") === 1) return "Only one instance reaches the database, so only its users keep a session.";
+              return "";
             }
           },
           { id: "data", w: 1, label: "The database is still there.", test: function(g) {
@@ -3121,7 +3112,7 @@ footer.foot a {
           { id: "noqueue", label: "No queue. Nothing here is asynchronous.", test: function(g) {
             return !g.has("queue");
           } },
-          { id: "onedb", label: "One datastore. A second database just for sessions is a second thing to run.", test: function(g) {
+          { id: "onedb", label: "One database. Sessions do not need a second one of those.", test: function(g) {
             return g.count("db") <= 1;
           } }
         ],
@@ -3156,17 +3147,16 @@ footer.foot a {
             { from: "s4", to: "s6", label: "writes" }
           ]
         },
-        debrief: "Staying up takes two things: more than one of each part, and any part able to answer any request. Once sessions live outside the process, a crash is a failed health check and a deploy is a rolling restart."
+        debrief: "Staying up takes two things: more than one of each part, and any part able to answer any request. Sessions out of process is what buys the second one, and the store can be a cache or the database you already run - at 180 req/s either holds. Once they are out, a crash is a failed health check and a deploy is a rolling restart."
       },
       {
         name: "Keep it running",
         xp: 95,
-        scale: "180 req/s · one database host",
         goal: "The app tier is redundant. The database is not.",
         scenario: "The app survived a bad deploy last month because there are two instances. On Tuesday the database host failed. The site was down for forty minutes while a backup restored, and finance asked what the plan was. There wasn't one.",
         numbers: [["App instances", "2"], ["Database hosts", "1"], ["Tuesday's outage", "41 minutes"], ["Restore time from backup", "35-50 minutes"], ["Acceptable now", "under 5 minutes"], ["Acceptable data loss", "under 1 minute"]],
         constraint: "Do not add app instances. They were never the problem.",
-        allowed: ["client", "lb", "service", "cache", "db", "replica"],
+        allowed: ["client", "lb", "service", "cache", "db", "replica", "standby"],
         checks: [
           {
             id: "keep",
@@ -3200,9 +3190,14 @@ footer.foot a {
           { id: "writes", w: 2, label: "Writes still go to the primary.", test: function(g) {
             return g.edge("service", "db", "writes");
           } },
-          { id: "session", w: 1, label: "Sessions are still in the shared store.", test: function(g) {
-            return g.has("cache");
-          } }
+          {
+            id: "session",
+            w: 1,
+            label: "Sessions are still in a store outside the instances.",
+            test: function(g) {
+              return g.has("cache") || g.edgeCount("service", "db") >= 2;
+            }
+          }
         ],
         traps: [
           {
@@ -3256,7 +3251,7 @@ footer.foot a {
             { id: "s4", type: "service", x: 350, y: 300 },
             { id: "s5", type: "cache", x: 530, y: 70 },
             { id: "s6", type: "db", x: 530, y: 300 },
-            { id: "s7", type: "replica", x: 640, y: 180 }
+            { id: "s7", type: "standby", x: 640, y: 180 }
           ],
           edges: [
             { from: "s1", to: "s2", label: "" },
@@ -3334,7 +3329,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.03 req/s · 400 products",
         goal: "A catalogue for a small shop.",
         scenario: "Four hundred products, three thousand page views a day. A merchandiser edits a handful of prices a week.",
         numbers: [["Page views", "3,000 / day"], ["Load", "0.03 req/s"], ["Products", "400"], ["Edits", "~20 / week"]],
@@ -3383,7 +3377,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 80,
-        scale: "90 req/s at peak · 50 reads per write",
         goal: "1.4 million views a day on a primary at 85% CPU.",
         scenario: "Product pages still query the primary on every view. Merchandisers edit around 2,000 products a day, and a price change must be visible within 30 seconds. Everything else may lag.",
         numbers: [["Page views", "1.4M / day"], ["Peak", "90 req/s"], ["Product edits", "2,000 / day"], ["Read / write ratio", "50 : 1"], ["Primary CPU", "85%"], ["Price freshness", "30 seconds"]],
@@ -3399,7 +3392,7 @@ footer.foot a {
           {
             id: "replica",
             w: 1,
-            label: "A read replica, if you want misses off the primary entirely.",
+            label: "A read replica, so cache misses do not all land on the primary.",
             why: "Optional. A cache with a high hit ratio and a correctly indexed primary is also a defensible answer at 90 req/s.",
             test: function(g) {
               return g.has("replica");
@@ -3480,7 +3473,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        scale: "90 req/s · 2,000 prices changed at once",
         goal: "Bulk edits and a stale cache that refills itself wrong.",
         scenario: "Merchandising shipped a bulk price import. After each run the cache is cleared correctly, then the next page view refills it from the read replica, which is twenty seconds behind mid-import. The old price goes straight back into the cache and sits there.",
         numbers: [["Bulk imports", "3 / day"], ["Products per import", "up to 2,000"], ["Replication lag during import", "15-25 s"], ["Cache TTL", "10 minutes"], ["Price freshness required", "30 seconds"], ["Reported wrong prices", "60+ per import"]],
@@ -3640,7 +3632,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.001 req/s · 50 signups a day",
         goal: "Fifty signups a day and a welcome email.",
         scenario: "A new product. Someone signs up, you create the account and send a welcome email through a provider that answers in about 200 ms and almost never fails.",
         numbers: [["Signups", "50 / day"], ["Provider call", "~200 ms"], ["Provider errors", "rare"], ["Signup p99", "~400 ms"]],
@@ -3686,7 +3677,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "0.03 req/s · 3,000 signups a day",
         goal: "The provider got slow and signup went with it.",
         scenario: "Signup p99 is 2.4 seconds, 1.9 of it the provider call. When the provider errors, signup returns a 500 even though the account was created. The welcome email may arrive up to two minutes late.",
         numbers: [["Signups", "3,000 / day"], ["Signup p99 today", "2,400 ms"], ["Provider p50", "1,900 ms"], ["Provider p99", "9,000 ms"], ["Provider errors", "0.4%"], ["Acceptable delay", "2 minutes"]],
@@ -3777,7 +3767,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        scale: "0.03 req/s · provider caps you at 100 a minute",
         goal: "The provider added a rate limit and your queue stopped moving.",
         scenario: "The email provider now caps you at 100 messages a minute and returns 429 above it. Your worker retries immediately, gets 429 again, and keeps the same job at the head of the queue. A marketing send pushed 4,000 signups through in an hour and the queue did not drain for a day and a half.",
         numbers: [["Provider cap", "100 / min"], ["Backlog after the send", "4,100 jobs"], ["Worker retry delay", "immediate"], ["Time to drain", "34 hours"], ["Jobs stuck at the head", "1"], ["Acceptable delay", "2 minutes"]],
@@ -3954,7 +3943,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.04 req/s · 3,000 photo reads a day",
         goal: "Profile photos for a small community.",
         scenario: "Four hundred members, twenty uploads a day. You need somewhere to put the file and a way to find it again.",
         numbers: [["Members", "400"], ["Uploads", "20 / day"], ["Photo reads", "3,000 / day"], ["Max file size", "8 MB"]],
@@ -4006,7 +3994,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "25 req/s · 2.1M photo reads a day",
         goal: "120,000 members and two million photo reads a day.",
         scenario: "Every page view loads an avatar, and every upload still routes 8 MB through your application. Application memory and bandwidth are now the bottleneck on both paths.",
         numbers: [["Members", "120,000"], ["Uploads", "~400 / day"], ["Photo reads", "2.1M / day"], ["Max file size", "8 MB"], ["Egress today", "all through the app"]],
@@ -4094,7 +4081,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 95,
-        scale: "25 req/s · 41 TB leaving a month",
         goal: "The CDN contract changed and the bill went up four times.",
         scenario: "Your CDN moved to per-gigabyte egress billing. The gallery shows 60 thumbnails a page and every one of them is the full 8 MB original, scaled down in the browser. Nobody noticed while egress was flat-rate.",
         numbers: [["Originals", "8 MB average"], ["Thumbnail shown at", "320 px"], ["Gallery views", "410,000 / day"], ["Egress now", "41 TB / month"], ["Egress if resized", "1.2 TB / month"], ["New rate", "per GB"]],
@@ -4277,7 +4263,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "1 service · 3 calls per screen",
         goal: "One app, one service, one screen.",
         scenario: "The mobile home screen loads a profile and a list of orders. Both come from the same service. Three round trips, about 900 ms on a mobile network.",
         numbers: [["Calls per screen", "3"], ["Mobile round trip", "~300 ms"], ["Time to full screen", "900 ms"], ["Backing services", "1"], ["Target", "under 1.5 s"]],
@@ -4318,12 +4303,11 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 60,
-        scale: "4 services · 14 calls per screen",
         goal: "The screen now needs four services.",
         scenario: "Profile, orders, recommendations and notifications are separate services now. The app makes 14 requests, some depending on earlier ones, and the screen takes four seconds to fill.",
         numbers: [["Calls per screen", "14"], ["Mobile round trip", "~300 ms"], ["Time to full screen", "4,000 ms"], ["Backing services", "4"], ["Payload actually used", "~18%"], ["Target", "one request, under 800 ms"]],
         constraint: "The services stay as they are. Change what the client talks to.",
-        allowed: ["client", "gateway", "service", "cache"],
+        allowed: ["client", "gateway", "service", "cache", "db"],
         checks: [
           { id: "gw", w: 2, label: "A gateway sits in front.", test: function(g) {
             return g.has("gateway");
@@ -4337,7 +4321,7 @@ footer.foot a {
             label: "The services are still there.",
             why: "This is a new front door, not a rewrite.",
             test: function(g) {
-              return g.count("service") >= 3;
+              return g.count("service") >= 4;
             }
           },
           {
@@ -4345,10 +4329,10 @@ footer.foot a {
             w: 2,
             label: "The gateway fans out to them.",
             test: function(g) {
-              return g.edgeCount("gateway", "service") >= 3;
+              return g.edgeCount("gateway", "service") >= 4;
             },
             near: function(g) {
-              return g.has("gateway") && g.edgeCount("gateway", "service") > 0 ? "The gateway only reaches some of the services." : "";
+              return g.has("gateway") && g.edgeCount("gateway", "service") > 0 ? "The gateway only reaches some of the four services." : "";
             }
           },
           {
@@ -4409,12 +4393,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        scale: "4 services · one of them takes 8 s",
         goal: "One service moved region and took the screen with it.",
         scenario: "During the platform migration the reviews service moved to another region ahead of everything else. It now answers in 8 seconds instead of 90 ms. The gateway waits for all four services, so the whole home screen takes 8 seconds, including the three parts that are fine.",
         numbers: [["Services behind the gateway", "4"], ["Three of them", "60-120 ms"], ["Reviews service", "8,000 ms"], ["Screen budget", "under 1 second"], ["Reviews on the screen", "a 4.6 star average"], ["Migration finishes", "in about 6 weeks"]],
         constraint: "You cannot move the service back and you cannot wait six weeks.",
-        allowed: ["client", "gateway", "service", "cache"],
+        allowed: ["client", "gateway", "service", "cache", "db", "worker"],
         checks: [
           {
             id: "keep",
@@ -4450,7 +4433,7 @@ footer.foot a {
               return g.edge("cache", "gateway");
             },
             near: function(g) {
-              return g.edge("gateway", "cache") ? "The gateway writes to the cache and never reads back from it. Nothing can be served from it." : "";
+              return g.edge("gateway", "cache") ? "Everything runs into the cache and nothing comes back out of it, so there is nothing to answer the screen with while reviews is still thinking." : "";
             }
           },
           {
@@ -4580,7 +4563,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.002 req/s · 200 views a day",
         goal: "Show a view count on each article.",
         scenario: "A small publication wants a view count under each article. Two hundred views a day across the whole site.",
         numbers: [["Page views", "200 / day"], ["Articles", "120"], ["Writes", "200 / day"], ["Accuracy", "exact is easy here"]],
@@ -4629,7 +4611,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "9,000 writes/s · 50 hot rows",
         goal: "Nine thousand writes a second on fifty hot rows.",
         scenario: "The site took off. Every view still runs the same UPDATE, now 9,000 times a second and contending on a handful of rows. The primary spends more time on counters than on anything else.",
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Articles", "240,000"], ["Hot at any moment", "~50"], ["Flush to the database", "every 10 seconds"], ["Count freshness", "2 minutes is fine"], ["Accuracy needed", "within 1%"]],
@@ -4711,7 +4692,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        scale: "9,000 writes/s · £400k billed on the total",
         goal: "The number became money.",
         scenario: "Advertising now bills on these view counts. Finance needs yesterday's number to be exact and auditable. The live page can stay approximate, but a count that lives only in a memory store and flushes every ten seconds is not something you can invoice against.",
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Live page accuracy", "within 1% is still fine"], ["Billing accuracy", "exact"], ["Lost on a restart today", "up to 10 seconds"], ["Monthly invoice value", "£400k"]],
@@ -4892,7 +4872,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "40 exports a day · 2 seconds each",
         goal: "Export this month's orders.",
         scenario: "Finance wants a CSV of the month's orders. That is about 5,000 rows and the query takes two seconds. The user clicks Export and waits.",
         numbers: [["Rows per export", "~5,000"], ["Build time", "~2 s"], ["Proxy timeout", "30 s"], ["Exports", "~40 / day"]],
@@ -4933,12 +4912,11 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "40 exports a day · 4 minutes each",
         goal: "Two hundred thousand rows, four minutes, dead at thirty seconds.",
         scenario: "Finance now exports the full order history. The request builds the file in memory and streams it back, the proxy kills it at 30 seconds, and the web worker holding it is pinned the whole time.",
-        numbers: [["Rows per export", "up to 200,000"], ["Build time", "~4 minutes"], ["Proxy timeout", "30 seconds"], ["File size", "40-90 MB"], ["Acceptable wait", "minutes, if told"]],
+        numbers: [["Rows per export", "up to 200,000"], ["Build time", "~4 minutes"], ["Proxy timeout", "30 s"], ["File size", "40-90 MB"], ["Acceptable wait", "minutes, if told"]],
         constraint: "The request that starts an export must return in under a second.",
-        allowed: ["client", "service", "queue", "worker", "replica", "objstore", "cache"],
+        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
         checks: [
           { id: "queue", w: 2, label: "A queue holds the pending export.", test: function(g) {
             return g.has("queue");
@@ -4947,7 +4925,7 @@ footer.foot a {
             return g.edge("service", "queue");
           } },
           { id: "worker", w: 2, label: "A worker builds the file.", test: function(g) {
-            return g.edge("queue", "worker");
+            return g.link("queue", "worker");
           } },
           {
             id: "fast",
@@ -5070,12 +5048,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        scale: "40 exports a day · links must die after 15 minutes",
         goal: "An export link was pasted into a public channel.",
         scenario: "A finance export URL was shared in a public Slack. The link had no expiry and no identity attached, so anyone with it could download the full order history. Security now needs every download to expire and to be traceable to a person.",
         numbers: [["Exports", "40 / day"], ["File size", "40-90 MB"], ["Link lifetime today", "forever"], ["Required lifetime", "15 minutes"], ["Rows in a full export", "200,000"], ["Downloads that must pass through your service", "none"]],
         constraint: "The file still must not pass through your application servers.",
-        allowed: ["client", "service", "queue", "worker", "replica", "objstore", "cache"],
+        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
         checks: [
           {
             id: "queue",
@@ -5263,7 +5240,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "30 req/s · one instance",
         goal: "One instance, one noisy caller.",
         scenario: "A small public API runs on one box. One integrator polls it in a tight loop. You want 100 requests per minute per key.",
         numbers: [["Instances", "1"], ["Traffic", "30 req/s"], ["Limit", "100 req / min / key"], ["API keys", "~60"]],
@@ -5310,12 +5286,11 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        scale: "1,200 req/s · four instances",
         goal: "Four instances, and the limit stopped meaning anything.",
         scenario: "The API now runs on four instances behind a load balancer. One customer's retry loop sent 1,400 req/s for eleven minutes and starved everyone else, because each instance was counting to 100 on its own.",
         numbers: [["App instances", "4"], ["Normal traffic", "1,200 req/s"], ["The incident", "1,400 req/s, one key"], ["Limit to enforce", "100 req / min / key"], ["Latency budget", "under 2 ms added"]],
         constraint: "A counter inside each instance gives the noisy key 400 req/min, not 100.",
-        allowed: ["client", "lb", "service", "cache", "replica"],
+        allowed: ["client", "lb", "service", "cache", "db", "replica"],
         checks: [
           { id: "lb", w: 2, label: "A load balancer fronts the instances.", test: function(g) {
             return g.has("lb");
@@ -5415,12 +5390,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        scale: "1,200 req/s · three services, three teams",
         goal: "Three teams, three limiters, three different answers.",
         scenario: "The API was split across three teams. Each service now implements the limit itself: one counts per minute, one per hour, one shipped without limiting at all. Customers hit different ceilings depending on which path they call, and the team that owns the limit does not own the code.",
         numbers: [["Services behind the balancer", "3"], ["Limiters implemented", "2, differently"], ["Limit as documented", "100 req / min / key"], ["Observed ceiling", "60 to unlimited"], ["Added latency budget", "under 2 ms"]],
         constraint: "One place decides. The services stop deciding.",
-        allowed: ["client", "lb", "gateway", "service", "cache", "replica"],
+        allowed: ["client", "lb", "gateway", "service", "cache", "db", "replica"],
         checks: [
           {
             id: "gw",
@@ -5590,7 +5564,6 @@ footer.foot a {
         name: "Make it work",
         xp: 30,
         judgeWeight: 0.45,
-        scale: "0.03 req/s · 2 checkouts a minute",
         goal: "Show shipping rates at checkout.",
         scenario: "A small shop. Two checkouts a minute. A third-party API returns shipping rates in about 180 ms and you need the number on the page.",
         numbers: [["Checkouts", "2 / min"], ["Rates API p50", "180 ms"], ["Rates API errors", "rare"], ["Page budget", "1 s"]],
@@ -5642,7 +5615,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 80,
-        scale: "40 req/s · their slowest reply is 12 s",
         goal: "Their p99 is twelve seconds and your site is down.",
         scenario: "Checkout now runs at 40 req/s. When the rates API slows, checkout threads pile up waiting and the whole site stops responding, including pages that never needed rates.",
         numbers: [["Checkout loads", "40 req/s peak"], ["Rates API p50", "180 ms"], ["Rates API p99", "12,000 ms"], ["Rates API errors", "2%"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
@@ -5743,7 +5715,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        scale: "40 req/s · their reply is wrong, not slow",
         goal: "They changed the contract and did not tell you.",
         scenario: "The rates provider deprecated the endpoint you call. Instead of failing it now returns HTTP 200 with an empty body. Your code read a missing field as zero, your timeout and your fallback both saw a healthy response, and checkout offered free shipping for three hours.",
         numbers: [["Checkout loads", "40 req/s peak"], ["Bad responses", "HTTP 200, empty body"], ["Duration before anyone noticed", "3 h 10 m"], ["Orders shipped free", "1,840"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
@@ -5914,7 +5885,6 @@ footer.foot a {
         name: "Make it work",
         xp: 40,
         judgeWeight: 0.45,
-        scale: "3 req/s · 40 users",
         goal: "Chat for one team of forty.",
         scenario: "One workspace, one office. People want to send messages and see history when they open the app. Eight people are typically online at once.",
         numbers: [["Users", "40"], ["Concurrent", "~8"], ["Messages", "600 / day"], ["Poll interval", "3 s"], ["Resulting load", "~3 req/s"], ["History", "kept forever"]],
@@ -5963,7 +5933,6 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 90,
-        scale: "50,000 connections · 400 messages/s",
         goal: "Fifty thousand people connected at once.",
         scenario: "The product is public. Polling now means 16,000 requests a second that mostly answer nothing. Messages must arrive in under half a second, offline members need a push notification, and history goes back two years.",
         numbers: [["Concurrent connections", "50,000"], ["Messages", "1.2M / day"], ["Peak", "400 msg/s"], ["Recipients per message", "~12"], ["Delivery target", "under 500 ms"], ["History", "2 years"]],
@@ -6087,7 +6056,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 110,
-        scale: "50,000 connections · 1,900 reconnects a minute",
         goal: "Mobile networks drop the socket and messages vanish.",
         scenario: "Over half your traffic is now mobile. A socket drops on a train, reconnects nine seconds later, and anything sent in between is gone, because delivery is a push down a connection that was not there. Users describe it as the app losing messages, which is exactly what it is.",
         numbers: [["Concurrent connections", "50,000"], ["Mobile share", "58%"], ["Reconnects", "1,900 / minute"], ["Average gap", "4-12 seconds"], ["Messages lost per day", "~6,000"], ["History kept", "2 years"]],
@@ -6299,7 +6267,6 @@ footer.foot a {
         name: "Take the delivery",
         xp: 45,
         judgeWeight: 0.45,
-        scale: "3 events/s · 2,000 a day",
         goal: "Record the provider's charge events.",
         scenario: "You sell through one payment provider. When a card is charged they POST an event to a URL you give them. Your job is to credit the customer's account. Two thousand events a day, almost all of them the first and only delivery of that charge.",
         numbers: [["Events", "2,000 / day"], ["Peak", "3 / s"], ["Crediting an account", "40 ms"], ["Provider timeout", "10 s"], ["Repeat deliveries", "~1 in 200"], ["Provider retries", "up to 5"]],
@@ -6378,7 +6345,6 @@ footer.foot a {
       {
         name: "Stop the double credit",
         xp: 95,
-        scale: "120 events/s · 40,000 a day",
         goal: "Crediting got slow, and the provider got impatient.",
         scenario: "Crediting an account now calls your billing code and takes 900 ms. The provider times out at ten seconds and resends what it thinks failed, so four percent of deliveries are repeats. Twice last month a customer was credited three times for one charge.",
         numbers: [["Events", "40,000 / day"], ["Peak", "120 / s"], ["Crediting an account", "900 ms"], ["Repeat deliveries", "4%"], ["Provider timeout", "10 s"], ["Credit step failures", "0.5%"]],
@@ -6503,7 +6469,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 140,
-        scale: "1,500 events/s for four minutes · a replay you did not ask for",
         goal: "The provider was down for six hours and sent it all at once.",
         scenario: "Their outage ended at 06:12 and they replayed six hours of events in four minutes. Some you had already processed. Some arrived out of order, so a refund landed before the charge it refunds. One worker at 900 ms an event would need thirty hours to drain it.",
         numbers: [["Replayed events", "120,000"], ["Delivered over", "4 minutes"], ["Crediting an account", "900 ms"], ["One worker drains in", "30 hours"], ["Acceptable delay", "1 hour"], ["Out of order", "~1,100 events"]],
@@ -6708,7 +6673,6 @@ footer.foot a {
         name: "Search eight thousand rows",
         xp: 45,
         judgeWeight: 0.45,
-        scale: "1.5 searches/s · 8,000 products",
         goal: "Let staff find a product by name.",
         scenario: "An internal tool for the people who manage the catalogue. Eight thousand products, forty staff, and a search box that matches on name and description. Postgres full text over this table answers in twenty-five milliseconds.",
         numbers: [["Products", "8,000"], ["Searches", "1.5 / s"], ["Query time", "25 ms"], ["Staff", "40"], ["Product edits", "60 / day"], ["Acceptable staleness", "none"]],
@@ -6781,7 +6745,6 @@ footer.foot a {
       {
         name: "Two million rows",
         xp: 95,
-        scale: "90 searches/s · 2.1M products",
         goal: "Search for the public catalogue.",
         scenario: "The catalogue is on the public site. Two million products, ninety searches a second at peak, and the same query now takes nine seconds because a leading wildcard reads every row. Shoppers expect results in a fifth of a second, with the closest matches first.",
         numbers: [["Products", "2.1M"], ["Searches", "90 / s at peak"], ["Current query", "9 s"], ["Target", "200 ms"], ["Product edits", "4,000 / day"], ["Acceptable staleness", "60 s"]],
@@ -6915,7 +6878,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 140,
-        scale: "1,200 searches/s · 40M products · a rebuild with no window",
         goal: "The index has to be rebuilt from scratch, while it is being searched.",
         scenario: "Forty million products now, and the search team needs a new field in the index so they can rank by availability. Adding it means reindexing everything, which runs at 3,000 documents a second, so just under four hours. Shoppers are searching the whole time and the primary database is already at seventy percent CPU at peak.",
         numbers: [["Products", "40M"], ["Searches", "1,200 / s"], ["Reindex rate", "3,000 docs/s"], ["Rebuild takes", "3 h 42 m"], ["Primary CPU at peak", "70%"], ["Search downtime allowed", "none"]],
@@ -7135,7 +7097,6 @@ footer.foot a {
         name: "One front door",
         xp: 50,
         judgeWeight: 0.45,
-        scale: "900 req/s · one app, one database",
         goal: "Make it possible to move a route later.",
         scenario: "One application, one database, four hundred tables. Orders are about a third of the code and most of the incidents. Three partners, an iOS app and the website all call your URLs directly, and you cannot ask any of them to change.",
         numbers: [["Requests", "900 / s"], ["App instances", "6"], ["Order endpoints", "38"], ["Callers you control", "2 of 5"], ["Tables", "410"], ["Deploys", "12 / day"]],
@@ -7225,7 +7186,6 @@ footer.foot a {
       {
         name: "Move the reads",
         xp: 110,
-        scale: "420 order reads/s · 48M rows to copy",
         goal: "Order reads come from the new service. Writes stay where they are.",
         scenario: "The orders team has a service and an empty database. Order reads are 420 a second and order writes are 55. You are not allowed a night of downtime, a shared table, or a transaction that spans both databases.",
         numbers: [["Order reads", "420 / s"], ["Order writes", "55 / s"], ["Rows to copy", "48M"], ["Lag budget", "2 s"], ["Downtime allowed", "none"], ["Teams involved", "2"]],
@@ -7354,7 +7314,6 @@ footer.foot a {
       {
         name: "Move the writes",
         xp: 160,
-        scale: "55 order writes/s · 73 call sites left in the old app",
         goal: "The new service owns orders. The old app has to live with that.",
         scenario: "Order writes move to the new service. The old app still has seventy-three places that read order tables, twelve reports among them, and you are not deploying all of that in one go. Rolling back has to take minutes, not a night.",
         numbers: [["Order writes", "55 / s"], ["Old call sites", "73"], ["Reports", "12"], ["Cutover window", "none"], ["Rollback target", "under 5 min"], ["Dual-write period", "0"]],
@@ -7574,7 +7533,6 @@ footer.foot a {
         name: "One write path",
         xp: 50,
         judgeWeight: 0.45,
-        scale: "14,000 payments/day · three code paths writing money",
         goal: "Every movement of money goes through one place.",
         scenario: "Checkout writes payment rows. The admin tool writes refund rows. The provider's chargeback webhook writes its own. Each has its own idea of what a negative amount means, and the month-end total is about four thousand off.",
         numbers: [["Payments", "14,000 / day"], ["Refunds", "600 / day"], ["Chargebacks", "40 / day"], ["Code paths writing money", "3"], ["Monthly gap", "€4,100"], ["People who can explain it", "0"]],
@@ -7679,7 +7637,6 @@ footer.foot a {
       {
         name: "Make it checkable",
         xp: 110,
-        scale: "44,000 entries/day · one bank file every morning",
         goal: "Be able to prove the numbers, and find out the same day when they are wrong.",
         scenario: "The single write path stopped new gaps appearing, but rows are still updated in place, so a balance has no history and a wrong one cannot be explained. The bank drops a settlement file every morning at two and nobody compares it to anything.",
         numbers: [["Entries", "44,000 / day"], ["Bank file", "daily, 02:00"], ["Balance queries", "30 / s"], ["Rows updated in place", "all of them"], ["Time to answer “why”", "a day"], ["Unexplained gap", "€4,100 / month"]],
@@ -7803,7 +7760,6 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 160,
-        scale: "44,000 entries/day · 40 month-end reports at once",
         goal: "Month-end arrived and payments started timing out.",
         scenario: "Finance runs forty reports over the money tables in the last three days of the month, at the same time as the nightly comparison scans a month of entries. The primary sits at eighty-five percent CPU and card payments time out. The provider has also moved to hourly files, and three days of them arrived at once after their outage.",
         numbers: [["Entries", "44,000 / day"], ["Month-end reports", "40"], ["Primary CPU", "85%"], ["Payment timeouts", "1.2%"], ["Files", "hourly"], ["Backlog after their outage", "72 files"]],
@@ -8739,13 +8695,13 @@ footer.foot a {
 
   // src/model/blocks.ts
   var TYPES = {
-    client: { name: "Client", fam: "client", hint: "Browser or caller" },
+    client: { name: "Client", fam: "edge", hint: "Browser or caller" },
     cdn: { name: "CDN", fam: "edge", hint: "Edge cache for static bytes" },
     lb: { name: "Load balancer", fam: "edge", hint: "One front door: spreads requests, and can terminate TLS or cache" },
-    service: { name: "Service", fam: "edge", hint: "Your application" },
-    worker: { name: "Worker", fam: "edge", hint: "Consumes jobs" },
+    service: { name: "Service", fam: "app", hint: "Your application" },
+    worker: { name: "Worker", fam: "app", hint: "Consumes jobs" },
     gateway: { name: "Gateway", fam: "edge", hint: "One front door, calls several services" },
-    conn: { name: "Socket server", fam: "edge", hint: "Holds the open connections and pushes messages to them" },
+    conn: { name: "Socket server", fam: "app", hint: "Holds the open connections and pushes messages to them" },
     cache: { name: "Cache", fam: "data", hint: "Redis or Memcached" },
     db: { name: "Database", fam: "data", hint: "Primary, takes writes" },
     replica: { name: "Read replica", fam: "data", hint: "Follower, reads only" },
@@ -8917,6 +8873,13 @@ footer.foot a {
     if (t !== "junior" && !juniorDone()) return false;
     if (t === "senior" && !midDone()) return false;
     return i <= 0 || chPassed(list[i - 1]);
+  }
+  function lockReason(c) {
+    const t = tierOf(c);
+    if (t !== "junior" && !juniorDone()) return { need: "the whole Junior track", go: null };
+    if (t === "senior" && !midDone()) return { need: "the whole Mid track", go: null };
+    const prev = prevInTier(c);
+    return { need: prev ? "“" + prev.title + "”" : "the exercise before it", go: prev };
   }
   function prevInTier(c) {
     const list = tier(tierOf(c)), i = list.indexOf(c);
@@ -9219,6 +9182,17 @@ footer.foot a {
       }
     };
   }
+  function wrapUnlabelled(gr) {
+    const ix = indexOf(gr);
+    const { edges, typeOf } = ix;
+    const any = (a, b) => edges.some((e) => typeOf(e.from) === a && typeOf(e.to) === b);
+    return {
+      ...wrap(gr),
+      edge: any,
+      edgeIn: any,
+      link: (a, b) => any(a, b) || any(b, a)
+    };
+  }
   function wrap(gr) {
     const ix = indexOf(gr);
     return {
@@ -9253,17 +9227,15 @@ footer.foot a {
   }
 
   // src/app/studio/labels.ts
-  function labelList() {
-    const found = maybe("linklabels");
-    if (found) return found;
-    const dl = document.createElement("datalist");
-    dl.id = "linklabels";
-    dl.innerHTML = LINK_LABELS.filter((l) => !!l).map((l) => '<option value="' + esc(l) + '"></option>').join("");
-    document.body.appendChild(dl);
-    return dl;
+  function placeMenu(menu) {
+    menu.classList.remove("up");
+    const cv = maybe("canvas");
+    if (!cv) return;
+    if (menu.getBoundingClientRect().bottom > cv.getBoundingClientRect().bottom) {
+      menu.classList.add("up");
+    }
   }
   function buildEditor(value) {
-    labelList();
     const box = document.createElement("span");
     box.className = "wbox";
     const input = document.createElement("input");
@@ -9272,7 +9244,6 @@ footer.foot a {
     input.maxLength = 24;
     input.value = value;
     input.placeholder = "what travels here";
-    input.setAttribute("list", "linklabels");
     input.setAttribute("aria-label", "What travels along this link");
     const more = document.createElement("button");
     more.type = "button";
@@ -9318,6 +9289,7 @@ footer.foot a {
     more.addEventListener("mousedown", (ev) => ev.preventDefault());
     more.addEventListener("click", function() {
       menu.hidden = !menu.hidden;
+      if (!menu.hidden) placeMenu(menu);
       input.focus();
     });
     menu.addEventListener("mousedown", (ev) => ev.preventDefault());
@@ -10056,7 +10028,12 @@ footer.foot a {
       return "";
     }
   }
-  function scoreRows(st, g) {
+  function nearOf(c, g, blind) {
+    const own = runDetail(c.near, g);
+    if (own) return own;
+    return runCheck(c.test, blind, false) ? "The arrow is drawn. It is the word on it this is looking for." : "";
+  }
+  function scoreRows(st, g, blind) {
     return st.checks.concat(FUNDAMENTALS).map(function(c) {
       const pass = runCheck(c.test, g, false);
       return {
@@ -10065,7 +10042,7 @@ footer.foot a {
         why: c.why || "",
         w: c.w || 1,
         pass,
-        near: pass ? "" : runDetail(c.near, g),
+        near: pass ? "" : nearOf(c, g, blind),
         core: (c.w || 1) >= CORE_WEIGHT
       };
     });
@@ -10109,7 +10086,7 @@ footer.foot a {
   }
   function scoreAll(st, gr, answers) {
     const g = wrap(gr);
-    const rows = scoreRows(st, g);
+    const rows = scoreRows(st, g, wrapUnlabelled(gr));
     const traps = scoreTraps(st, g);
     let got = 0, tot = 0;
     rows.forEach(function(r) {
@@ -10664,41 +10641,24 @@ footer.foot a {
     const head = k.link ? '<a class="chead" href="' + esc(k.link.href) + '" target="_blank" rel="noopener" title="' + esc(k.link.label) + '">' + esc(k.name) + '<span class="cout" aria-hidden="true">↗</span><span class="sr">, opens ' + esc(k.link.label) + "</span></a>" : "<b>" + esc(k.name) + "</b>";
     return '<div class="concept">' + head + "<p>" + esc(k.text) + "</p></div>";
   }
-  function numberRow(label, value, was, first) {
-    let cls = "", pre = "";
-    if (!first) {
-      if (was[label] === void 0) {
-        cls = "is-new";
-        pre = '<em class="ntag">new</em>';
-      } else if (was[label] !== value) {
-        cls = "is-chg";
-        pre = "<s>" + esc(was[label]) + "</s>";
-      }
-    }
-    return '<li class="' + cls + '"><span>' + esc(label) + "</span><b>" + pre + esc(value) + "</b></li>";
+  function numberRow(label, value, before) {
+    const moved = before !== void 0 && before !== value;
+    return '<li class="' + (moved ? "moved" : "") + '"><span>' + esc(label) + "</span><b>" + esc(value) + (moved ? "<s>was " + esc(before) + "</s>" : "") + "</b></li>";
   }
   function numbersHTML(ch, si) {
     const st = ch.stages[si];
     const prev = si > 0 ? ch.stages[si - 1] : null;
     const was = {};
-    const seen = {};
     if (prev) prev.numbers.forEach(function(n) {
       was[n[0]] = n[1];
     });
-    const out = st.numbers.map(function(n) {
-      seen[n[0]] = 1;
-      return numberRow(n[0], n[1], was, !prev);
+    const here = {};
+    const rows = st.numbers.map(function(n) {
+      here[n[0]] = 1;
+      return numberRow(n[0], n[1], prev ? was[n[0]] : n[1]);
     });
-    if (prev) prev.numbers.forEach(function(n) {
-      if (seen[n[0]]) return;
-      out.push('<li class="is-gone"><span>' + esc(n[0]) + '</span><b><em class="ntag drop">was</em><s>' + esc(n[1]) + "</s></b></li>");
-    });
-    return '<ul class="numbers">' + out.join("") + "</ul>";
-  }
-  function changedNote(ch, si, key2) {
-    const now = ch.stages[si][key2] || "";
-    const old = si > 0 ? ch.stages[si - 1][key2] || "" : "";
-    return (old && old !== now ? "<s>" + esc(old) + "</s> " : "") + esc(now);
+    const dropped = prev ? prev.numbers.filter((n) => !here[n[0]]).map((n) => n[0]) : [];
+    return '<ul class="numbers">' + rows.join("") + "</ul>" + (dropped.length ? '<p class="dropped">No longer in play: ' + esc(dropped.join(", ")) + ".</p>" : "");
   }
 
   // src/app/views/choice-draw.ts
@@ -10770,7 +10730,7 @@ footer.foot a {
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function briefHTML(p, ch, st) {
-    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
+    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="grp">Context</p><p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + '</p><p class="grp">Requirements</p>' + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
   }
   function bindDrawStage(p, ch) {
     glossify(qs(".brief"));
@@ -10849,8 +10809,7 @@ footer.foot a {
   }
   function chCard(c, n) {
     const open = chOpen(c), passed = chPassed(c);
-    const prev = prevInTier(c);
-    const why = prev ? "Locked. Finish “" + prev.title + "” first." : "Locked until the whole Junior track is passed.";
+    const why = "Locked until " + lockReason(c).need + " is passed.";
     const mark = passed ? '<span class="done-pill">Completed</span>' : open ? '<span class="stars">' + starHTML(chStars(c), c.stages.length * 3) + "</span>" : '<span class="lockmark" aria-hidden="true">✕</span>';
     const inner = '<div class="ch-top"><div class="ch-no">' + (n < 10 ? "0" : "") + n + "</div><h3>" + esc(c.title) + "</h3>" + mark + '</div><p class="ch-brief">' + esc(open ? c.blurb || "" : why) + '</p><div class="ch-meta">' + (c.tags || []).map((t) => '<span class="tag">' + esc(t) + "</span>").join("") + '<span class="pips" style="margin-left:auto">' + stagePips(c) + "</span></div>";
     return open ? '<a class="ch' + (passed ? " ch-done" : "") + '" href="#' + c.id + '">' + inner + "</a>" : '<div class="ch ch-locked">' + inner + "</div>";
@@ -11340,8 +11299,19 @@ footer.foot a {
   }
 
   // src/app/views/stage.ts
+  function contextHTML(st) {
+    return '<p class="grp">Context</p><p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>";
+  }
+  function requirementsHTML(ch, si, st) {
+    return '<section class="req"><p class="grp">Requirements</p>' + numbersHTML(ch, si) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + "</p></section>";
+  }
+  function flashRequirements(ch, si) {
+    var _a;
+    if (si === 0 || stageResult(ch.id, si) || state.drafts[draftKey()]) return;
+    (_a = qs(".brief .req")) == null ? void 0 : _a.classList.add("req-new");
+  }
   function briefHTML2(ch, si, st, hints) {
-    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + (st.scale ? '<p class="scale"><span>Designed for</span><b>' + changedNote(ch, si, "scale") + "</b></p>" : "") + '<p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, si) + '<p class="note"><b>Constraint.</b> ' + changedNote(ch, si, "constraint") + '</p><p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") + '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
+    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + contextHTML(st) + requirementsHTML(ch, si, st) + '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") + '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
   }
   function studioHTML(st) {
     return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="card pad" id="deep"></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">Start over</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><div id="result"></div></div>';
@@ -11431,6 +11401,7 @@ footer.foot a {
     const hs = (ch.hints ? ch.hints[si] : []) || [];
     view().innerHTML = '<div class="wrap">' + stagebarHTML(ch, si) + '<div class="play">' + briefHTML2(ch, si, st, hs.length) + studioHTML(st) + "</div></div>";
     bindStage(ch, si, hs.length);
+    flashRequirements(ch, si);
     paintHints();
     paintReview();
     sync();
@@ -11448,8 +11419,8 @@ footer.foot a {
     });
   }
   function lockedHTML(ch) {
-    const prev = prevInTier(ch);
-    return '<div class="wrap"><section class="band"><div class="card pad"><h2>Locked</h2><p class="note">Pass <b>' + esc(prev ? prev.title : "the exercise before it") + "</b> first. Each exercise assumes the one before it.</p>" + (prev ? '<p style="margin-top:14px"><a class="btn sm" href="#' + prev.id + '">Go there</a></p>' : "") + "</div></section></div>";
+    const lk = lockReason(ch);
+    return '<div class="wrap"><section class="band"><div class="card pad"><h2>Locked</h2><p class="note">Pass <b>' + esc(lk.need) + '</b> first. Each exercise assumes the ones before it.</p><p style="margin-top:14px"><a class="btn sm" href="#' + (lk.go ? lk.go.id : "exercises") + '">' + (lk.go ? "Go there" : "Back to exercises") + "</a></p></div></section></div>";
   }
   function openChallenge(ch) {
     let si = 0;

@@ -13,7 +13,6 @@ export const rateLimiting: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"30 req/s · one instance",
     goal:"One instance, one noisy caller.",
     scenario:"A small public API runs on one box. One integrator polls it in a tight loop. You want 100 requests per minute per key.",
     numbers:[["Instances","1"],["Traffic","30 req/s"],["Limit","100 req / min / key"],["API keys","~60"]],
@@ -43,12 +42,11 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"1,200 req/s · four instances",
     goal:"Four instances, and the limit stopped meaning anything.",
     scenario:"The API now runs on four instances behind a load balancer. One customer's retry loop sent 1,400 req/s for eleven minutes and starved everyone else, because each instance was counting to 100 on its own.",
     numbers:[["App instances","4"],["Normal traffic","1,200 req/s"],["The incident","1,400 req/s, one key"],["Limit to enforce","100 req / min / key"],["Latency budget","under 2 ms added"]],
     constraint:"A counter inside each instance gives the noisy key 400 req/min, not 100.",
-    allowed:["client", "lb", "service", "cache", "replica"],
+    allowed:["client", "lb", "service", "cache", "db", "replica"],
     checks:[
       {id:"lb",w:2,label:"A load balancer fronts the instances.",test:function(g){return g.has("lb");}},
       {id:"multi",w:2,label:"More than one instance is drawn.",why:"With one box the coordination problem is invisible.",
@@ -91,12 +89,11 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    scale:"1,200 req/s · three services, three teams",
     goal:"Three teams, three limiters, three different answers.",
     scenario:"The API was split across three teams. Each service now implements the limit itself: one counts per minute, one per hour, one shipped without limiting at all. Customers hit different ceilings depending on which path they call, and the team that owns the limit does not own the code.",
     numbers:[["Services behind the balancer","3"],["Limiters implemented","2, differently"],["Limit as documented","100 req / min / key"],["Observed ceiling","60 to unlimited"],["Added latency budget","under 2 ms"]],
     constraint:"One place decides. The services stop deciding.",
-    allowed:["client","lb","gateway","service","cache","replica"],
+    allowed:["client","lb","gateway","service","cache","db","replica"],
     checks:[
       {id:"gw",w:2,label:"One component in front of the services makes the decision.",
         why:"A rule written in three codebases is three rules. Put it somewhere there is only one of it.",

@@ -2,16 +2,15 @@ import {LINK_LABELS, TYPES} from "../../model/blocks.ts";
 import {esc, maybe, qs} from "../dom.ts";
 import {live, sync} from "./session.ts";
 
-/** The list of usual words, shared by every label editor on the page. */
-function labelList(): HTMLDataListElement {
-  const found = maybe<HTMLDataListElement>("linklabels");
-  if (found) return found;
-  const dl = document.createElement("datalist");
-  dl.id = "linklabels";
-  dl.innerHTML = LINK_LABELS.filter((l) => !!l)
-    .map((l) => '<option value="' + esc(l) + '"></option>').join("");
-  document.body.appendChild(dl);
-  return dl;
+/* The menu drops downwards, unless that would take it past the foot of the
+   canvas, where there is nothing to scroll it back into view. */
+function placeMenu(menu: HTMLDivElement): void {
+  menu.classList.remove("up");
+  const cv = maybe("canvas");
+  if (!cv) return;
+  if (menu.getBoundingClientRect().bottom > cv.getBoundingClientRect().bottom) {
+    menu.classList.add("up");
+  }
 }
 
 interface Editor {
@@ -23,7 +22,6 @@ interface Editor {
 
 /* Type anything; the arrow beside it opens the words the exercises use. */
 function buildEditor(value: string): Editor {
-  labelList();
   const box = document.createElement("span");
   box.className = "wbox";
   const input = document.createElement("input");
@@ -32,7 +30,6 @@ function buildEditor(value: string): Editor {
   input.maxLength = 24;
   input.value = value;
   input.placeholder = "what travels here";
-  input.setAttribute("list", "linklabels");
   input.setAttribute("aria-label", "What travels along this link");
   const more = document.createElement("button");
   more.type = "button";
@@ -86,6 +83,7 @@ export function labelInline(i: number): void {
   more.addEventListener("mousedown", (ev) => ev.preventDefault());
   more.addEventListener("click", function () {
     menu.hidden = !menu.hidden;
+    if (!menu.hidden) placeMenu(menu);
     input.focus();
   });
   menu.addEventListener("mousedown", (ev) => ev.preventDefault());

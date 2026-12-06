@@ -134,8 +134,6 @@ export interface Stage {
   review: Question[];
   solution: Graph;
   debrief: string;
-  /** The headline load. Every exercise stage has one; a choices task does not. */
-  scale?: string;
   /** How much of the score the review questions carry. Defaults to 0.28. */
   judgeWeight?: number;
   /** Everything else on the canvas breaks the hard trap. */

@@ -13,7 +13,6 @@ export const availability: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    scale:"2 req/s · 20 users",
     goal:"An internal tool for twenty people.",
     scenario:"A rota tool for the support team. Everyone is in one office and nobody opens it at night. A deploy at lunchtime is not an incident.",
     numbers:[["Users","20"],["Traffic","2 req/s peak"],["Deploys","once a week"],["Downtime tolerance","minutes"]],
@@ -42,10 +41,9 @@ export const availability: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    scale:"180 req/s · 9,000 users signed in",
     goal:"Nine thousand signed-in users, and no acceptable downtime.",
-    scenario:"The tool became customer-facing. Sessions still live in process memory, so a restart signs everyone out, and last month an instance failure took it down for 22 minutes.",
-    numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","no single box can take it down"]],
+    scenario:"The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
+    numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Session state","in each instance's memory"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","no single box can take it down"]],
     constraint:"You cannot add a second instance until any instance can serve any request.",
     allowed:["client", "lb", "service", "cache", "db"],
     checks:[
@@ -54,16 +52,19 @@ export const availability: Challenge = {
         test:function(g){return g.count("service")>=2;}},
       {id:"viaLb",w:2,label:"Traffic reaches instances only through the balancer.",
         test:function(g){return g.onlyVia("client","service","lb");}},
-      {id:"session",w:2,label:"Session state lives in a shared store.",why:"Sessions in process memory mean a restart signs everyone out.",
-        test:function(g){return g.edge("service","cache");},
-        near:function(g){return g.has("cache")?"The store is on the canvas but no instance reads it.":"";}},
-      {id:"shared",w:2,label:"Every instance can reach that store.",why:"If only one instance holds the session you have sticky sessions again.",
-        test:function(g){return g.edgeCount("service","cache")>=2;}},
+      {id:"shared",w:2,label:"Every instance reads session state from one store outside them.",
+        why:"A session in process memory belongs to one instance. Restart it and those users are signed out; lose it and they go with it. A cache or the database both qualify, so long as every instance reads the same one.",
+        test:function(g){return g.edgeCount("service","cache")>=2||g.edgeCount("service","db")>=2;},
+        near:function(g){
+          if(g.has("cache")&&g.edgeCount("service","cache")===1)return "The cache is there, but only one instance reads it.";
+          if(g.edgeCount("service","db")===1)return "Only one instance reaches the database, so only its users keep a session.";
+          return "";
+        }},
       {id:"data",w:1,label:"The database is still there.",test:function(g){return g.edge("service","db");}}
     ],
     traps:[
       {id:"noqueue",label:"No queue. Nothing here is asynchronous.",test:function(g){return !g.has("queue");}},
-      {id:"onedb",label:"One datastore. A second database just for sessions is a second thing to run.",test:function(g){return g.count("db")<=1;}}
+      {id:"onedb",label:"One database. Sessions do not need a second one of those.",test:function(g){return g.count("db")<=1;}}
     ],
     review:[
       {q:"Why can you not simply add a second instance today?",options:[
@@ -83,16 +84,15 @@ export const availability: Challenge = {
       edges:[{from:"s1",to:"s2",label:""},{from:"s2",to:"s3",label:""},{from:"s2",to:"s4",label:""},
         {from:"s3",to:"s5",label:"reads"},{from:"s4",to:"s5",label:"reads"},
         {from:"s3",to:"s6",label:"reads"},{from:"s4",to:"s6",label:"writes"}]},
-    debrief:"Staying up takes two things: more than one of each part, and any part able to answer any request. Once sessions live outside the process, a crash is a failed health check and a deploy is a rolling restart."
+    debrief:"Staying up takes two things: more than one of each part, and any part able to answer any request. Sessions out of process is what buys the second one, and the store can be a cache or the database you already run - at 180 req/s either holds. Once they are out, a crash is a failed health check and a deploy is a rolling restart."
   },
   {
     name:"Keep it running",xp:95,
-    scale:"180 req/s · one database host",
     goal:"The app tier is redundant. The database is not.",
     scenario:"The app survived a bad deploy last month because there are two instances. On Tuesday the database host failed. The site was down for forty minutes while a backup restored, and finance asked what the plan was. There wasn't one.",
     numbers:[["App instances","2"],["Database hosts","1"],["Tuesday's outage","41 minutes"],["Restore time from backup","35-50 minutes"],["Acceptable now","under 5 minutes"],["Acceptable data loss","under 1 minute"]],
     constraint:"Do not add app instances. They were never the problem.",
-    allowed:["client","lb","service","cache","db","replica"],
+    allowed:["client","lb","service","cache","db","replica","standby"],
     checks:[
       {id:"keep",w:2,label:"The two app instances and the balancer are still there.",
         test:function(g){return g.has("lb")&&g.count("service")>=2;}},
@@ -104,7 +104,8 @@ export const availability: Challenge = {
         test:function(g){return g.edge("db","standby")||g.edge("db","replica");},
         near:function(g){return (g.has("standby")||g.has("replica"))?"The follower is on the canvas with nothing flowing into it.":"";}},
       {id:"writes",w:2,label:"Writes still go to the primary.",test:function(g){return g.edge("service","db","writes");}},
-      {id:"session",w:1,label:"Sessions are still in the shared store.",test:function(g){return g.has("cache");}}
+      {id:"session",w:1,label:"Sessions are still in a store outside the instances.",
+        test:function(g){return g.has("cache")||g.edgeCount("service","db")>=2;}}
     ],
     traps:[
       {id:"noextra",label:"No third app instance. The app tier was already redundant.",
@@ -132,7 +133,7 @@ export const availability: Challenge = {
     solution:{blocks:[{id:"s1",type:"client",x:24,y:190},{id:"s2",type:"lb",x:180,y:190},
         {id:"s3",type:"service",x:350,y:70},{id:"s4",type:"service",x:350,y:300},
         {id:"s5",type:"cache",x:530,y:70},{id:"s6",type:"db",x:530,y:300},
-        {id:"s7",type:"replica",x:640,y:180}],
+        {id:"s7",type:"standby",x:640,y:180}],
       edges:[{from:"s1",to:"s2",label:""},{from:"s2",to:"s3",label:""},{from:"s2",to:"s4",label:""},
         {from:"s3",to:"s5",label:"reads"},{from:"s4",to:"s5",label:"reads"},
         {from:"s3",to:"s6",label:"reads"},{from:"s4",to:"s6",label:"writes"},

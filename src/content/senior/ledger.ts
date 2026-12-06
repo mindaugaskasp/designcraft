@@ -16,7 +16,6 @@ export const ledger: Challenge = {
   stages:[
   {
     name:"One write path",xp:50,judgeWeight:0.45,
-    scale:"14,000 payments/day · three code paths writing money",
     goal:"Every movement of money goes through one place.",
     scenario:"Checkout writes payment rows. The admin tool writes refund rows. The provider's chargeback webhook writes its own. Each has its own idea of what a negative amount means, and the month-end total is about four thousand off.",
     numbers:[["Payments","14,000 / day"],["Refunds","600 / day"],["Chargebacks","40 / day"],["Code paths writing money","3"],["Monthly gap","€4,100"],["People who can explain it","0"]],
@@ -67,7 +66,6 @@ export const ledger: Challenge = {
   },
   {
     name:"Make it checkable",xp:110,
-    scale:"44,000 entries/day · one bank file every morning",
     goal:"Be able to prove the numbers, and find out the same day when they are wrong.",
     scenario:"The single write path stopped new gaps appearing, but rows are still updated in place, so a balance has no history and a wrong one cannot be explained. The bank drops a settlement file every morning at two and nobody compares it to anything.",
     numbers:[["Entries","44,000 / day"],["Bank file","daily, 02:00"],["Balance queries","30 / s"],["Rows updated in place","all of them"],["Time to answer “why”","a day"],["Unexplained gap","€4,100 / month"]],
@@ -124,7 +122,6 @@ export const ledger: Challenge = {
   },
   {
     name:"Keep it running",xp:160,
-    scale:"44,000 entries/day · 40 month-end reports at once",
     goal:"Month-end arrived and payments started timing out.",
     scenario:"Finance runs forty reports over the money tables in the last three days of the month, at the same time as the nightly comparison scans a month of entries. The primary sits at eighty-five percent CPU and card payments time out. The provider has also moved to hourly files, and three days of them arrived at once after their outage.",
     numbers:[["Entries","44,000 / day"],["Month-end reports","40"],["Primary CPU","85%"],["Payment timeouts","1.2%"],["Files","hourly"],["Backlog after their outage","72 files"]],

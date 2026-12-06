@@ -1,7 +1,8 @@
-import type {BlockType, Predicate, Score, ScoredRow, ScoredTrap, Stage, Trap, Wiring} from "./types.ts";
+import type {BlockType, Check, GraphView, Predicate, Score, ScoredRow, ScoredTrap,
+  Stage, Trap, Wiring} from "./types.ts";
 import {TYPES} from "./blocks.ts";
 import {FUNDAMENTALS} from "./fundamentals.ts";
-import {wrap} from "./graph.ts";
+import {wrap, wrapUnlabelled} from "./graph.ts";
 
 /* Where the stars fall, and what caps them. */
 const THREE = 0.92, TWO = 0.70, ONE = 0.45;
@@ -55,12 +56,23 @@ function runDetail(fn: ((g: Parameters<Predicate>[0]) => string) | undefined,
 
 /* ---------- the two halves of the grade ---------- */
 
-function scoreRows(st: Stage, g: Parameters<Predicate>[0]): ScoredRow[] {
+/* A row the player has already drawn the arrow for, and only mislabelled, is
+ * the most baffling kind of failure: the canvas looks right. Say which half is
+ * wrong, for every check at once, instead of writing it out check by check. */
+function nearOf(c: Check, g: GraphView, blind: GraphView): string {
+  const own = runDetail(c.near, g);
+  if (own) return own;
+  return runCheck(c.test, blind, false)
+    ? "The arrow is drawn. It is the word on it this is looking for."
+    : "";
+}
+
+function scoreRows(st: Stage, g: GraphView, blind: GraphView): ScoredRow[] {
   return st.checks.concat(FUNDAMENTALS).map(function (c) {
     const pass = runCheck(c.test, g, false);
     return {
       id: c.id, label: c.label, why: c.why || "", w: c.w || 1, pass,
-      near: pass ? "" : runDetail(c.near, g),
+      near: pass ? "" : nearOf(c, g, blind),
       core: (c.w || 1) >= CORE_WEIGHT,
     };
   });
@@ -112,7 +124,7 @@ function capStars(stars: number, caps:
 /** Grades one diagram, and the review answers if they have all been given. */
 export function scoreAll(st: Stage, gr: Wiring, answers: (number | null)[] | null): Score {
   const g = wrap(gr);
-  const rows = scoreRows(st, g);
+  const rows = scoreRows(st, g, wrapUnlabelled(gr));
   const traps = scoreTraps(st, g);
 
   let got = 0, tot = 0;
