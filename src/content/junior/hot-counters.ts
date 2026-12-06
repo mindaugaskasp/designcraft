@@ -4,6 +4,8 @@ import {MS, PG, SRE} from "../links.ts";
 export const hotCounters: Challenge = {
   id:"hot-counters",title:"Counting page views",tags:["write amplification","batching","good enough"],
   blurb:"One database write per view is fine at 200 a day. At 9,000 a second it takes the database down.",
+  system:"Article view counts",
+  premise:"A small publication wanted a view count under each article. Two hundred views a day across the whole site.",
   concepts:[
     {name:"Write amplification",text:"One user action becomes one database write, and they all hit the same few rows. At nine thousand a second that is the whole database.",link:{label:"PostgreSQL: Concurrency control",href:PG+"mvcc.html"}},
     {name:"Buffer, then flush",text:"Increment in memory and flush an aggregate on a timer. Nine thousand writes a second becomes one write every few seconds per article.",link:{label:"Azure patterns: Materialized View",href:MS+"materialized-view"}},
@@ -13,7 +15,7 @@ export const hotCounters: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"Show a view count on each article.",
+    ask:"Count the views and show the number.",
     scenario:"A small publication wants a view count under each article. Two hundred views a day across the whole site.",
     numbers:[["Page views","200 / day"],["Articles","120"],["Writes","200 / day"],["Accuracy","exact is easy here"]],
     constraint:"One column, one UPDATE. Nothing more.",
@@ -42,7 +44,7 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"Nine thousand writes a second on fifty hot rows.",
+    ask:"Nine thousand writes a second land on about fifty hot rows. Within one percent is fine.",
     scenario:"The site took off. Every view still runs the same UPDATE, now 9,000 times a second and contending on a handful of rows. The primary spends more time on counters than on anything else.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Articles","240,000"],["Hot at any moment","~50"],["Flush to the database","every 10 seconds"],["Count freshness","2 minutes is fine"],["Accuracy needed","within 1%"]],
     constraint:"The count may lag two minutes and be up to 1% off.",
@@ -82,7 +84,7 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    goal:"The number became money.",
+    ask:"Advertising now bills on these numbers, so yesterday's count has to be exact and auditable.",
     scenario:"Advertising now bills on these view counts. Finance needs yesterday's number to be exact and auditable. The live page can stay approximate, but a count that lives only in a memory store and flushes every ten seconds is not something you can invoice against.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Live page accuracy","within 1% is still fine"],["Billing accuracy","exact"],["Lost on a restart today","up to 10 seconds"],["Monthly invoice value","£400k"]],
     constraint:"The live page keeps its fast approximate counter. Billing needs a different path.",

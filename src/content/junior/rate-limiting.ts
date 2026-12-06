@@ -4,6 +4,8 @@ import {AWS, MDN, MS} from "../links.ts";
 export const rateLimiting: Challenge = {
   id:"rate-limiting",title:"Rate limiting",tags:["shared state","throttling","gateway"],
   blurb:"A counter in memory is right on one server and wrong on four.",
+  system:"Public API",
+  premise:"A small public API on one box. One integrator polls it in a tight loop, so you want a hundred requests a minute per key.",
   concepts:[
     {name:"Throttling",text:"Decide what happens at the limit: reject, queue, or degrade. A 429 with Retry-After tells the client what to do next.",link:{label:"Azure patterns: Throttling",href:MS+"throttling"}},
     {name:"Shared state",text:"Anything that must be consistent across instances cannot live in one process. Redis INCR with a 60-second expiry is one round trip and atomic.",link:{label:"Redis: INCR",href:"https://redis.io/docs/latest/commands/incr/"}},
@@ -13,7 +15,7 @@ export const rateLimiting: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"One instance, one noisy caller.",
+    ask:"Hold every key to a hundred requests a minute.",
     scenario:"A small public API runs on one box. One integrator polls it in a tight loop. You want 100 requests per minute per key.",
     numbers:[["Instances","1"],["Traffic","30 req/s"],["Limit","100 req / min / key"],["API keys","~60"]],
     constraint:"One instance. Put the counter in the cheapest place that is correct.",
@@ -42,7 +44,7 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"Four instances, and the limit stopped meaning anything.",
+    ask:"The API runs on four instances now, and each one counts to a hundred on its own.",
     scenario:"The API now runs on four instances behind a load balancer. One customer's retry loop sent 1,400 req/s for eleven minutes and starved everyone else, because each instance was counting to 100 on its own.",
     numbers:[["App instances","4"],["Normal traffic","1,200 req/s"],["The incident","1,400 req/s, one key"],["Limit to enforce","100 req / min / key"],["Latency budget","under 2 ms added"]],
     constraint:"A counter inside each instance gives the noisy key 400 req/min, not 100.",
@@ -89,7 +91,7 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    goal:"Three teams, three limiters, three different answers.",
+    ask:"Three teams own services behind the same balancer and each wrote its own limiter.",
     scenario:"The API was split across three teams. Each service now implements the limit itself: one counts per minute, one per hour, one shipped without limiting at all. Customers hit different ceilings depending on which path they call, and the team that owns the limit does not own the code.",
     numbers:[["Services behind the balancer","3"],["Limiters implemented","2, differently"],["Limit as documented","100 req / min / key"],["Observed ceiling","60 to unlimited"],["Added latency budget","under 2 ms"]],
     constraint:"One place decides. The services stop deciding.",

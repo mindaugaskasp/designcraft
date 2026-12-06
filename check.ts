@@ -95,7 +95,7 @@ function checkPickDraw(tag: string, p: PickSet): void {
   checkGraph(`${tag} draw seed`, d.seed);
   checkGraph(`${tag} draw solution`, d.solution);
   const st: Stage = {
-    name: d.name, xp: 0, judgeWeight: 0, goal: d.goal, scenario: d.scenario, numbers: d.numbers,
+    name: d.name, xp: 0, judgeWeight: 0, ask: d.goal, scenario: d.scenario, numbers: d.numbers,
     constraint: d.constraint, checks: d.checks, traps: d.traps || [], review: [],
     allowed: d.allowed, solution: d.solution, debrief: d.debrief,
   };
@@ -153,7 +153,7 @@ function checkPrep(ch: Challenge): void {
 /* ---------- one stage ---------- */
 
 function checkStageText(tag: string, st: Stage): void {
-  const words: (keyof Stage)[] = ["name", "goal", "scenario", "constraint", "debrief"];
+  const words: (keyof Stage)[] = ["name", "ask", "scenario", "constraint", "debrief"];
   for (const k of words) if (!st[k]) bad(`${tag}: missing ${k}`);
   if (!st.numbers || st.numbers.length < 3) bad(`${tag}: needs 3+ numbers`);
   if (!st.checks || st.checks.length < 3) bad(`${tag}: needs 3+ checks`);
@@ -225,6 +225,8 @@ function checkCarried(ch: Challenge): void {
 
 function checkChallenge(ch: Challenge): number {
   if (!/^[a-z-]+$/.test(ch.id)) bad(`${ch.id}: bad id`);
+  if (!ch.system || !ch.premise) bad(`${ch.id}: needs a system name and a premise`);
+  if (/[.!?]$/.test(ch.system)) bad(`${ch.id}: the system name is a name, not a sentence`);
   if (!ch.concepts || ch.concepts.length < 2) bad(`${ch.id}: needs concepts`);
   checkGraph(`${ch.id} seed`, ch.seed);
   checkPrep(ch);

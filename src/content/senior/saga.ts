@@ -8,6 +8,8 @@ export const saga: Challenge = {
   id:"saga",level:"senior",title:"The order that half happened",
   tags:["sagas","compensation","workflow engine"],
   blurb:"The card was charged, the stock was never held, and the courier was booked three times. Four steps, three owners, no transaction across them.",
+  system:"Checkout",
+  premise:"Checkout charges the card, holds the stock and books a courier, one after another, inside the request. Nine thousand orders a day.",
   concepts:[
     {name:"No transaction spans them",text:"Your database can roll back its own rows. It cannot roll back a charge at the payment provider or a booking at the courier. The moment a step leaves your process, commit and rollback stop being one thing.",
      link:{label:"Azure patterns: Saga",href:MS+"saga"}},
@@ -22,7 +24,7 @@ export const saga: Challenge = {
   stages:[
   {
     name:"One owner for the order",xp:50,judgeWeight:0.45,
-    goal:"Write the order down before any money moves.",
+    ask:"When a step fails the earlier ones stay done. Write the order down before any money moves.",
     scenario:"Checkout charges the card, holds the stock and books a courier, one after another, inside the request. When a step fails the earlier ones stay done. Support finds out from the customer.",
     numbers:[["Orders","9,000 / day"],["Peak","14 / s"],["Charge the card","600 ms"],["Book the courier","900 ms"],["Steps that fail","1.2%"],["Orders half done last month","310"]],
     constraint:"The order exists in your database before the first call leaves the building.",
@@ -68,7 +70,7 @@ export const saga: Challenge = {
   },
   {
     name:"Undo what already happened",xp:110,
-    goal:"A failed step leaves the earlier ones undone, by itself.",
+    ask:"A failed step has to undo the ones before it, by itself.",
     scenario:"The courier API fails four percent of the time. Three hundred orders a week are paid for and never shipped, and refunds are worked through a spreadsheet on Fridays. Nobody can say which of the three steps a given order got to.",
     numbers:[["Orders","9,000 / day"],["Courier failures","4%"],["Paid, never shipped","300 / week"],["Refund by hand","11 minutes"],["Charge the card","600 ms"],["Refund the card","700 ms"]],
     constraint:"Checkout stops calling providers. Something outside the request owns the order of the steps and their undo.",
@@ -139,7 +141,7 @@ export const saga: Challenge = {
   },
   {
     name:"The step that never answers",xp:160,
-    goal:"A step that times out is not a step that failed.",
+    ask:"A step that times out is not a step that failed.",
     scenario:"The courier now accepts a booking and sometimes never replies. Your step times out, the engine retries it, and eleven customers got three couriers each. Then the payment provider was down for forty minutes and 1,100 orders stopped mid-saga, with no way to say which step each one was waiting on.",
     numbers:[["Orders","9,000 / day"],["Courier timeouts","0.9%"],["Duplicate bookings","11 last week"],["Provider outage","40 minutes"],["Orders stuck mid-saga","1,100"],["Support can see","nothing"]],
     constraint:"A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",

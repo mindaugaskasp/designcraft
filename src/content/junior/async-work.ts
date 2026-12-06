@@ -4,6 +4,8 @@ import {AWS, MS} from "../links.ts";
 export const asyncWork: Challenge = {
   id:"async-work",title:"Slow work in the background",tags:["queues","workers","failure handling"],
   blurb:"Sending the email during signup is fine at 50 a day. At 3,000 it is not.",
+  system:"Product signup",
+  premise:"Marketing wanted a signup page for the new product. They said about fifty people a day would use it.",
   concepts:[
     {name:"Queue-based load levelling",text:"A queue between the two lets them run at different speeds, and be down at different times. The request stops waiting on another company.",link:{label:"Azure patterns: Queue-Based Load Leveling",href:MS+"queue-based-load-leveling"}},
     {name:"Competing consumers",text:"Workers pull from the same queue. Add workers to drain a backlog faster; the queue is the buffer.",link:{label:"Azure patterns: Competing Consumers",href:MS+"competing-consumers"}},
@@ -13,7 +15,7 @@ export const asyncWork: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"Fifty signups a day and a welcome email.",
+    ask:"Create the account and send a welcome email.",
     scenario:"A new product. Someone signs up, you create the account and send a welcome email through a provider that answers in about 200 ms and almost never fails.",
     numbers:[["Signups","50 / day"],["Provider call","~200 ms"],["Provider errors","rare"],["Signup p99","~400 ms"]],
     constraint:"Send it inline. Do not build a pipeline for two signups an hour.",
@@ -42,7 +44,7 @@ export const asyncWork: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"The provider got slow and signup went with it.",
+    ask:"The campaign landed and signups are up sixty times. Keep signup fast, and lose no email.",
     scenario:"Signup p99 is 2.4 seconds, 1.9 of it the provider call. When the provider errors, signup returns a 500 even though the account was created. The welcome email may arrive up to two minutes late.",
     numbers:[["Signups","3,000 / day"],["Signup p99 today","2,400 ms"],["Provider p50","1,900 ms"],["Provider p99","9,000 ms"],["Provider errors","0.4%"],["Acceptable delay","2 minutes"]],
     constraint:"No email may be dropped. An hour of provider downtime has to drain afterwards.",
@@ -85,7 +87,7 @@ export const asyncWork: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    goal:"The provider added a rate limit and your queue stopped moving.",
+    ask:"The provider now caps you at a hundred messages a minute, and one send backed the queue up for a day and a half.",
     scenario:"The email provider now caps you at 100 messages a minute and returns 429 above it. Your worker retries immediately, gets 429 again, and keeps the same job at the head of the queue. A marketing send pushed 4,000 signups through in an hour and the queue did not drain for a day and a half.",
     numbers:[["Provider cap","100 / min"],["Backlog after the send","4,100 jobs"],["Worker retry delay","immediate"],["Time to drain","34 hours"],["Jobs stuck at the head","1"],["Acceptable delay","2 minutes"]],
     constraint:"One worker. More workers hit the same cap sooner.",

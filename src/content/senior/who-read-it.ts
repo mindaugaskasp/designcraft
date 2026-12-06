@@ -9,6 +9,8 @@ export const whoReadIt: Challenge = {
   id:"who-read-it",level:"senior",title:"Who read it",
   tags:["audit","insider","detection"],
   blurb:"A support agent read sixty thousand customer records over five weeks. Nothing refused it, nothing noticed it, and nobody can say which sixty thousand.",
+  system:"Customer CRM",
+  premise:"Nine hundred agents and four million customer records. Every read goes through the service and every agent signs in.",
   concepts:[
     {name:"The diagram is not wrong",text:"Everything here already goes through one service with a login behind it. The design has no broken arrow. What it has is no answer to the question an incident asks, which is a different kind of missing.",
      link:{label:"OWASP: logging",href:LOGGING}},
@@ -25,7 +27,7 @@ export const whoReadIt: Challenge = {
   stages:[
   {
     name:"Say who read what",xp:50,judgeWeight:0.45,
-    goal:"Be able to answer the question the incident asks.",
+    ask:"An agent read sixty thousand records over five weeks and nobody can say which. Be able to answer that question.",
     scenario:"A CRM used by nine hundred agents. Every read goes through the service and every agent signs in, so no arrow on the diagram is wrong. The incident review asks which records the agent opened. Nothing in the system knows.",
     numbers:[["Agents","900"],["Record reads","400 / s"],["Customer records","4.1 million"],["Reads recorded","0"],["Records the account could reach","4.1 million"],["Answer given to customers","“we cannot say”"]],
     constraint:"Every read of a customer record is written down, and not in the database it describes. A read must not fail because the recording did.",
@@ -77,7 +79,7 @@ export const whoReadIt: Challenge = {
   },
   {
     name:"Nobody pulls the whole book",xp:110,
-    goal:"Bound how much one account may see.",
+    ask:"Bound how much one account may see.",
     scenario:"The agent used search with an empty term, five hundred records at a time, a hundred and twenty times a day. Every request was ordinary. The per-minute rate limit on the API never came near firing, because nothing about this was fast.",
     numbers:[["Requests that tripped the rate limit","0"],["Records per request","up to 500"],["Requests per day by that account","120"],["Records a normal agent opens","60 / day"],["Records that account took","60,000"],["Days to notice","35"]],
     constraint:"One place counts how many records an account has seen today, shared across every instance, and refuses past the limit.",
@@ -140,7 +142,7 @@ export const whoReadIt: Challenge = {
   },
   {
     name:"Thirty-five days",xp:160,
-    goal:"Somebody has to be reading the access records.",
+    ask:"Somebody has to be reading the access records.",
     scenario:"The limit holds. An account taking three hundred records a day, every day, stays under it forever and the history of it sits in a database nobody opens. The review's last finding is that stopping the account took a deploy.",
     numbers:[["Daily limit","2,000 records"],["Normal agent","60 / day"],["The slow version","300 / day"],["Days under the limit","forever"],["People reading the access records","0"],["Time to stop an account","one deploy"]],
     constraint:"Something reads the access records and raises what it finds. Stopping an account is a change to the thing the door already reads, not a release.",

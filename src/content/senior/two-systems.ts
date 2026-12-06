@@ -10,6 +10,8 @@ export const twoSystems: Challenge = {
   id:"two-systems",level:"senior",title:"Two systems, one product",
   tags:["migration","dual running","reversibility"],
   blurb:"Carving one capability out is a project. Living with the monolith and three new services both serving customers for eighteen months is the job.",
+  system:"Customer platform",
+  premise:"The monolith and the first new service are both serving customers, and both will be for eighteen months.",
   concepts:[
     {name:"The transition is the design",text:"Most writing about migration describes the start and the end. The eighteen months in between is where the product actually lives, and it is a system of its own: two codebases, two databases, one customer who should not be able to tell.",
      link:{label:"Monolith to Microservices",href:NEWMAN}},
@@ -29,7 +31,7 @@ export const twoSystems: Challenge = {
   stages:[
   {
     name:"One answer to who you are",xp:50,judgeWeight:0.45,
-    goal:"Two systems, one front door, one session.",
+    ask:"Each has its own address and its own idea of a session, so a customer who moves between them signs in twice.",
     scenario:"The monolith and the first new service are both live. Each has its own address and its own idea of a session, so a customer who moves between them signs in twice, and the new service asks the monolith to validate every request it gets.",
     numbers:[["Systems serving customers","2"],["Addresses on the internet","2"],["Sign-ins per visit","up to 2"],["Session checks into the monolith","4,100 / s"],["New service's uptime","capped by the monolith's"],["Months of this ahead","18"]],
     constraint:"One front door. One place decides who the caller is, and neither system asks the other.",
@@ -86,7 +88,7 @@ export const twoSystems: Challenge = {
   },
   {
     name:"One page, two systems",xp:110,
-    goal:"A screen made of data from both.",
+    ask:"One screen needs data from both.",
     scenario:"The account page shows invoices, which the monolith owns, and orders, which the new service owns. Today the new service fetches each invoice over HTTP while the customer waits, which is slow, and which fails the whole page whenever the monolith is slow.",
     numbers:[["Account page opens","2,800 / s"],["Invoice calls per open","up to 30"],["Monolith p99","1,400 ms"],["Account page p99","6,200 ms"],["Invoice changes","40 / s"],["Staleness allowed on the page","60 seconds"]],
     constraint:"No synchronous call from one system into the other while a customer is waiting. Whoever needs the other's data keeps a copy and is told when it changes.",
@@ -153,7 +155,7 @@ export const twoSystems: Challenge = {
   },
   {
     name:"How you get back",xp:160,
-    goal:"Moving a route has to be reversible.",
+    ask:"Moving a route has to be reversible.",
     scenario:"Checkout moved to the new service on a Thursday and was wrong by Friday lunchtime. Rolling back meant a deploy, and the four hours of orders the new service had written were not in the monolith, so finance spent a week on it. The next route is bigger.",
     numbers:[["Routes still to move","26"],["Time to roll back","one deploy, 40 minutes"],["Orders stranded in the rollback","3,900"],["Days of reconciliation","6"],["Routes moved so far","4"],["Appetite for the next one","low"]],
     constraint:"Which system serves a route is read at request time, not deployed. Both systems hear every change, so going back loses nothing.",

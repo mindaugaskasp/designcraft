@@ -13,17 +13,24 @@ import {viewPrep} from "./prep.ts";
 import {paintReview, showResult, submit} from "./result.ts";
 import {bindStagebar, stagebarHTML} from "./stagebar.ts";
 
-/** Why you are here: the ask, then the story behind it. */
-function contextHTML(st: Stage): string {
-  return '<p class="grp">Context</p>' +
-    '<p class="goal">' + esc(st.goal) + '</p>' +
-    '<p class="scenario">' + esc(st.scenario) + '</p>';
+/* Every stage is another thing the people who own this system have asked
+ * for. The ones you have built stay on the list, struck through, so the live
+ * one reads as a change to something rather than as a fresh brief. */
+function asksHTML(ch: Challenge, si: number, st: Stage): string {
+  const done = ch.stages.slice(0, si).map(function (s) {
+    return '<li class="done"><span class="mk">\u2713</span><span>' + esc(s.ask) + '</span></li>';
+  }).join("");
+  return '<p class="premise">' + esc(ch.premise) + '</p>' +
+    '<p class="grp">What they have asked for</p>' +
+    '<ul class="asks">' + done +
+      '<li class="now"><span class="mk">\u25b6</span><span><b>' + esc(st.ask) + '</b> ' +
+      esc(st.scenario) + '</span></li></ul>';
 }
 
 /** What the design has to hold up against: the load, the figures, the limit. */
 function requirementsHTML(ch: Challenge, si: number, st: Stage): string {
   return '<section class="req">' +
-    '<p class="grp">Requirements</p>' +
+    '<p class="grp">Constraints</p>' +
     numbersHTML(ch, si) +
     '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p>' +
     '</section>';
@@ -41,9 +48,9 @@ function flashRequirements(ch: Challenge, si: number): void {
 /** The left column: what you are being asked for and how it is graded. */
 function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string {
   return '<div class="brief card pad">' +
-    '<p class="lbl">Stage ' + (si + 1) + ' of ' + ch.stages.length + ' · ' + esc(st.name) + '</p>' +
-    '<h1>' + esc(ch.title) + '</h1>' +
-    contextHTML(st) +
+    '<p class="lbl">Stage ' + (si + 1) + ' of ' + ch.stages.length + ' · ' + esc(ch.title) + '</p>' +
+    '<h1>' + esc(ch.system) + '</h1>' +
+    asksHTML(ch, si, st) +
     requirementsHTML(ch, si, st) +
     '<details class="fold"><summary>Concepts</summary>' +
       ch.concepts.map(conceptHTML).join("") + '</details>' +

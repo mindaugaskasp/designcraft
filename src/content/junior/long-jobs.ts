@@ -4,6 +4,8 @@ import {MDN, MS, PG} from "../links.ts";
 export const longJobs: Challenge = {
   id:"long-jobs",title:"The export that times out",tags:["async request-reply","long jobs","downloads"],
   blurb:"5,000 rows in two seconds is fine. 200,000 rows in four minutes is not.",
+  system:"Order export",
+  premise:"Finance wanted a CSV of the month's orders. About five thousand rows, two seconds to build.",
   concepts:[
     {name:"Asynchronous request-reply",text:"A long job returns a job id straight away. The client polls a status endpoint until the result is ready.",link:{label:"Azure patterns: Async Request-Reply",href:MS+"async-request-reply"}},
     {name:"Results go to storage",text:"The worker writes the finished file to object storage. The user downloads it from there, not through your application.",link:{label:"AWS S3: Presigned URLs",href:"https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html"}},
@@ -13,7 +15,7 @@ export const longJobs: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"Export this month's orders.",
+    ask:"Let finance download this month's orders.",
     scenario:"Finance wants a CSV of the month's orders. That is about 5,000 rows and the query takes two seconds. The user clicks Export and waits.",
     numbers:[["Rows per export","~5,000"],["Build time","~2 s"],["Proxy timeout","30 s"],["Exports","~40 / day"]],
     constraint:"Two seconds is inside the timeout and the user is still looking at the screen.",
@@ -41,7 +43,7 @@ export const longJobs: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"Two hundred thousand rows, four minutes, dead at thirty seconds.",
+    ask:"They now export the full history: two hundred thousand rows and four minutes of work.",
     scenario:"Finance now exports the full order history. The request builds the file in memory and streams it back, the proxy kills it at 30 seconds, and the web worker holding it is pinned the whole time.",
     numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 s"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
     constraint:"The request that starts an export must return in under a second.",
@@ -105,7 +107,7 @@ export const longJobs: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    goal:"An export link was pasted into a public channel.",
+    ask:"An export link was pasted into a public Slack, and it had no expiry and no identity on it.",
     scenario:"A finance export URL was shared in a public Slack. The link had no expiry and no identity attached, so anyone with it could download the full order history. Security now needs every download to expire and to be traceable to a person.",
     numbers:[["Exports","40 / day"],["File size","40-90 MB"],["Link lifetime today","forever"],["Required lifetime","15 minutes"],["Rows in a full export","200,000"],["Downloads that must pass through your service","none"]],
     constraint:"The file still must not pass through your application servers.",

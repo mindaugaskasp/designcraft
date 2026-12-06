@@ -5,6 +5,8 @@ import {MS} from "../links.ts";
 export const strangler: Challenge = {
   id:"strangler",level:"senior",title:"Carving orders out",tags:["migration","service boundaries","no downtime"],
   blurb:"One app, one database, forty engineers. Move orders into their own service without a night of downtime.",
+  system:"Order platform",
+  premise:"One application, one database, four hundred tables, forty engineers. Orders are a third of the code and most of the incidents.",
   concepts:[
     {name:"Strangler fig",text:"You do not rewrite the app. You put something in front of it, move one route at a time, and delete what is left over when nothing calls it.",
      link:{label:"Azure patterns: Strangler Fig",href:MS+"strangler-fig"}},
@@ -17,7 +19,7 @@ export const strangler: Challenge = {
   stages:[
   {
     name:"One front door",xp:50,judgeWeight:0.45,
-    goal:"Make it possible to move a route later.",
+    ask:"Make it possible to move a route later, without asking any caller to change.",
     scenario:"One application, one database, four hundred tables. Orders are about a third of the code and most of the incidents. Three partners, an iOS app and the website all call your URLs directly, and you cannot ask any of them to change.",
     numbers:[["Requests","900 / s"],["App instances","6"],["Order endpoints","38"],["Callers you control","2 of 5"],["Tables","410"],["Deploys","12 / day"]],
     constraint:"No caller changes a URL. Nothing reaches the app except through the new front door.",
@@ -61,7 +63,7 @@ export const strangler: Challenge = {
   },
   {
     name:"Move the reads",xp:110,
-    goal:"Order reads come from the new service. Writes stay where they are.",
+    ask:"Order reads come from the new service. Writes stay where they are.",
     scenario:"The orders team has a service and an empty database. Order reads are 420 a second and order writes are 55. You are not allowed a night of downtime, a shared table, or a transaction that spans both databases.",
     numbers:[["Order reads","420 / s"],["Order writes","55 / s"],["Rows to copy","48M"],["Lag budget","2 s"],["Downtime allowed","none"],["Teams involved","2"]],
     constraint:"Writes stay in the old app. Neither service touches the other's database.",
@@ -118,7 +120,7 @@ export const strangler: Challenge = {
   },
   {
     name:"Move the writes",xp:160,
-    goal:"The new service owns orders. The old app has to live with that.",
+    ask:"The new service owns orders, and the old app has to live with that.",
     scenario:"Order writes move to the new service. The old app still has seventy-three places that read order tables, twelve reports among them, and you are not deploying all of that in one go. Rolling back has to take minutes, not a night.",
     numbers:[["Order writes","55 / s"],["Old call sites","73"],["Reports","12"],["Cutover window","none"],["Rollback target","under 5 min"],["Dual-write period","0"]],
     constraint:"One owner for order data. The old app asks the new service instead of reading its tables.",

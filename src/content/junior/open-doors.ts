@@ -10,6 +10,8 @@ const SECRETS = "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Manageme
 export const openDoors: Challenge = {
   id:"open-doors",title:"Doors you left open",tags:["secrets","blast radius","one way in"],
   blurb:"The app ships with your database password in it, the partner was given a login, and the reminder job can write to everything. Three diagrams, three doors.",
+  system:"Salon bookings",
+  premise:"A chain of salons wanted a booking app. Five hundred customers, ninety bookings a day, a text to confirm each one.",
   concepts:[
     {name:"Anything in the client is public",text:"An app on a phone is a file anyone can download and open. A key compiled into it is a key you published, however it was stored. The only fix is for the key to live somewhere the user never gets a copy of.",
      link:{label:"OWASP: Secrets management",href:SECRETS}},
@@ -25,7 +27,7 @@ export const openDoors: Challenge = {
   stages:[
   {
     name:"Make it work",xp:35,judgeWeight:0.45,
-    goal:"Take the keys out of the app.",
+    ask:"Take the keys out of the app. Somebody pulled them out of the download and spent four thousand pounds of texts.",
     scenario:"A booking app for a chain of salons. The phone app queries the bookings table with a database password compiled into it, and texts the confirmation by calling the SMS provider with your account key. Somebody pulled both keys out of the downloaded app in an afternoon and spent four thousand pounds of texts.",
     numbers:[["Users","500"],["Bookings","90 / day"],["Texts","90 / day"],["Keys in the app bundle","2"],["Texts bought by a stranger","£4,100"],["Changing a key today","a new app release"]],
     constraint:"Nothing the user can download holds a credential. Every key lives on a machine you control.",
@@ -69,7 +71,7 @@ export const openDoors: Challenge = {
   },
   {
     name:"Make it scale",xp:75,
-    goal:"Two more doors appeared without anyone deciding to open them.",
+    ask:"Two more doors opened without anyone deciding to open them.",
     scenario:"Forty thousand users. Staff got a booking admin tool, which went live on its own address because that was quickest. A partner who sells gift vouchers asked for booking counts and was given a read-only database login, because that was quickest too. Neither is on any diagram.",
     numbers:[["Users","40,000"],["Bookings","6,000 / day"],["Addresses on the internet","2"],["Outsiders with a database login","1"],["Admin tool authentication","its own"],["Last security review","never"]],
     constraint:"One way in from outside. Nobody outside your network holds a login to your data.",
@@ -126,7 +128,7 @@ export const openDoors: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    goal:"A laptop was stolen. Work out what it could reach.",
+    ask:"A contractor's laptop went missing with the deploy credentials on it. Work out what each part of this could reach.",
     scenario:"A contractor's laptop went missing with the deploy credentials on it. The review asks one question about each component: if somebody else were holding its login, what could they do? The reminder job is the worst answer. It only sends texts, and its login can read and write every table.",
     numbers:[["Reminders","6,000 / day"],["What the job needs","read bookings"],["What its login allows","read and write everything"],["Components sharing that login","4"],["Time to change it","unknown"],["Tables it has touched","2"]],
     constraint:"Each component reaches only what it uses. The reminder job never writes.",

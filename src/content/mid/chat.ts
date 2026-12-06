@@ -4,6 +4,8 @@ import {MDN, MS, PG} from "../links.ts";
 export const chat: Challenge = {
   id:"chat",level:"mid",title:"Chat",tags:["real-time","fan-out","presence"],
   blurb:"Polling is right for 40 colleagues. 50,000 open connections is a different system.",
+  system:"Team chat",
+  premise:"One office, forty colleagues. They want to send messages and see the history when they open the app.",
   concepts:[
     {name:"Polling before pushing",text:"Polling is a loop you already understand. It stops working when the empty replies cost more than the messages.",link:{label:"MDN: Server-sent events",href:MDN+"API/Server-sent_events"}},
     {name:"Socket server",text:"Open sockets are state. Keep them in a tier whose only job is holding connections, so you can still restart the app tier.",link:{label:"MDN: The WebSocket API",href:MDN+"API/WebSockets_API"}},
@@ -13,7 +15,7 @@ export const chat: Challenge = {
   stages:[
   {
     name:"Make it work",xp:40,judgeWeight:0.45,
-    goal:"Chat for one team of forty.",
+    ask:"Send a message, and show the history.",
     scenario:"One workspace, one office. People want to send messages and see history when they open the app. Eight people are typically online at once.",
     numbers:[["Users","40"],["Concurrent","~8"],["Messages","600 / day"],["Poll interval","3 s"],["Resulting load","~3 req/s"],["History","kept forever"]],
     constraint:"The client asks every three seconds. Do not open a socket for eight people.",
@@ -42,7 +44,7 @@ export const chat: Challenge = {
   },
   {
     name:"Make it scale",xp:90,
-    goal:"Fifty thousand people connected at once.",
+    ask:"Fifty thousand people are connected at once, and polling is sixteen thousand requests a second that mostly answer nothing.",
     scenario:"The product is public. Polling now means 16,000 requests a second that mostly answer nothing. Messages must arrive in under half a second, offline members need a push notification, and history goes back two years.",
     numbers:[["Concurrent connections","50,000"],["Messages","1.2M / day"],["Peak","400 msg/s"],["Recipients per message","~12"],["Delivery target","under 500 ms"],["History","2 years"]],
     constraint:"Messages are durable before they are delivered. Offline recipients still get a push.",
@@ -97,7 +99,7 @@ export const chat: Challenge = {
   },
   {
     name:"Keep it running",xp:110,
-    goal:"Mobile networks drop the socket and messages vanish.",
+    ask:"Over half the traffic is mobile now, and a socket that drops takes the messages with it.",
     scenario:"Over half your traffic is now mobile. A socket drops on a train, reconnects nine seconds later, and anything sent in between is gone, because delivery is a push down a connection that was not there. Users describe it as the app losing messages, which is exactly what it is.",
     numbers:[["Concurrent connections","50,000"],["Mobile share","58%"],["Reconnects","1,900 / minute"],["Average gap","4-12 seconds"],["Messages lost per day","~6,000"],["History kept","2 years"]],
     constraint:"The message is already stored. Nothing fetches it when a client comes back.",

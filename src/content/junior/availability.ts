@@ -4,6 +4,8 @@ import {MS, PG, SRE} from "../links.ts";
 export const availability: Challenge = {
   id:"availability",title:"When a machine goes away",tags:["availability","stateless","failover"],
   blurb:"Twenty people in one office never noticed a restart. Nine thousand signed-in users do.",
+  system:"Support rota",
+  premise:"The support team wanted a rota tool. Twenty people, all in one office, and nobody opens it at night.",
   concepts:[
     {name:"Stateless services",text:"A request must not depend on which instance handled the last one. Session state moves to a store every instance can read.",link:{label:"Twelve-Factor: Processes",href:"https://12factor.net/processes"}},
     {name:"Redundancy and health checks",text:"Two instances behind a balancer turn an instance failure into a health check removal instead of an outage.",link:{label:"Azure patterns: Health Endpoint Monitoring",href:MS+"health-endpoint-monitoring"}},
@@ -13,7 +15,7 @@ export const availability: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"An internal tool for twenty people.",
+    ask:"Let the team see who is on shift and change it.",
     scenario:"A rota tool for the support team. Everyone is in one office and nobody opens it at night. A deploy at lunchtime is not an incident.",
     numbers:[["Users","20"],["Traffic","2 req/s peak"],["Deploys","once a week"],["Downtime tolerance","minutes"]],
     constraint:"One of each block. Do not build for a failure nobody is paying for.",
@@ -41,7 +43,7 @@ export const availability: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"Nine thousand signed-in users, and no acceptable downtime.",
+    ask:"The rota went customer-facing: nine thousand signed-in users, and no acceptable downtime.",
     scenario:"The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
     numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Session state","in each instance's memory"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","no single box can take it down"]],
     constraint:"You cannot add a second instance until any instance can serve any request.",
@@ -88,7 +90,7 @@ export const availability: Challenge = {
   },
   {
     name:"Keep it running",xp:95,
-    goal:"The app tier is redundant. The database is not.",
+    ask:"The app tier survives a failure now. The database does not.",
     scenario:"The app survived a bad deploy last month because there are two instances. On Tuesday the database host failed. The site was down for forty minutes while a backup restored, and finance asked what the plan was. There wasn't one.",
     numbers:[["App instances","2"],["Database hosts","1"],["Tuesday's outage","41 minutes"],["Restore time from backup","35-50 minutes"],["Acceptable now","under 5 minutes"],["Acceptable data loss","under 1 minute"]],
     constraint:"Do not add app instances. They were never the problem.",

@@ -8,6 +8,8 @@ export const tenants: Challenge = {
   id:"tenants",level:"mid",title:"Four hundred customers in one table",
   tags:["multi-tenancy","isolation","blast radius"],
   blurb:"Every table has a tenant_id and every query is supposed to carry it. Last month one of them did not, and now one of the four hundred is a bank.",
+  system:"Salon platform",
+  premise:"Four hundred salon chains share one schema. Every table has a tenant_id and every query is supposed to carry it.",
   concepts:[
     {name:"One WHERE clause from a breach",text:"A shared schema is cheap to run and the cheapest thing to get wrong. Every query is correct until the one that forgets, and a forgotten filter does not throw: it returns somebody else's rows.",
      link:{label:"OWASP: broken object level authorisation",href:BOLA}},
@@ -27,7 +29,7 @@ export const tenants: Challenge = {
   stages:[
   {
     name:"One way to the rows",xp:45,judgeWeight:0.45,
-    goal:"Everything that reads customer rows goes through the code that knows about tenants.",
+    ask:"Last month a report went out with another chain's invoices in it. Make everything that reads customer rows go through the code that knows about tenants.",
     scenario:"Four hundred salon chains share one schema. The product's own queries carry the tenant. A nightly reporting job and a business-intelligence vendor both query the tables directly, and one of them produced a report last month with another chain's invoices in it.",
     numbers:[["Tenants","400"],["Rows in invoices","31 million"],["Query paths to the tables","3"],["Paths that scope by tenant","1"],["Wrong-tenant incidents","1 (that you know of)"],["Tables with a tenant_id","28"]],
     constraint:"One component reads customer rows. Everything else asks it.",
@@ -78,7 +80,7 @@ export const tenants: Challenge = {
   },
   {
     name:"The one that cannot share",xp:95,
-    goal:"One tenant's rows must not sit next to anybody else's.",
+    ask:"One of the four hundred is a bank, and their regulator will not accept a shared schema whatever your filter does.",
     scenario:"One of the four hundred is a bank. Their regulator will not accept a shared schema, whatever your filter does. Giving all four hundred a database each costs forty times what you spend now and nobody is asking for it.",
     numbers:[["Tenants","400"],["Tenants needing separation","1"],["Shared database cost","£900 / month"],["A database each","£36,000 / month"],["One extra database","£400 / month"],["Code paths that change","1"]],
     constraint:"One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
@@ -137,7 +139,7 @@ export const tenants: Challenge = {
   },
   {
     name:"Search leaked it too",xp:140,
-    goal:"The copies of the data need the same answer as the data.",
+    ask:"The copies of the data have the same problem one layer out.",
     scenario:"Invoice search runs on one shared index, and the tenant filter is part of the query, which is the mistake you just removed one layer down. The nightly export drops every chain's CSV into one bucket, and the link in the email does not expire.",
     numbers:[["Documents in the index","31 million"],["Indexes","1"],["Export files per night","400"],["Buckets","1"],["Link expiry","none"],["Staleness allowed","2 minutes"]],
     constraint:"The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",

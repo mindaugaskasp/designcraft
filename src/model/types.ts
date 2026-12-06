@@ -125,7 +125,8 @@ export interface Prep {
 export interface Stage {
   name: string;
   xp: number;
-  goal: string;
+  /** What the people who asked for this want next, in their words. */
+  ask: string;
   scenario: string;
   /** Label and value, shown as the figures the stage is designed for. */
   numbers: [string, string][];
@@ -144,6 +145,10 @@ export interface Stage {
 export interface Challenge {
   id: string;
   title: string;
+  /** The thing being built, as its owners would name it. */
+  system: string;
+  /** Who wanted it and roughly how big they said it would be. */
+  premise: string;
   stages: Stage[];
   seed: Graph;
   concepts: Concept[];

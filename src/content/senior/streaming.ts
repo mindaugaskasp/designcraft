@@ -9,6 +9,8 @@ export const streaming: Challenge = {
   id:"streaming",level:"senior",title:"Streaming to a million screens",
   tags:["CDN","transcoding","write volume"],
   blurb:"Nobody streams video from their own servers. The exercise is working out what you do serve, and what decides which file a phone on a train is sent.",
+  system:"Video streaming",
+  premise:"Forty thousand people are watching, and your own service streams every file back out of object storage.",
   concepts:[
     {name:"The bytes are not your traffic",text:"A player does not open a stream. It fetches a few seconds of video at a time over ordinary HTTP, from an edge cache, like any other file. Your servers answer the small question of what to fetch and never touch the video.",
      link:{label:"Netflix Open Connect",href:OC}},
@@ -24,7 +26,7 @@ export const streaming: Challenge = {
   stages:[
   {
     name:"Get out of the way of the bytes",xp:50,judgeWeight:0.45,
-    goal:"Your servers stop carrying video.",
+    ask:"Egress is seventy percent of the bill and your servers spend their lives copying bytes. Get them out of the way.",
     scenario:"The player asks your API to play an episode and your service streams the file back out of object storage. Forty thousand people are watching, your egress bill is most of the infrastructure spend, and the application servers spend their lives copying bytes.",
     numbers:[["Concurrent viewers","40,000"],["Average bitrate","4 Mbps"],["Through your servers","160 Gbps"],["Application work per viewer","almost none"],["Egress share of the bill","71%"],["Entitlement check","4 ms"]],
     constraint:"Your service answers who may watch what. It does not carry a single frame.",
@@ -73,7 +75,7 @@ export const streaming: Challenge = {
   },
   {
     name:"One file is the wrong file",xp:110,
-    goal:"A ladder of renditions, and something that builds it.",
+    ask:"The master arrives from the studio as one 4K file, and one file is the wrong file for everybody.",
     scenario:"The master arrives from the studio as one 4K file. A phone on a train at 600 kbps buffers for two minutes and gives up; a television on fibre gets a picture built for a phone. Nothing in the system turns one file into the forty a player can choose between.",
     numbers:[["New titles","90 / week"],["Master file","up to 180 GB"],["Renditions per title","40"],["Transcode time","3-14 hours"],["Train connection","600 kbps"],["Television","25 Mbps"]],
     constraint:"One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
@@ -143,7 +145,7 @@ export const streaming: Challenge = {
   },
   {
     name:"Where everyone got to",xp:160,
-    goal:"A hundred thousand writes a second that nobody would miss.",
+    ask:"Continue watching is the most used feature in the product, and it writes a hundred and twenty thousand times a second.",
     scenario:"Continue watching is the most used feature in the product. Every player reports its position every ten seconds, which at 1.2 million concurrent viewers is a hundred and twenty thousand writes a second into the same table the catalogue is in. Playback is fine; everything else on that database is not.",
     numbers:[["Concurrent viewers","1.2 million"],["Position report","every 10 s"],["Writes","120,000 / s"],["Catalogue writes","12 / s"],["Acceptable loss","30 seconds of position"],["Rows that matter","one per viewer per title"]],
     constraint:"Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",

@@ -5,6 +5,8 @@ import {AWS, MS} from "../links.ts";
 export const webhooks: Challenge = {
   id:"webhooks",level:"mid",title:"Webhooks",tags:["idempotency","retries","queues"],
   blurb:"The payment provider sends the same charge event three times. The customer gets credited once.",
+  system:"Payment events",
+  premise:"You sell through one payment provider. When a card is charged they POST an event to a URL you give them, two thousand a day.",
   concepts:[
     {name:"At least once",text:"A provider that retries will send you the same event again. Receiving it twice is normal traffic, not a bug to report.",
      link:{label:"Azure patterns: Retry",href:MS+"retry"}},
@@ -17,7 +19,7 @@ export const webhooks: Challenge = {
   stages:[
   {
     name:"Take the delivery",xp:45,judgeWeight:0.45,
-    goal:"Record the provider's charge events.",
+    ask:"Credit the customer's account when a charge event arrives.",
     scenario:"You sell through one payment provider. When a card is charged they POST an event to a URL you give them. Your job is to credit the customer's account. Two thousand events a day, almost all of them the first and only delivery of that charge.",
     numbers:[["Events","2,000 / day"],["Peak","3 / s"],["Crediting an account","40 ms"],["Provider timeout","10 s"],["Repeat deliveries","~1 in 200"],["Provider retries","up to 5"]],
     constraint:"Answer the provider inside its ten second timeout.",
@@ -57,7 +59,7 @@ export const webhooks: Challenge = {
   },
   {
     name:"Stop the double credit",xp:95,
-    goal:"Crediting got slow, and the provider got impatient.",
+    ask:"Crediting got slow, the provider got impatient, and twice last month one charge credited a customer three times.",
     scenario:"Crediting an account now calls your billing code and takes 900 ms. The provider times out at ten seconds and resends what it thinks failed, so four percent of deliveries are repeats. Twice last month a customer was credited three times for one charge.",
     numbers:[["Events","40,000 / day"],["Peak","120 / s"],["Crediting an account","900 ms"],["Repeat deliveries","4%"],["Provider timeout","10 s"],["Credit step failures","0.5%"]],
     constraint:"Answer in under a second. A repeat of an event id you already hold changes nothing.",
@@ -114,7 +116,7 @@ export const webhooks: Challenge = {
   },
   {
     name:"Keep it running",xp:140,
-    goal:"The provider was down for six hours and sent it all at once.",
+    ask:"Their six-hour outage ended and they replayed everything at once.",
     scenario:"Their outage ended at 06:12 and they replayed six hours of events in four minutes. Some you had already processed. Some arrived out of order, so a refund landed before the charge it refunds. One worker at 900 ms an event would need thirty hours to drain it.",
     numbers:[["Replayed events","120,000"],["Delivered over","4 minutes"],["Crediting an account","900 ms"],["One worker drains in","30 hours"],["Acceptable delay","1 hour"],["Out of order","~1,100 events"]],
     constraint:"The provider will not slow down and will not re-order. The queue is your only buffer.",

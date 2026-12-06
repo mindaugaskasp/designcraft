@@ -4,6 +4,8 @@ import {MS} from "../links.ts";
 export const ledger: Challenge = {
   id:"ledger",level:"senior",title:"The ledger",tags:["money","append-only","reconciliation"],
   blurb:"Payments, refunds and chargebacks are written by three different code paths and disagree with the bank by four thousand a month.",
+  system:"Money ledger",
+  premise:"Payments, refunds and chargebacks are written by three different code paths, each with its own idea of what a negative amount means.",
   concepts:[
     {name:"One writer",text:"Money tables with three writers have three sets of rules. The first fix is not a better schema, it is one piece of code that every movement goes through.",
      link:{label:"Accounting for developers",href:"https://www.moderntreasury.com/journal/accounting-for-developers-part-i"}},
@@ -16,7 +18,7 @@ export const ledger: Challenge = {
   stages:[
   {
     name:"One write path",xp:50,judgeWeight:0.45,
-    goal:"Every movement of money goes through one place.",
+    ask:"The month-end total is four thousand out and nobody can explain it. Put every movement of money through one place.",
     scenario:"Checkout writes payment rows. The admin tool writes refund rows. The provider's chargeback webhook writes its own. Each has its own idea of what a negative amount means, and the month-end total is about four thousand off.",
     numbers:[["Payments","14,000 / day"],["Refunds","600 / day"],["Chargebacks","40 / day"],["Code paths writing money","3"],["Monthly gap","€4,100"],["People who can explain it","0"]],
     constraint:"One block writes the money tables. Everything else asks it.",
@@ -66,7 +68,7 @@ export const ledger: Challenge = {
   },
   {
     name:"Make it checkable",xp:110,
-    goal:"Be able to prove the numbers, and find out the same day when they are wrong.",
+    ask:"Be able to prove the numbers, and find out the same day when they are wrong.",
     scenario:"The single write path stopped new gaps appearing, but rows are still updated in place, so a balance has no history and a wrong one cannot be explained. The bank drops a settlement file every morning at two and nobody compares it to anything.",
     numbers:[["Entries","44,000 / day"],["Bank file","daily, 02:00"],["Balance queries","30 / s"],["Rows updated in place","all of them"],["Time to answer “why”","a day"],["Unexplained gap","€4,100 / month"]],
     constraint:"Entries are appended, never edited. Yesterday's file is compared to yesterday's entries every morning.",
@@ -122,7 +124,7 @@ export const ledger: Challenge = {
   },
   {
     name:"Keep it running",xp:160,
-    goal:"Month-end arrived and payments started timing out.",
+    ask:"Month-end arrived and card payments started timing out.",
     scenario:"Finance runs forty reports over the money tables in the last three days of the month, at the same time as the nightly comparison scans a month of entries. The primary sits at eighty-five percent CPU and card payments time out. The provider has also moved to hourly files, and three days of them arrived at once after their outage.",
     numbers:[["Entries","44,000 / day"],["Month-end reports","40"],["Primary CPU","85%"],["Payment timeouts","1.2%"],["Files","hourly"],["Backlog after their outage","72 files"]],
     constraint:"Reporting and reconciliation stay off the primary. Taking payments is what the primary is for.",

@@ -4,6 +4,8 @@ import {MS} from "../links.ts";
 export const photoStorage: Challenge = {
   id:"photo-storage",title:"Photo storage",tags:["object storage","CDN","upload path"],
   blurb:"400 members and a bucket. Then 120,000 members and 2 million photo reads a day.",
+  system:"Member photos",
+  premise:"A community site wanted profile photos. Four hundred members, twenty uploads a day.",
   concepts:[
     {name:"Valet key",text:"The service hands out a short-lived credential and the client talks to storage directly. Your servers never touch the payload.",link:{label:"Azure patterns: Valet Key",href:MS+"valet-key"}},
     {name:"Static content hosting",text:"Files that never change belong in object storage behind a CDN, not in a database row.",link:{label:"Azure patterns: Static Content Hosting",href:MS+"static-content-hosting"}},
@@ -13,7 +15,7 @@ export const photoStorage: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"Profile photos for a small community.",
+    ask:"Let a member upload a photo, and show it on their profile.",
     scenario:"Four hundred members, twenty uploads a day. You need somewhere to put the file and a way to find it again.",
     numbers:[["Members","400"],["Uploads","20 / day"],["Photo reads","3,000 / day"],["Max file size","8 MB"]],
     constraint:"Decide where the file itself is kept. That is expensive to change later.",
@@ -43,7 +45,7 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    goal:"120,000 members and two million photo reads a day.",
+    ask:"A hundred and twenty thousand members and two million photo reads a day, every byte still going through the application.",
     scenario:"Every page view loads an avatar, and every upload still routes 8 MB through your application. Application memory and bandwidth are now the bottleneck on both paths.",
     numbers:[["Members","120,000"],["Uploads","~400 / day"],["Photo reads","2.1M / day"],["Max file size","8 MB"],["Egress today","all through the app"]],
     constraint:"The service stays in the loop for authorisation. It should not carry the bytes.",
@@ -85,7 +87,7 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Keep it running",xp:95,
-    goal:"The CDN contract changed and the bill went up four times.",
+    ask:"The CDN moved to per-gigabyte billing and the bill went up fourfold.",
     scenario:"Your CDN moved to per-gigabyte egress billing. The gallery shows 60 thumbnails a page and every one of them is the full 8 MB original, scaled down in the browser. Nobody noticed while egress was flat-rate.",
     numbers:[["Originals","8 MB average"],["Thumbnail shown at","320 px"],["Gallery views","410,000 / day"],["Egress now","41 TB / month"],["Egress if resized","1.2 TB / month"],["New rate","per GB"]],
     constraint:"Keep direct uploads and keep the CDN. The original must still be kept.",

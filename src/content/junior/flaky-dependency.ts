@@ -4,6 +4,8 @@ import {AWS, MS} from "../links.ts";
 export const flakyDependency: Challenge = {
   id:"flaky-dependency",title:"When someone else's API breaks",tags:["timeouts","circuit breaker","fallback"],
   blurb:"Calling their API during checkout is fine at 2 a minute. At 40 a second it takes your site down.",
+  system:"Checkout shipping rates",
+  premise:"A small shop wanted live shipping rates at checkout. Two checkouts a minute, a third party answering in 180 ms.",
   concepts:[
     {name:"Timeouts and bulkheads",text:"A call with no timeout takes on the other system's worst day. Set one, and stop the waiting calls from using every thread.",link:{label:"Azure patterns: Bulkhead",href:MS+"bulkhead"}},
     {name:"Circuit breaker",text:"After a run of failures, stop calling and fail fast. Retrying a dead dependency adds load to it and latency to you.",link:{label:"Azure patterns: Circuit Breaker",href:MS+"circuit-breaker"}},
@@ -13,7 +15,7 @@ export const flakyDependency: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"Show shipping rates at checkout.",
+    ask:"Show the shipping rate on the checkout page.",
     scenario:"A small shop. Two checkouts a minute. A third-party API returns shipping rates in about 180 ms and you need the number on the page.",
     numbers:[["Checkouts","2 / min"],["Rates API p50","180 ms"],["Rates API errors","rare"],["Page budget","1 s"]],
     constraint:"Call it directly. Set a timeout and move on.",
@@ -43,7 +45,7 @@ export const flakyDependency: Challenge = {
   },
   {
     name:"Make it scale",xp:80,
-    goal:"Their p99 is twelve seconds and your site is down.",
+    ask:"Checkout is at forty a second, and when the rates API slows the whole site stops with it.",
     scenario:"Checkout now runs at 40 req/s. When the rates API slows, checkout threads pile up waiting and the whole site stops responding, including pages that never needed rates.",
     numbers:[["Checkout loads","40 req/s peak"],["Rates API p50","180 ms"],["Rates API p99","12,000 ms"],["Rates API errors","2%"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"You need the answer inside the request. A queue does not help here.",
@@ -90,7 +92,7 @@ export const flakyDependency: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    goal:"They changed the contract and did not tell you.",
+    ask:"The provider deprecated the endpoint and now answers 200 with an empty body.",
     scenario:"The rates provider deprecated the endpoint you call. Instead of failing it now returns HTTP 200 with an empty body. Your code read a missing field as zero, your timeout and your fallback both saw a healthy response, and checkout offered free shipping for three hours.",
     numbers:[["Checkout loads","40 req/s peak"],["Bad responses","HTTP 200, empty body"],["Duration before anyone noticed","3 h 10 m"],["Orders shipped free","1,840"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"Checkout must stop depending on a live call it cannot judge.",

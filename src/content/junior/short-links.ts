@@ -4,6 +4,8 @@ import {AWS, MDN, MS, MSB, SRE} from "../links.ts";
 export const shortLinks: Challenge = {
   id:"short-links",title:"URL shortener",tags:["caching","read-heavy","scoping"],
   blurb:"A link shortener for one team. Then the links go in a newsletter to 40,000 people.",
+  system:"Short links",
+  premise:"Engineering wanted short sc.lt links for runbooks and dashboards. About fifty of them, clicked a few times an hour.",
   concepts:[
     {name:"Read/write asymmetry",text:"Thirty writes a day, forty thousand reads, and only nine hundred different links. The ratio decides the design, not the volume.",link:{label:"Azure: Caching guidance",href:MSB+"caching"}},
     {name:"Cache-aside",text:"The service checks the cache, falls back to the database on a miss, and writes the result back.",link:{label:"Azure patterns: Cache-Aside",href:MS+"cache-aside"}},
@@ -14,7 +16,7 @@ export const shortLinks: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"An internal shortener for one team.",
+    ask:"Turn a long URL into a short code, and send the browser to the right place when somebody clicks it.",
     scenario:"Engineering wants sc.lt/x7Qa links for runbooks and dashboards. Fifty links exist. Someone clicks one a few times an hour.",
     numbers:[["Links","50 total"],["Clicks","200 / day"],["Load","0.002 req/s"],["Users","one team"]],
     constraint:"Build the smallest thing that looks up a short link and sends the browser to the full URL.",
@@ -43,7 +45,7 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Make it scale",xp:60,
-    goal:"The links now go in the weekly newsletter.",
+    ask:"Marketing are putting the links in the weekly newsletter, to forty thousand subscribers.",
     scenario:"Marketing puts short links in a newsletter sent to 40,000 subscribers. Most clicks land in the ten minutes after the send, and they all hit the same few hundred codes.",
     numbers:[["Links created","~30 / day"],["Clicks","40,000 / day"],["Peak after send","10 req/s"],["Distinct codes","~900"],["Redirect budget","p99 under 80 ms"]],
     constraint:"Seven blocks or fewer.",
@@ -90,7 +92,7 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Keep it running",xp:90,
-    goal:"Links became editable and nobody told you.",
+    ask:"Marketing shipped an edit button and nobody told you. A link pointed at the wrong page has to stop being served in seconds, not minutes.",
     scenario:"Marketing shipped an edit button last sprint. A campaign link was pointed at the wrong landing page, someone fixed it in ten seconds, and the old destination kept being served for another eleven minutes. Support took forty calls.",
     numbers:[["Edits","~15 / day"],["Clicks","40,000 / day"],["Observed staleness","up to 11 minutes"],["Allowed staleness","a few seconds"],["Cache hit ratio","97%"]],
     constraint:"Keep the cache. Draw what happens when someone edits a link.",

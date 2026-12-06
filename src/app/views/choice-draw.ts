@@ -22,13 +22,14 @@ function pickChallengeOf(p: PickSet): Challenge {
   if (found) return found;
   const d = p.draw as NonNullable<PickSet["draw"]>;
   const stage: Stage = {
-    name: d.name, xp: 0, judgeWeight: 0, goal: d.goal, scenario: d.scenario,
+    name: d.name, xp: 0, judgeWeight: 0, ask: d.goal, scenario: d.scenario,
     numbers: d.numbers, constraint: d.constraint, allowed: d.allowed,
     checks: d.checks, traps: d.traps || [], review: [], solution: d.solution,
     debrief: d.debrief,
   };
   cache[p.id] = {
-    id: "choice-" + p.id, title: p.title, concepts: [], seed: d.seed, stages: [stage],
+    id: "choice-" + p.id, title: p.title, system: d.name, premise: d.goal,
+    concepts: [], seed: d.seed, stages: [stage],
   };
   return cache[p.id];
 }
@@ -98,7 +99,7 @@ function briefHTML(p: PickSet, ch: Challenge, st: Stage): string {
     '<p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + '</a></p>' +
     '<h1>' + esc(st.name) + '</h1>' +
     '<p class="grp">Context</p>' +
-    '<p class="goal">' + esc(st.goal) + '</p>' +
+    '<p class="goal">' + esc(st.ask) + '</p>' +
     '<p class="scenario">' + esc(st.scenario) + '</p>' +
     '<p class="grp">Requirements</p>' +
     numbersHTML(ch, 0) +

@@ -4,6 +4,8 @@ import {MDN, MS, MSB} from "../links.ts";
 export const gateway: Challenge = {
   id:"gateway",title:"Too many calls per screen",tags:["composition","gateway","mobile"],
   blurb:"One service and three calls is fine. Four services and fourteen calls takes four seconds.",
+  system:"Mobile home screen",
+  premise:"The mobile team wanted a home screen showing a profile and recent orders. One service behind it, three round trips, under a second.",
   concepts:[
     {name:"Gateway aggregation",text:"One request to a gateway that fans out in parallel inside the datacentre, where a hop costs 2 ms, and returns one response.",link:{label:"Azure patterns: Gateway Aggregation",href:MS+"gateway-aggregation"}},
     {name:"Backend for frontend",text:"A gateway shaped for one client returns the fields that screen needs, not everything each service knows.",link:{label:"Azure patterns: Backends for Frontends",href:MS+"backends-for-frontends"}},
@@ -13,7 +15,7 @@ export const gateway: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"One app, one service, one screen.",
+    ask:"Fill the home screen from one service.",
     scenario:"The mobile home screen loads a profile and a list of orders. Both come from the same service. Three round trips, about 900 ms on a mobile network.",
     numbers:[["Calls per screen","3"],["Mobile round trip","~300 ms"],["Time to full screen","900 ms"],["Backing services","1"],["Target","under 1.5 s"]],
     constraint:"You are inside the budget. Do not add anything.",
@@ -41,7 +43,7 @@ export const gateway: Challenge = {
   },
   {
     name:"Make it scale",xp:60,
-    goal:"The screen now needs four services.",
+    ask:"Profile, orders, recommendations and notifications are four services now, and the screen takes four seconds. Get it to one request under 800 ms.",
     scenario:"Profile, orders, recommendations and notifications are separate services now. The app makes 14 requests, some depending on earlier ones, and the screen takes four seconds to fill.",
     numbers:[["Calls per screen","14"],["Mobile round trip","~300 ms"],["Time to full screen","4,000 ms"],["Backing services","4"],["Payload actually used","~18%"],["Target","one request, under 800 ms"]],
     constraint:"The services stay as they are. Change what the client talks to.",
@@ -81,7 +83,7 @@ export const gateway: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    goal:"One service moved region and took the screen with it.",
+    ask:"The reviews service moved region and answers in eight seconds, and the whole screen now waits for it.",
     scenario:"During the platform migration the reviews service moved to another region ahead of everything else. It now answers in 8 seconds instead of 90 ms. The gateway waits for all four services, so the whole home screen takes 8 seconds, including the three parts that are fine.",
     numbers:[["Services behind the gateway","4"],["Three of them","60-120 ms"],["Reviews service","8,000 ms"],["Screen budget","under 1 second"],["Reviews on the screen","a 4.6 star average"],["Migration finishes","in about 6 weeks"]],
     constraint:"You cannot move the service back and you cannot wait six weeks.",

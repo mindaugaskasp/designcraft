@@ -4,6 +4,8 @@ import {AWS, MS, MSB, PG} from "../links.ts";
 export const readScaling: Challenge = {
   id:"read-scaling",title:"Too many reads",tags:["replicas","invalidation","CQRS"],
   blurb:"3,000 views a day needs nothing extra. 1.4 million needs a cache, a replica, and a way to clear them.",
+  system:"Product catalogue",
+  premise:"A small shop wanted product pages. Four hundred products, three thousand views a day, a handful of price edits a week.",
   concepts:[
     {name:"Split reads from writes",text:"Writes go to the primary, reads to a replica. Once they stop sharing a machine you can grow each one on its own.",link:{label:"Azure patterns: CQRS",href:MS+"cqrs"}},
     {name:"Cache invalidation",text:"An expiry time alone cannot promise thirty seconds. The write has to clear the key it just made wrong.",link:{label:"Azure patterns: Cache-Aside",href:MS+"cache-aside"}},
@@ -13,7 +15,7 @@ export const readScaling: Challenge = {
   stages:[
   {
     name:"Make it work",xp:30,judgeWeight:0.45,
-    goal:"A catalogue for a small shop.",
+    ask:"Show a product page, and let a merchandiser change a price.",
     scenario:"Four hundred products, three thousand page views a day. A merchandiser edits a handful of prices a week.",
     numbers:[["Page views","3,000 / day"],["Load","0.03 req/s"],["Products","400"],["Edits","~20 / week"]],
     constraint:"One database. Query it on every page view.",
@@ -42,7 +44,7 @@ export const readScaling: Challenge = {
   },
   {
     name:"Make it scale",xp:80,
-    goal:"1.4 million views a day on a primary at 85% CPU.",
+    ask:"Views are up four hundred times and the primary is at eighty-five percent CPU. Keep the pages fast and a price change visible within thirty seconds.",
     scenario:"Product pages still query the primary on every view. Merchandisers edit around 2,000 products a day, and a price change must be visible within 30 seconds. Everything else may lag.",
     numbers:[["Page views","1.4M / day"],["Peak","90 req/s"],["Product edits","2,000 / day"],["Read / write ratio","50 : 1"],["Primary CPU","85%"],["Price freshness","30 seconds"]],
     constraint:"40,000 products, 6 GB. The data still fits on one machine.",
@@ -88,7 +90,7 @@ export const readScaling: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    goal:"Bulk edits and a stale cache that refills itself wrong.",
+    ask:"Merchandising shipped a bulk price import, and after every run the old price goes back into the cache and sits there.",
     scenario:"Merchandising shipped a bulk price import. After each run the cache is cleared correctly, then the next page view refills it from the read replica, which is twenty seconds behind mid-import. The old price goes straight back into the cache and sits there.",
     numbers:[["Bulk imports","3 / day"],["Products per import","up to 2,000"],["Replication lag during import","15-25 s"],["Cache TTL","10 minutes"],["Price freshness required","30 seconds"],["Reported wrong prices","60+ per import"]],
     constraint:"Keep the replica and keep the cache. What has to change is where the cache refills from.",

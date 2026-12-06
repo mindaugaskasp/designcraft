@@ -8,6 +8,8 @@ export const marketplace: Challenge = {
   id:"marketplace",level:"senior",title:"Four million listings",
   tags:["read model","stock","contention"],
   blurb:"Browse has to answer in forty milliseconds and the last unit has to go to exactly one buyer. Those two sentences pull in opposite directions.",
+  system:"Marketplace",
+  premise:"Four million listings from sixty thousand sellers. A browse page joins listings to sellers to stock and takes 1.9 seconds.",
   concepts:[
     {name:"A read model is a copy with owners",text:"A listing card shows the title, the seller's rating and the units left. Three services own those three facts. The thing that answers browse holds a copy of all of them, which means each owner has to publish and the copy is always a little behind.",
      link:{label:"Azure patterns: Materialised view",href:MS+"materialized-view"}},
@@ -23,7 +25,7 @@ export const marketplace: Challenge = {
   stages:[
   {
     name:"Listings in forty milliseconds",xp:50,judgeWeight:0.45,
-    goal:"Browse and search stop joining four tables.",
+    ask:"Browse and search have to answer in forty milliseconds, on a card three services own between them.",
     scenario:"Four million listings from sixty thousand sellers. A browse page is SQL joining listings to sellers to stock, ordered and paged, and it takes 1.9 seconds. The card shows the title, the seller's rating and the units left, and three different services own those three things.",
     numbers:[["Listings","4.1 million"],["Sellers","60,000"],["Browse and search","9,000 / s"],["Browse now","1,900 ms"],["Browse target","40 ms"],["Staleness allowed on a card","30 seconds"]],
     constraint:"A browse or a search touches one store. The databases stay the record of what each fact is.",
@@ -82,7 +84,7 @@ export const marketplace: Challenge = {
   },
   {
     name:"The last one in stock",xp:110,
-    goal:"One unit, one buyer.",
+    ask:"Two buyers pressed buy on the last unit three hundred milliseconds apart and both were charged. One unit, one buyer.",
     scenario:"Two buyers press buy on the last unit three hundred milliseconds apart. Both see a confirmation, both are charged, and one of them gets an apology. Checkout reads the stock number, decides, and writes, and anything can happen in between.",
     numbers:[["Orders","140,000 / day"],["Peak","90 / s"],["Oversold last month","240 items"],["Checkout length","up to 10 minutes"],["Baskets abandoned","68%"],["Charge the card","600 ms"]],
     constraint:"One component decides whether a unit is available, and nothing else writes stock. A unit is held while the buyer pays, and an abandoned hold comes back by itself.",
@@ -160,7 +162,7 @@ export const marketplace: Challenge = {
   },
   {
     name:"Two hundred units, forty thousand people",xp:160,
-    goal:"A flash deal on one listing.",
+    ask:"A flash deal goes live at noon on one listing.",
     scenario:"A deal goes live at noon. One listing is read four hundred thousand times a minute, and forty thousand people press buy on two hundred units inside eleven seconds. The read model holds up. The stock service does not: every attempt reads and writes the same two rows, and buyers wait thirty seconds for a timeout.",
     numbers:[["Reads of one listing","400,000 / min"],["Buy attempts","40,000 in 11 s"],["Units","200"],["Attempts that can win","0.5%"],["Rows under contention","2"],["What losers see now","a 30 s timeout"]],
     constraint:"The hot listing is served from something that can absorb it. Attempts are taken in order by one thing, and everybody gets an answer quickly, including the 99.5% who lose.",

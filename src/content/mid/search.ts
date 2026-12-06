@@ -4,6 +4,8 @@ import {MS} from "../links.ts";
 export const search: Challenge = {
   id:"search",level:"mid",title:"Catalogue search",tags:["search","two stores","staleness"],
   blurb:"LIKE '%chair%' over two million rows takes nine seconds. Replace it, and keep the replacement in step.",
+  system:"Catalogue search",
+  premise:"The catalogue team wanted a search box over eight thousand products. Forty staff, and Postgres full text answers in twenty-five milliseconds.",
   concepts:[
     {name:"Why LIKE stops working",text:"A leading wildcard cannot use an ordinary index, so the database reads every row. That is fine over eight thousand rows and hopeless over two million.",
      link:{label:"PostgreSQL: Full text search",href:"https://www.postgresql.org/docs/current/textsearch-intro.html"}},
@@ -16,7 +18,7 @@ export const search: Challenge = {
   stages:[
   {
     name:"Search eight thousand rows",xp:45,judgeWeight:0.45,
-    goal:"Let staff find a product by name.",
+    ask:"Let staff find a product by name or description.",
     scenario:"An internal tool for the people who manage the catalogue. Eight thousand products, forty staff, and a search box that matches on name and description. Postgres full text over this table answers in twenty-five milliseconds.",
     numbers:[["Products","8,000"],["Searches","1.5 / s"],["Query time","25 ms"],["Staff","40"],["Product edits","60 / day"],["Acceptable staleness","none"]],
     constraint:"One database. Nothing may be stale, because staff edit a product and search for it straight away.",
@@ -53,7 +55,7 @@ export const search: Challenge = {
   },
   {
     name:"Two million rows",xp:95,
-    goal:"Search for the public catalogue.",
+    ask:"The catalogue is public now: two million products, and the same query takes nine seconds. Two hundred milliseconds, closest matches first.",
     scenario:"The catalogue is on the public site. Two million products, ninety searches a second at peak, and the same query now takes nine seconds because a leading wildcard reads every row. Shoppers expect results in a fifth of a second, with the closest matches first.",
     numbers:[["Products","2.1M"],["Searches","90 / s at peak"],["Current query","9 s"],["Target","200 ms"],["Product edits","4,000 / day"],["Acceptable staleness","60 s"]],
     constraint:"The database stays the record of what a product is. Search results may be up to a minute old.",
@@ -112,7 +114,7 @@ export const search: Challenge = {
   },
   {
     name:"Keep it running",xp:140,
-    goal:"The index has to be rebuilt from scratch, while it is being searched.",
+    ask:"Ranking by availability needs a new field in the index, which means rebuilding all forty million documents.",
     scenario:"Forty million products now, and the search team needs a new field in the index so they can rank by availability. Adding it means reindexing everything, which runs at 3,000 documents a second, so just under four hours. Shoppers are searching the whole time and the primary database is already at seventy percent CPU at peak.",
     numbers:[["Products","40M"],["Searches","1,200 / s"],["Reindex rate","3,000 docs/s"],["Rebuild takes","3 h 42 m"],["Primary CPU at peak","70%"],["Search downtime allowed","none"]],
     constraint:"The live index keeps answering during the rebuild. The rebuild does not read the primary.",

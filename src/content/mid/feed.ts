@@ -8,6 +8,8 @@ const ZSET = "https://redis.io/docs/latest/develop/data-types/sorted-sets/";
 export const feed: Challenge = {
   id:"feed",level:"mid",title:"The feed",tags:["fan-out","materialised view","hot keys"],
   blurb:"Nine hundred people follow an average account and two million follow one of them. Only one of those is a fan-out problem.",
+  system:"Follower timeline",
+  premise:"Four thousand users, each following about forty others. A timeline is one query and it comes back in eleven milliseconds.",
   concepts:[
     {name:"Fan-out on read",text:"Build the timeline when somebody opens the app: find who they follow, find those posts, sort. One query, always current, and it gets slower as the people you follow get busier.",
      link:{label:"Azure patterns: Materialised view",href:MS+"materialized-view"}},
@@ -20,7 +22,7 @@ export const feed: Challenge = {
   stages:[
   {
     name:"Build it when it is asked for",xp:45,judgeWeight:0.45,
-    goal:"A timeline for four thousand people.",
+    ask:"Show each person the posts of the people they follow, newest first.",
     scenario:"Four thousand users, each following about forty others. A timeline is one query: the posts by the people you follow, newest first, limit fifty. It comes back in eleven milliseconds.",
     numbers:[["Users","4,000"],["Follows each","~40"],["Posts","2,000 / day"],["Timeline opens","30,000 / day"],["Timeline query","11 ms"],["Reads to writes","15 to 1"]],
     constraint:"One database. Build the timeline when somebody asks for it.",
@@ -55,7 +57,7 @@ export const feed: Challenge = {
   },
   {
     name:"Build it when it is posted",xp:95,
-    goal:"The timeline query stopped being cheap.",
+    ask:"Nine hundred thousand users following nine hundred accounts each, and the timeline query stopped being cheap.",
     scenario:"Nine hundred thousand users, following nine hundred accounts each. The timeline query now joins the follow table against forty thousand posts a minute and takes 2.2 seconds at the ninety-fifth percentile. Eighty timeline opens happen for every post.",
     numbers:[["Users","900,000"],["Follows each","~900"],["Posts","40,000 / min"],["Timeline opens","3.2M / min"],["Timeline query now","2,200 ms"],["Reads to writes","80 to 1"],["Staleness allowed","10 seconds"]],
     constraint:"A timeline read is one lookup of something already built. Posting is what builds it.",
@@ -117,7 +119,7 @@ export const feed: Challenge = {
   },
   {
     name:"The one with two million followers",xp:140,
-    goal:"One post, two million writes.",
+    ask:"Three hundred accounts have over half a million followers, and one post by the biggest holds up everybody else's.",
     scenario:"Three hundred accounts have more than half a million followers. The biggest has 2.1 million, and one of their posts takes nine minutes to reach everybody. While it does, every ordinary post is queued behind it, so the whole product is nine minutes stale because one person posted.",
     numbers:[["Accounts over 500k followers","300"],["Largest account","2.1M followers"],["Fan-out for one of their posts","9 minutes"],["Ordinary posts queued behind it","360,000"],["Posts by the big 300","0.4% of all posts"],["Staleness allowed","10 seconds"]],
     constraint:"Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
