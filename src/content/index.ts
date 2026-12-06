@@ -14,10 +14,14 @@ import {chat} from "./mid/chat.ts";
 import {webhooks} from "./mid/webhooks.ts";
 import {search} from "./mid/search.ts";
 import {tenants} from "./mid/tenants.ts";
+import {feed} from "./mid/feed.ts";
 import {strangler} from "./senior/strangler.ts";
 import {ledger} from "./senior/ledger.ts";
 import {saga} from "./senior/saga.ts";
 import {whoReadIt} from "./senior/who-read-it.ts";
+import {marketplace} from "./senior/marketplace.ts";
+import {streaming} from "./senior/streaming.ts";
+import {twoSystems} from "./senior/two-systems.ts";
 import {broker} from "./picks/broker.ts";
 import {exchanges} from "./picks/exchanges.ts";
 import {pickdb} from "./picks/pickdb.ts";
@@ -54,10 +58,14 @@ export const CHALLENGES: Challenge[] = [
   webhooks,
   search,
   tenants,
+  feed,
   strangler,
   ledger,
   saga,
   whoReadIt,
+  marketplace,
+  streaming,
+  twoSystems,
 ];
 
 /* Optional sets on picking between tools. No stars, no XP, no unlocks. */

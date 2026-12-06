@@ -8119,6 +8119,454 @@ footer.foot a {
     }
   };
 
+  // src/content/mid/feed.ts
+  var DDIA = "https://dataintensive.net/";
+  var ZSET = "https://redis.io/docs/latest/develop/data-types/sorted-sets/";
+  var feed = {
+    id: "feed",
+    level: "mid",
+    title: "The feed",
+    tags: ["fan-out", "materialised view", "hot keys"],
+    blurb: "Nine hundred people follow an average account and two million follow one of them. Only one of those is a fan-out problem.",
+    concepts: [
+      {
+        name: "Fan-out on read",
+        text: "Build the timeline when somebody opens the app: find who they follow, find those posts, sort. One query, always current, and it gets slower as the people you follow get busier.",
+        link: { label: "Azure patterns: Materialised view", href: MS + "materialized-view" }
+      },
+      {
+        name: "Fan-out on write",
+        text: "Build it when somebody posts: push the post into a list for each follower. Reading becomes one lookup of a list that is already sorted. Posting becomes as much work as you have followers.",
+        link: { label: "Redis sorted sets", href: ZSET }
+      },
+      {
+        name: "The account that breaks it",
+        text: "Fan-out on write is a fine trade until one account has two million followers and one post is two million writes. The usual answer is not to pick one strategy: it is to run both and merge.",
+        link: { label: "Designing Data-Intensive Applications", href: DDIA }
+      }
+    ],
+    seed: { blocks: [{ id: "b1", type: "client", x: 40, y: 190 }], edges: [] },
+    stages: [
+      {
+        name: "Build it when it is asked for",
+        xp: 45,
+        judgeWeight: 0.45,
+        goal: "A timeline for four thousand people.",
+        scenario: "Four thousand users, each following about forty others. A timeline is one query: the posts by the people you follow, newest first, limit fifty. It comes back in eleven milliseconds.",
+        numbers: [["Users", "4,000"], ["Follows each", "~40"], ["Posts", "2,000 / day"], ["Timeline opens", "30,000 / day"], ["Timeline query", "11 ms"], ["Reads to writes", "15 to 1"]],
+        constraint: "One database. Build the timeline when somebody asks for it.",
+        allowed: ["client", "service", "db"],
+        checks: [
+          { id: "front", w: 2, label: "The app talks to a service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          { id: "read", w: 2, label: "The service builds the timeline by querying.", test: function(g) {
+            return g.edge("service", "db", "reads");
+          } },
+          { id: "write", w: 2, label: "Posting writes to the database.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          { id: "answer", w: 1, label: "The timeline comes back.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        review: [
+          { q: "Why is building the timeline on every open the right answer at this size?", options: [
+            {
+              t: "Eleven milliseconds, and the timeline is never stale or wrong because it does not exist until somebody asks.",
+              ok: true,
+              why: "A built timeline is a copy, and a copy is something to fill, invalidate and repair. Nothing here is paying for that."
+            },
+            {
+              t: "Fifteen reads per write means reads are rare enough to do the work in.",
+              why: "Fifteen to one is read-heavy, which is the argument for precomputing. The reason this works is that the query is cheap."
+            },
+            {
+              t: "Four thousand users is too few for a cache to hit often.",
+              why: "It would hit constantly. A high hit ratio on a query nobody is waiting for still buys nothing."
+            }
+          ] },
+          { q: "Somebody wants to add “who liked this” to each post. Does that change the design?", options: [
+            {
+              t: "Not yet. It is another cheap query against the same database, and the limit of fifty bounds it.",
+              ok: true,
+              why: "The question to ask of any addition is whether it is bounded. Fifty posts means fifty lookups, and that is still milliseconds."
+            },
+            {
+              t: "Yes. It turns one query into fifty-one.",
+              why: "It does if written badly, and the fix is one query over fifty post ids, not a different architecture."
+            },
+            {
+              t: "Yes. Likes change far more often than posts, so they need their own store.",
+              why: "True later, at a volume nobody here has."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 30, y: 190 },
+            { id: "s2", type: "service", x: 260, y: 190 },
+            { id: "s3", type: "db", x: 500, y: 190 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s3", label: "writes" }
+          ]
+        },
+        debrief: "Three blocks, and the timeline is a query. Everything after this is about the day that query stops being eleven milliseconds, and what you are prepared to precompute to get it back."
+      },
+      {
+        name: "Build it when it is posted",
+        xp: 95,
+        goal: "The timeline query stopped being cheap.",
+        scenario: "Nine hundred thousand users, following nine hundred accounts each. The timeline query now joins the follow table against forty thousand posts a minute and takes 2.2 seconds at the ninety-fifth percentile. Eighty timeline opens happen for every post.",
+        numbers: [["Users", "900,000"], ["Follows each", "~900"], ["Posts", "40,000 / min"], ["Timeline opens", "3.2M / min"], ["Timeline query now", "2,200 ms"], ["Reads to writes", "80 to 1"], ["Staleness allowed", "10 seconds"]],
+        constraint: "A timeline read is one lookup of something already built. Posting is what builds it.",
+        allowed: ["client", "service", "db", "cache", "queue", "worker"],
+        checks: [
+          { id: "front", w: 2, label: "The app still talks to the service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "write",
+            w: 2,
+            label: "A post is still written to the database first.",
+            why: "The database is what a post is. The timelines are copies, and a copy you can rebuild is worth much less than the thing it was copied from.",
+            test: function(g) {
+              return g.edge("service", "db", "writes");
+            }
+          },
+          {
+            id: "fan",
+            w: 2,
+            label: "Posting hands the fan-out to a queue.",
+            why: "Nine hundred list writes inside the request that posted is a slow post and a failed one if any of them fails.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue");
+            },
+            near: function(g) {
+              return g.has("queue") ? "The queue is drawn and nothing is put on it." : "";
+            }
+          },
+          { id: "work", w: 2, label: "A worker does the fan-out.", test: function(g) {
+            return g.link("queue", "worker");
+          } },
+          { id: "who", w: 1, label: "The worker reads who follows the poster.", test: function(g) {
+            return g.edge("worker", "db", "reads");
+          } },
+          {
+            id: "build",
+            w: 2,
+            label: "The worker writes each follower's timeline.",
+            test: function(g) {
+              return g.edge("worker", "cache", "writes");
+            },
+            near: function(g) {
+              return g.has("cache") ? "Nothing fills the timelines. Who writes them?" : "";
+            }
+          },
+          {
+            id: "serve",
+            w: 2,
+            label: "A timeline read is one lookup of the built list.",
+            test: function(g) {
+              return g.edge("service", "cache", "reads");
+            }
+          },
+          { id: "answer", w: 1, label: "The timeline still comes back.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "cachewrite",
+            label: "The timelines are not written from the request that posted.",
+            test: function(g) {
+              return !g.edge("service", "cache", "writes");
+            },
+            detail: function() {
+              return "That arrow puts nine hundred list writes back inside the post. The queue is there to take them out of it.";
+            }
+          }
+        ],
+        review: [
+          { q: "Eighty reads per write is what justifies this. Why?", options: [
+            {
+              t: "You are paying nine hundred writes once to save a 2.2 second query eighty times. The ratio is the whole argument.",
+              ok: true,
+              why: "Precomputing is only ever worth it when the thing is read more than it is built. Turn the ratio round and this design is strictly worse."
+            },
+            {
+              t: "Because writes are cheaper than reads in a cache.",
+              why: "They are about the same. What differs is how many of each there are."
+            },
+            {
+              t: "Because the 2.2 seconds is mostly the join, which precomputing removes.",
+              why: "It does remove the join, and that is what, not why. Doing it once for eighty reads is why."
+            }
+          ] },
+          { q: "What breaks if the fan-out worker falls behind by five minutes?", options: [
+            {
+              t: "People see an old timeline, and nothing is lost, because the posts themselves are in the database.",
+              ok: true,
+              why: "This is why the post is written first. The timelines are a view you can fall behind on and rebuild; the post is not."
+            },
+            {
+              t: "Posts made during the backlog never reach anybody's timeline.",
+              why: "They reach it late. The queue still holds the work."
+            },
+            {
+              t: "The cache serves partial timelines, which look like deleted posts.",
+              why: "A timeline missing the last five minutes looks like a quiet five minutes, which is the staleness you budgeted for."
+            }
+          ] },
+          { q: "Somebody follows a new account. What has to happen to their timeline?", options: [
+            {
+              t: "Something has to decide: backfill the new account's recent posts into their list, or accept that the follow only affects posts from now on.",
+              ok: true,
+              why: "A built timeline has this question and a query has not. Most products pick “from now on”, and it is a decision rather than an accident."
+            },
+            {
+              t: "Nothing. The next read rebuilds it from the follow table.",
+              why: "The read is one lookup of a list. Nothing rebuilds it unless you write that."
+            },
+            {
+              t: "The whole timeline is recomputed by the worker on the next post.",
+              why: "The worker fans one post out to followers. It does not rebuild a follower's history."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 60 },
+            { id: "s2", type: "service", x: 200, y: 60 },
+            { id: "s3", type: "db", x: 430, y: 60 },
+            { id: "s4", type: "queue", x: 200, y: 230 },
+            { id: "s5", type: "worker", x: 400, y: 230 },
+            { id: "s6", type: "cache", x: 600, y: 230 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s4", label: "enqueue" },
+            { from: "s4", to: "s5", label: "consumes" },
+            { from: "s5", to: "s3", label: "reads" },
+            { from: "s5", to: "s6", label: "writes" },
+            { from: "s2", to: "s6", label: "reads" }
+          ]
+        },
+        debrief: "The work moved from three million reads a minute to forty thousand posts a minute, which is the trade this design is. It holds for every account in the product except about three hundred of them."
+      },
+      {
+        name: "The one with two million followers",
+        xp: 140,
+        goal: "One post, two million writes.",
+        scenario: "Three hundred accounts have more than half a million followers. The biggest has 2.1 million, and one of their posts takes nine minutes to reach everybody. While it does, every ordinary post is queued behind it, so the whole product is nine minutes stale because one person posted.",
+        numbers: [["Accounts over 500k followers", "300"], ["Largest account", "2.1M followers"], ["Fan-out for one of their posts", "9 minutes"], ["Ordinary posts queued behind it", "360,000"], ["Posts by the big 300", "0.4% of all posts"], ["Staleness allowed", "10 seconds"]],
+        constraint: "Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
+        allowed: ["client", "service", "db", "cache", "queue", "worker", "dlq"],
+        checks: [
+          { id: "front", w: 2, label: "The app still talks to the service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          { id: "write", w: 2, label: "A post is still written to the database first.", test: function(g) {
+            return g.edge("service", "db", "writes");
+          } },
+          {
+            id: "split",
+            w: 2,
+            label: "Big fan-outs go on a queue of their own.",
+            why: "Nine minutes of work ahead of a 10 second budget is the problem, and it is a queueing problem rather than a throughput one. Two queues means the 99.6% do not wait on the 0.4%.",
+            test: function(g) {
+              return g.count("queue") >= 2 && g.edgeCount("service", "queue") >= 2;
+            },
+            near: function(g) {
+              return g.count("queue") === 1 ? "One queue still puts every post in the same line." : "";
+            }
+          },
+          {
+            id: "many",
+            w: 2,
+            label: "More than one worker consumes them.",
+            test: function(g) {
+              return g.count("worker") >= 2;
+            },
+            near: function(g) {
+              return g.count("worker") === 1 ? "One worker, 2.1 million writes. Draw the others." : "";
+            }
+          },
+          { id: "build", w: 2, label: "Workers still write the timelines.", test: function(g) {
+            return g.edge("worker", "cache", "writes");
+          } },
+          {
+            id: "merge",
+            w: 2,
+            label: "A timeline read takes the built list and fetches the big accounts' posts.",
+            why: "The big accounts are not fanned out at all. Their posts are a second, small query at read time, merged with the list that was pushed.",
+            test: function(g) {
+              return g.edge("service", "cache", "reads") && g.edge("service", "db", "reads");
+            },
+            near: function(g) {
+              return g.edge("service", "cache", "reads") ? "The built list is read. Nothing fetches the posts that were never pushed." : "";
+            }
+          },
+          { id: "who", w: 1, label: "Workers still read who follows the poster.", test: function(g) {
+            return g.edge("worker", "db", "reads");
+          } },
+          {
+            id: "dead",
+            w: 1,
+            label: "A fan-out that keeps failing leaves the queue.",
+            test: function(g) {
+              return g.link("queue", "dlq") || g.link("worker", "dlq");
+            }
+          },
+          { id: "answer", w: 1, label: "The timeline still comes back.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "cachewrite",
+            label: "The timelines are still not written from the request that posted.",
+            test: function(g) {
+              return !g.edge("service", "cache", "writes");
+            }
+          }
+        ],
+        review: [
+          { q: "Why not simply add thirty more fan-out workers?", options: [
+            {
+              t: "It makes the nine minutes shorter and leaves every ordinary post behind the same 2.1 million writes. The queue is the problem, not the rate.",
+              ok: true,
+              why: "Head-of-line blocking. More consumers on one queue helps throughput and does nothing about what is at the front of it."
+            },
+            {
+              t: "Thirty workers would overwhelm the cache.",
+              why: "Two million small writes is well inside what one is built for."
+            },
+            {
+              t: "The database could not serve thirty workers reading follower lists.",
+              why: "It is one indexed query per post, not per follower."
+            }
+          ] },
+          { q: "The big accounts are not fanned out at all now. What does that cost on every timeline read?", options: [
+            {
+              t: "A second query, for the recent posts of the big accounts this person follows. Small, bounded, and paid three million times a minute.",
+              ok: true,
+              why: "The merge is the price of not fanning out, and it is worth naming: you moved work from 0.4% of posts onto 100% of reads."
+            },
+            {
+              t: "Nothing measurable, since the big accounts post rarely.",
+              why: "The query runs whether or not they posted, and most people follow at least one of them."
+            },
+            {
+              t: "The timeline can show posts out of order, because two sources are merged.",
+              why: "Both carry timestamps, so the merge sorts. Ordering is not what this costs."
+            }
+          ] },
+          { q: "Where is the line between a big account and an ordinary one?", options: [
+            {
+              t: "Wherever the fan-out cost beats the merge cost, measured, and it has to be able to move without a deploy.",
+              ok: true,
+              why: "It is a number, not a design, and accounts cross it. Hard-coding it is how you end up with a 400,000-follower account melting the queue."
+            },
+            {
+              t: "At half a million followers, which is where the nine minutes starts.",
+              why: "That is today's number on today's hardware. Fine as a starting value, bad as a constant."
+            },
+            {
+              t: "At whatever threshold puts about one percent of accounts on the pull path.",
+              why: "A reasonable heuristic for picking the first value, and still a number you have to be able to change."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 40 },
+            { id: "s2", type: "service", x: 190, y: 40 },
+            { id: "s3", type: "db", x: 420, y: 40 },
+            { id: "s4", type: "queue", x: 190, y: 180 },
+            { id: "s5", type: "queue", x: 190, y: 320 },
+            { id: "s6", type: "worker", x: 390, y: 180 },
+            { id: "s7", type: "worker", x: 390, y: 320 },
+            { id: "s8", type: "cache", x: 600, y: 180 },
+            { id: "s9", type: "dlq", x: 600, y: 320 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "writes" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s2", to: "s4", label: "enqueue" },
+            { from: "s2", to: "s5", label: "enqueue" },
+            { from: "s4", to: "s6", label: "consumes" },
+            { from: "s5", to: "s7", label: "consumes" },
+            { from: "s6", to: "s3", label: "reads" },
+            { from: "s7", to: "s3", label: "reads" },
+            { from: "s6", to: "s8", label: "writes" },
+            { from: "s7", to: "s8", label: "writes" },
+            { from: "s6", to: "s9", label: "on failure" },
+            { from: "s2", to: "s8", label: "reads" }
+          ]
+        },
+        debrief: "Two queues, two workers and one extra query on the read path. The design is now two designs at once, which is the honest answer to a population where one account is five hundred times the size of the next: push for the many, pull for the few, merge at the point somebody is looking."
+      }
+    ],
+    hints: [
+      [
+        "Three blocks. The timeline is a query.",
+        "Fifteen reads a write and eleven milliseconds. Nothing here is asking to be precomputed."
+      ],
+      [
+        "The post goes in the database first. The timelines are copies.",
+        "Nine hundred list writes do not belong inside the request that posted."
+      ],
+      [
+        "One queue means every post waits behind the biggest one.",
+        "The biggest accounts are not pushed anywhere. Something has to fetch their posts when somebody looks."
+      ]
+    ],
+    prep: {
+      mins: 14,
+      need: [
+        "Fan-out on read: assemble the timeline from the posts table when somebody opens the app. Always current, and it gets slower as follows grow.",
+        "Fan-out on write: push each post into a per-follower list when it is made. One lookup to read, and as much work to write as the poster has followers.",
+        "Which one wins is decided by the ratio of timeline opens to posts, not by how big the product is.",
+        "Head-of-line blocking: one enormous job at the front of a queue delays everything behind it, however many consumers you add."
+      ],
+      read: [
+        {
+          t: "Designing Data-Intensive Applications",
+          src: "Kleppmann",
+          href: DDIA,
+          why: "Chapter 1 works this exact example through, numbers and all. The shortest good version of it."
+        },
+        {
+          t: "Materialised view",
+          src: "Microsoft",
+          href: MS + "materialized-view",
+          why: "The pattern name for a built timeline, and what you take on by keeping one."
+        },
+        {
+          t: "CQRS",
+          src: "Microsoft",
+          href: MS + "cqrs",
+          why: "The general shape: a write model and a separate read model, kept in step by something asynchronous."
+        },
+        {
+          t: "Sorted sets",
+          src: "Redis",
+          href: ZSET,
+          why: "What a per-follower timeline is usually stored in, and why trimming it to a few hundred entries matters."
+        }
+      ]
+    }
+  };
+
   // src/content/senior/strangler.ts
   var strangler = {
     id: "strangler",
@@ -10059,6 +10507,1716 @@ footer.foot a {
           src: "Google",
           href: "https://sre.google/sre-book/practical-alerting/",
           why: "Alerting that people keep reading. The chapter is about availability and the lesson transfers exactly."
+        }
+      ]
+    }
+  };
+
+  // src/content/senior/marketplace.ts
+  var DDIA2 = "https://dataintensive.net/";
+  var marketplace = {
+    id: "marketplace",
+    level: "senior",
+    title: "Four million listings",
+    tags: ["read model", "stock", "contention"],
+    blurb: "Browse has to answer in forty milliseconds and the last unit has to go to exactly one buyer. Those two sentences pull in opposite directions.",
+    concepts: [
+      {
+        name: "A read model is a copy with owners",
+        text: "A listing card shows the title, the seller's rating and the units left. Three services own those three facts. The thing that answers browse holds a copy of all of them, which means each owner has to publish and the copy is always a little behind.",
+        link: { label: "Azure patterns: Materialised view", href: MS + "materialized-view" }
+      },
+      {
+        name: "One owner for a number that must be right",
+        text: "Stock is the one field in a marketplace that cannot be eventually consistent at the point of sale. Everything else can be a copy; this one needs a single component that decides, and everybody else asks it.",
+        link: { label: "Azure patterns: Saga", href: MS + "saga" }
+      },
+      {
+        name: "Hold it, do not lock it",
+        text: "A lock held through a ten-minute checkout is a unit nobody else can buy and a row nobody else can read. A hold is a row with an expiry: the unit is unavailable, the database is not waiting, and an abandoned basket returns it by itself.",
+        link: { label: "Designing Data-Intensive Applications", href: DDIA2 }
+      }
+    ],
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 40, y: 190 },
+        { id: "b2", type: "service", x: 260, y: 190 },
+        { id: "b3", type: "db", x: 500, y: 190 }
+      ],
+      edges: [
+        { from: "b1", to: "b2", label: "" },
+        { from: "b2", to: "b3", label: "reads" },
+        { from: "b2", to: "b3", label: "writes" }
+      ]
+    },
+    stages: [
+      {
+        name: "Listings in forty milliseconds",
+        xp: 50,
+        judgeWeight: 0.45,
+        goal: "Browse and search stop joining four tables.",
+        scenario: "Four million listings from sixty thousand sellers. A browse page is SQL joining listings to sellers to stock, ordered and paged, and it takes 1.9 seconds. The card shows the title, the seller's rating and the units left, and three different services own those three things.",
+        numbers: [["Listings", "4.1 million"], ["Sellers", "60,000"], ["Browse and search", "9,000 / s"], ["Browse now", "1,900 ms"], ["Browse target", "40 ms"], ["Staleness allowed on a card", "30 seconds"]],
+        constraint: "A browse or a search touches one store. The databases stay the record of what each fact is.",
+        allowed: ["client", "service", "db", "queue", "worker", "index"],
+        checks: [
+          { id: "front", w: 2, label: "The app talks to a service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "truth",
+            w: 2,
+            label: "Listings are still written to a database.",
+            why: "The read model is a copy you can throw away and rebuild. Something has to be the thing it is a copy of.",
+            test: function(g) {
+              return g.edge("service", "db", "writes");
+            }
+          },
+          {
+            id: "publish",
+            w: 2,
+            label: "More than one owner publishes its changes onto the feed.",
+            why: "The card is made of three facts with three owners. A read model fed by only one of them is stale in a way nobody can fix.",
+            test: function(g) {
+              return g.count("service") >= 2 && g.edgeCount("service", "queue") >= 2;
+            },
+            near: function(g) {
+              return g.count("service") >= 2 ? "Only one of the services publishes. The card needs all of them." : "One service cannot own three facts that three teams change. Draw the others.";
+            }
+          },
+          { id: "apply", w: 2, label: "A worker applies the changes.", test: function(g) {
+            return g.link("queue", "worker");
+          } },
+          { id: "build", w: 2, label: "The worker writes the read model.", test: function(g) {
+            return g.edge("worker", "index", "writes");
+          } },
+          {
+            id: "serve",
+            w: 2,
+            label: "Browse and search read it.",
+            test: function(g) {
+              return g.edge("service", "index", "reads");
+            },
+            near: function(g) {
+              return g.has("index") ? "The read model is built and nothing reads it." : "";
+            }
+          },
+          { id: "answer", w: 1, label: "The page comes back.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "idxdirect",
+            label: "Nothing outside your services reads the index.",
+            test: function(g) {
+              return !g.edge("client", "index");
+            }
+          },
+          {
+            id: "idxtruth",
+            label: "The read model is not the only copy of a listing.",
+            test: function(g) {
+              return g.has("db");
+            },
+            detail: function() {
+              return "A search index is not a database. Rebuilding it is routine, and it has to be rebuildable from something.";
+            }
+          }
+        ],
+        review: [
+          { q: "Three services publish onto one feed and one worker writes one document per listing. What has that just made somebody responsible for?", options: [
+            {
+              t: "Deciding what happens when the three facts arrive out of order or one of them never does.",
+              ok: true,
+              why: "A document assembled from three streams is a small distributed system. Version each fact, or the rating from Tuesday overwrites the one from Wednesday."
+            },
+            {
+              t: "Keeping the three services deployed together, so the document format stays in step.",
+              why: "That is the coupling the separate services were meant to avoid. The document format is a contract, versioned like any other."
+            },
+            {
+              t: "Making the worker idempotent, since the queue can deliver twice.",
+              why: "Necessary and much easier: writing the same document twice leaves the same document."
+            }
+          ] },
+          { q: "The stock count is on the card and it can be thirty seconds old. Is that acceptable?", options: [
+            {
+              t: "On the card, yes. At the point of buying, no, and that is a different question the next stage asks.",
+              ok: true,
+              why: "Freshness is per use, not per field. A browse page showing two left when there is one left is a disappointment; selling the same unit twice is a refund."
+            },
+            {
+              t: "No. Showing a count that may be wrong is worse than showing no count.",
+              why: "Marketplaces show it because it sells. The honest design shows it and does not trust it at checkout."
+            },
+            {
+              t: "Yes, and it means stock can be eventually consistent everywhere.",
+              why: "That conclusion is how you oversell. The card and the till are different places."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 110 },
+            { id: "s2", type: "service", x: 170, y: 20 },
+            { id: "s3", type: "service", x: 170, y: 200 },
+            { id: "s4", type: "db", x: 330, y: 20 },
+            { id: "s5", type: "queue", x: 170, y: 330 },
+            { id: "s6", type: "worker", x: 400, y: 330 },
+            { id: "s7", type: "index", x: 620, y: 200 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s1", to: "s3", label: "" },
+            { from: "s3", to: "s1", label: "returns" },
+            { from: "s2", to: "s4", label: "writes" },
+            { from: "s2", to: "s4", label: "reads" },
+            { from: "s2", to: "s5", label: "enqueue" },
+            { from: "s3", to: "s5", label: "enqueue" },
+            { from: "s5", to: "s6", label: "consumes" },
+            { from: "s6", to: "s7", label: "writes" },
+            { from: "s3", to: "s7", label: "reads" }
+          ]
+        },
+        debrief: "Browse now touches one store and the databases are still the record. The cost is a copy that is up to thirty seconds behind and three publishers who each have to remember to publish. That is the normal price of a read model, and it is worth naming before the first incident rather than after."
+      },
+      {
+        name: "The last one in stock",
+        xp: 110,
+        goal: "One unit, one buyer.",
+        scenario: "Two buyers press buy on the last unit three hundred milliseconds apart. Both see a confirmation, both are charged, and one of them gets an apology. Checkout reads the stock number, decides, and writes, and anything can happen in between.",
+        numbers: [["Orders", "140,000 / day"], ["Peak", "90 / s"], ["Oversold last month", "240 items"], ["Checkout length", "up to 10 minutes"], ["Baskets abandoned", "68%"], ["Charge the card", "600 ms"]],
+        constraint: "One component decides whether a unit is available, and nothing else writes stock. A unit is held while the buyer pays, and an abandoned hold comes back by itself.",
+        allowed: ["client", "service", "db", "queue", "worker", "index", "external"],
+        checks: [
+          { id: "front", w: 2, label: "The app still talks to a service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "owner",
+            w: 2,
+            label: "Stock has a service of its own.",
+            why: "Three services reading and writing the same stock rows is three implementations of the same race.",
+            test: function(g) {
+              return g.count("service") >= 3;
+            },
+            near: function(g) {
+              return g.count("service") === 2 ? "Browse and listings are there. Stock needs its own." : "";
+            }
+          },
+          {
+            id: "ask",
+            w: 2,
+            label: "Checkout asks that service instead of the stock tables.",
+            test: function(g) {
+              return g.edge("service", "service");
+            },
+            near: function(g) {
+              return g.count("service") >= 3 ? "Three services and none of them talks to another. Who does checkout ask?" : "";
+            }
+          },
+          {
+            id: "stockdb",
+            w: 2,
+            label: "Stock and holds are written to their own database.",
+            test: function(g) {
+              return g.count("db") >= 2 && g.edge("service", "db", "writes");
+            }
+          },
+          {
+            id: "check",
+            w: 2,
+            label: "The decision reads before it writes.",
+            why: "Reading the number and then writing it is the race. Both halves have to be in the one component that can make them one step.",
+            test: function(g) {
+              return g.edge("service", "db", "reads");
+            }
+          },
+          {
+            id: "expire",
+            w: 2,
+            label: "Something returns the holds that were abandoned.",
+            why: "Sixty-eight percent of baskets are abandoned. Without this, two thirds of your stock is held by nobody within a day.",
+            test: function(g) {
+              return g.count("worker") >= 2 && g.edge("worker", "db", "writes");
+            },
+            near: function(g) {
+              return g.count("worker") === 1 ? "One worker builds the read model. Nothing releases an expired hold." : "";
+            }
+          },
+          { id: "pay", w: 2, label: "Checkout charges the card.", test: function(g) {
+            return g.edge("service", "external", "sends");
+          } },
+          {
+            id: "model",
+            w: 1,
+            label: "The read model is still built and read.",
+            test: function(g) {
+              return g.edge("worker", "index", "writes") && g.edge("service", "index", "reads");
+            }
+          },
+          { id: "answer", w: 1, label: "The buyer gets an answer.", test: function(g) {
+            return g.edge("service", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "stockdirect",
+            hard: true,
+            label: "Nothing but the stock service writes stock.",
+            test: function(g) {
+              return !g.edge("client", "db") && !g.edge("external", "db");
+            }
+          },
+          {
+            id: "idxstock",
+            label: "Nobody decides a sale from the read model.",
+            test: function(g) {
+              return !g.edge("index", "service");
+            },
+            detail: function() {
+              return "An arrow from the index into a service is a sale decided from a copy that is thirty seconds old.";
+            }
+          }
+        ],
+        review: [
+          { q: "Why a hold with an expiry rather than a row lock held through checkout?", options: [
+            {
+              t: "A ten-minute lock blocks every other reader and writer of that row, and a crashed checkout holds it until something notices.",
+              ok: true,
+              why: "Locks are for microseconds inside one transaction. A hold is data: it has an owner, a time, and it expires without anybody being alive to release it."
+            },
+            {
+              t: "Locks do not survive a database failover, so the unit could be sold twice anyway.",
+              why: "Nor does the transaction, so the sale is not committed either. That is not the problem with this."
+            },
+            {
+              t: "A hold can be reported on, and a lock cannot.",
+              why: "True and a side benefit. The blocking is why."
+            }
+          ] },
+          { q: "Sixty-eight percent of baskets are abandoned. Why is the expiry sweeper the part that fails quietly?", options: [
+            {
+              t: "Nothing breaks when it stops. Stock just drains away, and the first symptom is sellers saying they are out of stock when they are not.",
+              ok: true,
+              why: "The failures worth alerting on are the ones with no error. Count the held units and alarm when the number stops falling."
+            },
+            {
+              t: "It runs rarely, so a failure is unlikely to be noticed in time.",
+              why: "It runs constantly. The problem is that its failure looks like ordinary demand."
+            },
+            {
+              t: "It writes to the same rows as checkout, so its errors are hidden by retries.",
+              why: "They would be in the logs either way. The absence of a symptom is what hides this."
+            }
+          ] },
+          { q: "The stock service is now on the path of every checkout. What did that cost?", options: [
+            {
+              t: "A network call in the one path where latency is worth money, and a component whose failure stops all selling.",
+              ok: true,
+              why: "Centralising the decision is the right call and it is a trade. Name it, size it, and decide now what checkout does when that service is slow."
+            },
+            {
+              t: "Nothing much. It is one more hop inside your own network.",
+              why: "One more hop and one more thing that can be down. The second half is the expensive one."
+            },
+            {
+              t: "The read model can no longer show stock, since the stock service owns it.",
+              why: "It publishes like the other two owners. The card is still a copy."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 110 },
+            { id: "s2", type: "service", x: 170, y: 20 },
+            { id: "s3", type: "service", x: 170, y: 200 },
+            { id: "s4", type: "db", x: 330, y: 20 },
+            { id: "s5", type: "queue", x: 170, y: 330 },
+            { id: "s6", type: "worker", x: 330, y: 330 },
+            { id: "s7", type: "index", x: 640, y: 200 },
+            { id: "s8", type: "service", x: 330, y: 110 },
+            { id: "s9", type: "db", x: 490, y: 20 },
+            { id: "s10", type: "worker", x: 490, y: 330 },
+            { id: "s11", type: "external", x: 640, y: 110 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s1", to: "s3", label: "" },
+            { from: "s3", to: "s1", label: "returns" },
+            { from: "s2", to: "s4", label: "writes" },
+            { from: "s2", to: "s4", label: "reads" },
+            { from: "s2", to: "s5", label: "enqueue" },
+            { from: "s3", to: "s5", label: "enqueue" },
+            { from: "s8", to: "s5", label: "enqueue" },
+            { from: "s5", to: "s6", label: "consumes" },
+            { from: "s6", to: "s7", label: "writes" },
+            { from: "s3", to: "s7", label: "reads" },
+            { from: "s3", to: "s8", label: "" },
+            { from: "s8", to: "s9", label: "reads" },
+            { from: "s8", to: "s9", label: "writes" },
+            { from: "s8", to: "s11", label: "sends" },
+            { from: "s10", to: "s9", label: "writes" }
+          ]
+        },
+        debrief: "Stock became a component instead of a column, and the unit is held rather than locked. The sweeper that returns abandoned holds is the quietest thing on this diagram and the one most likely to be broken for a month before anybody notices."
+      },
+      {
+        name: "Two hundred units, forty thousand people",
+        xp: 160,
+        goal: "A flash deal on one listing.",
+        scenario: "A deal goes live at noon. One listing is read four hundred thousand times a minute, and forty thousand people press buy on two hundred units inside eleven seconds. The read model holds up. The stock service does not: every attempt reads and writes the same two rows, and buyers wait thirty seconds for a timeout.",
+        numbers: [["Reads of one listing", "400,000 / min"], ["Buy attempts", "40,000 in 11 s"], ["Units", "200"], ["Attempts that can win", "0.5%"], ["Rows under contention", "2"], ["What losers see now", "a 30 s timeout"]],
+        constraint: "The hot listing is served from something that can absorb it. Attempts are taken in order by one thing, and everybody gets an answer quickly, including the 99.5% who lose.",
+        allowed: ["client", "service", "db", "cache", "queue", "worker", "index", "external", "dlq"],
+        checks: [
+          { id: "front", w: 2, label: "The app still talks to a service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "hot",
+            w: 2,
+            label: "The hot listing is served from a cache.",
+            why: "Four hundred thousand reads a minute of one document is one key, and a read model sized for nine thousand a second spread over four million listings is not sized for that.",
+            test: function(g) {
+              return g.edge("service", "cache", "reads") && g.edge("service", "cache", "writes");
+            },
+            near: function(g) {
+              return g.edge("service", "cache", "reads") ? "The cache is read and nothing fills it." : "";
+            }
+          },
+          {
+            id: "line",
+            w: 2,
+            label: "Buy attempts go on a queue of their own.",
+            why: "Forty thousand attempts at two hundred units is a line, whether or not you draw one. Drawn, it is a line that answers quickly; undrawn, it is thirty-second timeouts.",
+            test: function(g) {
+              return g.count("queue") >= 2 && g.edgeCount("service", "queue") >= 3;
+            },
+            near: function(g) {
+              return g.count("queue") === 1 ? "One queue still carries the read model's changes and the buy attempts together." : "";
+            }
+          },
+          {
+            id: "decide",
+            w: 2,
+            label: "A worker takes the attempts and decides each one.",
+            test: function(g) {
+              return g.count("worker") >= 2 && g.edge("worker", "db", "writes");
+            }
+          },
+          {
+            id: "tell",
+            w: 2,
+            label: "A buyer can ask whether they got one.",
+            why: "Nothing is holding their request open any more. The 39,800 who lose should learn that in a second, not in thirty.",
+            test: function(g) {
+              return g.edge("service", "client", "job status") || g.edgeIn("client", "service", ["polls", "job status"]);
+            },
+            near: function(g) {
+              return g.edge("service", "client") ? "Something comes back from the service. Say how the buyer learns the outcome." : "";
+            }
+          },
+          {
+            id: "stock",
+            w: 2,
+            label: "Stock still has its own service and its own database.",
+            test: function(g) {
+              return g.count("service") >= 3 && g.count("db") >= 2;
+            }
+          },
+          {
+            id: "model",
+            w: 1,
+            label: "The read model is still built and read.",
+            test: function(g) {
+              return g.edge("worker", "index", "writes") && g.edge("service", "index", "reads");
+            }
+          },
+          {
+            id: "dead",
+            w: 1,
+            label: "An attempt that keeps failing leaves the queue.",
+            test: function(g) {
+              return g.link("queue", "dlq") || g.link("worker", "dlq");
+            }
+          },
+          { id: "pay", w: 1, label: "The winners are still charged.", test: function(g) {
+            return g.edge("service", "external", "sends") || g.edge("worker", "external", "sends");
+          } }
+        ],
+        traps: [
+          {
+            id: "idxstock",
+            label: "Still nobody decides a sale from the read model.",
+            test: function(g) {
+              return !g.edge("index", "service");
+            }
+          },
+          {
+            id: "cachestock",
+            hard: true,
+            label: "The cache is not where stock is decided.",
+            test: function(g) {
+              return !g.edge("cache", "db") && !g.edge("worker", "cache", "reads");
+            },
+            detail: function() {
+              return "The cache holds a copy of the listing for reading. Deciding a sale from it is the overselling bug with a faster database.";
+            }
+          }
+        ],
+        review: [
+          { q: "Why is one queue and one consumer a reasonable answer for two hundred units?", options: [
+            {
+              t: "Serialising is the point. Two hundred winners out of forty thousand needs a single order of arrival, and one consumer gives you that for free.",
+              ok: true,
+              why: "This is the rare case where a single consumer is the design and not a bottleneck. It has eleven seconds of work and a queue to hold the rest."
+            },
+            {
+              t: "Because the stock database cannot take forty thousand writes in eleven seconds.",
+              why: "It could take the writes. What it could not take was forty thousand transactions contending on two rows."
+            },
+            {
+              t: "Because a queue guarantees exactly-once delivery of each attempt.",
+              why: "It does not. The decision has to be idempotent per attempt id, like everything else here."
+            }
+          ] },
+          { q: "Someone suggests holding the stock count in the cache and decrementing it there, since it is atomic and fast. What is the answer?", options: [
+            {
+              t: "It is fast, atomic and not durable, so a failover sells units you do not have. It can front the queue as a cheap early refusal, but it cannot be the decision.",
+              ok: true,
+              why: "The useful version of this idea: let the cache reject the obviously-too-late attempts, and let the durable component decide the ones that get through."
+            },
+            {
+              t: "It is correct. An atomic decrement cannot oversell.",
+              why: "It cannot oversell while it is up. A restart or a failover with no persistence resets the number."
+            },
+            {
+              t: "It is wrong because the cache is shared with the listing documents.",
+              why: "You would use a different key space or a different instance. Durability is the objection."
+            }
+          ] },
+          { q: "The deal ends. What should be different about this design tomorrow?", options: [
+            {
+              t: "Nothing structural, and the queue should be sized and the cache warmed before the next one, because both were filled by the stampede itself.",
+              ok: true,
+              why: "The expensive part of a flash sale is the first second, when nothing is cached and everything is cold. The planned part of the plan is the warming."
+            },
+            {
+              t: "The buy queue can be removed, since ordinary traffic does not need it.",
+              why: "Then the next deal arrives on a design that has not been exercised. Leave it on the path and it is tested every day."
+            },
+            {
+              t: "The cache can be dropped, since four hundred thousand a minute was a one-off.",
+              why: "It costs almost nothing on a normal day and it is the thing that held."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 110 },
+            { id: "s2", type: "service", x: 170, y: 20 },
+            { id: "s3", type: "service", x: 170, y: 200 },
+            { id: "s4", type: "db", x: 330, y: 20 },
+            { id: "s5", type: "queue", x: 170, y: 330 },
+            { id: "s6", type: "worker", x: 330, y: 330 },
+            { id: "s7", type: "index", x: 640, y: 200 },
+            { id: "s8", type: "service", x: 330, y: 110 },
+            { id: "s9", type: "db", x: 490, y: 20 },
+            { id: "s10", type: "worker", x: 490, y: 330 },
+            { id: "s11", type: "external", x: 640, y: 20 },
+            { id: "s12", type: "cache", x: 490, y: 200 },
+            { id: "s13", type: "queue", x: 16, y: 330 },
+            { id: "s14", type: "dlq", x: 640, y: 330 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s1", to: "s3", label: "" },
+            { from: "s3", to: "s1", label: "returns" },
+            { from: "s3", to: "s1", label: "job status" },
+            { from: "s2", to: "s4", label: "writes" },
+            { from: "s2", to: "s4", label: "reads" },
+            { from: "s2", to: "s5", label: "enqueue" },
+            { from: "s3", to: "s5", label: "enqueue" },
+            { from: "s8", to: "s5", label: "enqueue" },
+            { from: "s3", to: "s13", label: "enqueue" },
+            { from: "s5", to: "s6", label: "consumes" },
+            { from: "s6", to: "s7", label: "writes" },
+            { from: "s3", to: "s7", label: "reads" },
+            { from: "s3", to: "s12", label: "reads" },
+            { from: "s3", to: "s12", label: "writes" },
+            { from: "s13", to: "s10", label: "consumes" },
+            { from: "s10", to: "s9", label: "reads" },
+            { from: "s10", to: "s9", label: "writes" },
+            { from: "s10", to: "s14", label: "on failure" },
+            { from: "s3", to: "s8", label: "" },
+            { from: "s8", to: "s9", label: "reads" },
+            { from: "s8", to: "s9", label: "writes" },
+            { from: "s8", to: "s11", label: "sends" }
+          ]
+        },
+        debrief: "Fourteen blocks, and the two that mattered are a cache in front of one very popular document and a line in front of two very contended rows. Both are the same move: take the thing everyone is pointing at and put something in front of it that is built for a crowd."
+      }
+    ],
+    hints: [
+      [
+        "Browse and the thing that writes listings do not have to be the same service.",
+        "Three facts, three owners. The feed needs more than one publisher."
+      ],
+      [
+        "Stock is a component, not a column. Everything else asks it.",
+        "Sixty-eight percent of baskets are abandoned. Something has to give those units back."
+      ],
+      [
+        "Four hundred thousand reads of one document is one key.",
+        "Forty thousand attempts at two hundred units is a line. Draw the line and everyone gets an answer."
+      ]
+    ],
+    prep: {
+      mins: 18,
+      need: [
+        "A read model is a denormalised copy built for one screen, fed by whoever owns each fact on it, and always slightly behind.",
+        "Freshness is decided per use: a stock count on a browse card can be thirty seconds old, and the same number at the till cannot.",
+        "A hold is a row with an expiry, not a database lock. It survives a crashed checkout and returns the unit by itself.",
+        "Contention on a few rows is not fixed by more capacity. It is fixed by taking the attempts in order somewhere that is built for a queue."
+      ],
+      read: [
+        {
+          t: "Materialised view",
+          src: "Microsoft",
+          href: MS + "materialized-view",
+          why: "The read model in one page, with the staleness written down as a property rather than a bug."
+        },
+        {
+          t: "CQRS",
+          src: "Microsoft",
+          href: MS + "cqrs",
+          why: "Separating the thing that decides from the thing that answers, and what it costs to do so."
+        },
+        {
+          t: "Saga",
+          src: "Microsoft",
+          href: MS + "saga",
+          why: "For the checkout half: a hold, a charge and an order are three steps across three owners."
+        },
+        {
+          t: "Designing Data-Intensive Applications",
+          src: "Kleppmann",
+          href: DDIA2,
+          why: "Chapters 7 and 9 on what a transaction actually promises, which is the ground under the stock question."
+        }
+      ]
+    }
+  };
+
+  // src/content/senior/streaming.ts
+  var HLS = "https://developer.apple.com/streaming/";
+  var OC = "https://openconnect.netflix.com/en/";
+  var streaming = {
+    id: "streaming",
+    level: "senior",
+    title: "Streaming to a million screens",
+    tags: ["CDN", "transcoding", "write volume"],
+    blurb: "Nobody streams video from their own servers. The exercise is working out what you do serve, and what decides which file a phone on a train is sent.",
+    concepts: [
+      {
+        name: "The bytes are not your traffic",
+        text: "A player does not open a stream. It fetches a few seconds of video at a time over ordinary HTTP, from an edge cache, like any other file. Your servers answer the small question of what to fetch and never touch the video.",
+        link: { label: "Netflix Open Connect", href: OC }
+      },
+      {
+        name: "One title is forty files",
+        text: "A 4K master cannot be sent to a phone on a train, and a phone-sized file looks wrong on a television. Every title is encoded into a ladder of resolutions and bitrates, and a manifest lists them so the player can choose and change its mind mid-episode.",
+        link: { label: "HTTP Live Streaming", href: HLS }
+      },
+      {
+        name: "Writes you can afford to lose",
+        text: "A million players each reporting where they are every ten seconds is a hundred thousand writes a second of data nobody would miss. Treat it like the view counter it is, not like an order.",
+        link: { label: "Streaming on the web", href: MDN + "Media/Guides/Streaming" }
+      }
+    ],
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 40, y: 190 },
+        { id: "b2", type: "service", x: 260, y: 190 },
+        { id: "b3", type: "objstore", x: 500, y: 190 }
+      ],
+      edges: [
+        { from: "b1", to: "b2", label: "" },
+        { from: "b2", to: "b3", label: "reads" },
+        { from: "b2", to: "b3", label: "serves" }
+      ]
+    },
+    stages: [
+      {
+        name: "Get out of the way of the bytes",
+        xp: 50,
+        judgeWeight: 0.45,
+        goal: "Your servers stop carrying video.",
+        scenario: "The player asks your API to play an episode and your service streams the file back out of object storage. Forty thousand people are watching, your egress bill is most of the infrastructure spend, and the application servers spend their lives copying bytes.",
+        numbers: [["Concurrent viewers", "40,000"], ["Average bitrate", "4 Mbps"], ["Through your servers", "160 Gbps"], ["Application work per viewer", "almost none"], ["Egress share of the bill", "71%"], ["Entitlement check", "4 ms"]],
+        constraint: "Your service answers who may watch what. It does not carry a single frame.",
+        allowed: ["client", "service", "db", "objstore", "cdn"],
+        checks: [
+          { id: "ask", w: 2, label: "The player asks your service to play something.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "entitled",
+            w: 2,
+            label: "The service checks what this account may watch.",
+            test: function(g) {
+              return g.edge("service", "db", "reads");
+            }
+          },
+          {
+            id: "signed",
+            w: 2,
+            label: "It hands back a link that is scoped and expires.",
+            why: "The whole catalogue is sitting on a CDN. What stops it being public is that a URL only works for a while, for the person who asked.",
+            test: function(g) {
+              return g.edge("service", "client", "presigned URL");
+            },
+            near: function(g) {
+              return g.edge("service", "client") ? "Something comes back from the service. Say what kind of link it is." : "";
+            }
+          },
+          { id: "edge", w: 2, label: "The player fetches the video from the edge.", test: function(g) {
+            return g.link("client", "cdn");
+          } },
+          {
+            id: "origin",
+            w: 2,
+            label: "The edge pulls from object storage on a miss.",
+            test: function(g) {
+              return g.edge("cdn", "objstore", "reads");
+            },
+            near: function(g) {
+              return g.has("cdn") ? "The edge has nowhere to get the file the first time somebody asks for it." : "";
+            }
+          }
+        ],
+        traps: [
+          {
+            id: "bytes",
+            hard: true,
+            label: "No video passes through your service.",
+            test: function(g) {
+              return !g.edge("objstore", "service") && !g.edge("service", "objstore");
+            },
+            detail: function() {
+              return "That arrow is the 160 gigabits. Your service's job is the four milliseconds, not the file.";
+            }
+          }
+        ],
+        review: [
+          { q: "The whole catalogue is now on a CDN. What stops anybody downloading it?", options: [
+            {
+              t: "Nothing about the CDN. The URL is signed and short-lived, and that is the entire control.",
+              ok: true,
+              why: "Worth being clear-eyed about: you have moved from “only my server can read it” to “anyone with a fresh link can”. Real services add encryption on top, and the link is still the first line."
+            },
+            {
+              t: "The CDN only answers requests that came from your player.",
+              why: "Referrer and user-agent checks are a speed bump. Anybody can send those headers."
+            },
+            {
+              t: "The files are in a private bucket, so the CDN is the only thing that can read them.",
+              why: "True and about the origin, not about who can reach the CDN."
+            }
+          ] },
+          { q: "Someone proposes keeping the service in the path but only for the first few seconds, to start playback faster. What is wrong with it?", options: [
+            {
+              t: "The first few seconds are the part everybody requests, so you have kept the busiest slice of the traffic and lost the simplicity.",
+              ok: true,
+              why: "The opening segments of popular titles are precisely what caches best. Keeping them is choosing the worst possible slice to own."
+            },
+            {
+              t: "Nothing much, as long as the service can be scaled out.",
+              why: "You would be scaling out for the one slice of traffic an edge cache would have served from memory."
+            },
+            {
+              t: "It would break the signed URL, since two things would serve the same file.",
+              why: "You could sign both. Owning the hottest bytes is the objection."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 180 },
+            { id: "s2", type: "service", x: 220, y: 60 },
+            { id: "s3", type: "db", x: 460, y: 60 },
+            { id: "s4", type: "cdn", x: 220, y: 300 },
+            { id: "s5", type: "objstore", x: 470, y: 300 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "presigned URL" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s4", to: "s1", label: "serves" },
+            { from: "s4", to: "s5", label: "reads" }
+          ]
+        },
+        debrief: "Five blocks and your application servers do four milliseconds of work per viewer instead of four megabits a second. Everything after this is about the fact that there is only one file, and a phone on a train cannot play it."
+      },
+      {
+        name: "One file is the wrong file",
+        xp: 110,
+        goal: "A ladder of renditions, and something that builds it.",
+        scenario: "The master arrives from the studio as one 4K file. A phone on a train at 600 kbps buffers for two minutes and gives up; a television on fibre gets a picture built for a phone. Nothing in the system turns one file into the forty a player can choose between.",
+        numbers: [["New titles", "90 / week"], ["Master file", "up to 180 GB"], ["Renditions per title", "40"], ["Transcode time", "3-14 hours"], ["Train connection", "600 kbps"], ["Television", "25 Mbps"]],
+        constraint: "One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
+        allowed: ["client", "service", "db", "objstore", "cdn", "queue", "worker", "external"],
+        checks: [
+          {
+            id: "arrive",
+            w: 2,
+            label: "The master lands in object storage from the studio.",
+            test: function(g) {
+              return g.edge("external", "objstore", "uploads");
+            },
+            near: function(g) {
+              return g.has("external") ? "The studio is on the canvas. Say where the master goes." : "";
+            }
+          },
+          {
+            id: "job",
+            w: 2,
+            label: "The service puts a transcode job on a queue.",
+            why: "Fourteen hours of encoding is not something a request waits for, and ninety a week is not something a person starts by hand.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue") && g.link("queue", "worker");
+            }
+          },
+          {
+            id: "encode",
+            w: 2,
+            label: "A worker reads the master and writes the renditions.",
+            test: function(g) {
+              return g.edge("worker", "objstore", "reads") && g.edge("worker", "objstore", "writes");
+            },
+            near: function(g) {
+              return g.edge("worker", "objstore") ? "The worker touches storage one way only. It has to read the master and write the ladder." : "";
+            }
+          },
+          {
+            id: "ladder",
+            w: 2,
+            label: "What exists for a title is written down.",
+            why: "The player needs a list of the renditions and their bitrates before it can choose. That list is data, and the worker is what knows it.",
+            test: function(g) {
+              return g.edge("worker", "db", "writes");
+            }
+          },
+          {
+            id: "ask",
+            w: 2,
+            label: "The player still asks the service, and is still checked.",
+            test: function(g) {
+              return g.edge("client", "service") && g.edge("service", "db", "reads");
+            }
+          },
+          {
+            id: "signed",
+            w: 2,
+            label: "It still hands back a scoped link that expires.",
+            test: function(g) {
+              return g.edge("service", "client", "presigned URL");
+            }
+          },
+          {
+            id: "edge",
+            w: 2,
+            label: "The player still fetches from the edge, which pulls from storage.",
+            test: function(g) {
+              return g.link("client", "cdn") && g.edge("cdn", "objstore", "reads");
+            }
+          }
+        ],
+        traps: [
+          {
+            id: "bytes",
+            hard: true,
+            label: "Still no video through your service.",
+            test: function(g) {
+              return !g.edge("objstore", "service") && !g.edge("service", "objstore");
+            }
+          },
+          {
+            id: "edgeencode",
+            label: "The renditions are not made on the way to a viewer.",
+            test: function(g) {
+              return !g.edge("cdn", "worker") && !g.edge("worker", "cdn");
+            },
+            detail: function() {
+              return "Encoding takes hours. It cannot happen between a player asking and a player playing.";
+            }
+          }
+        ],
+        review: [
+          { q: "Who picks the rendition?", options: [
+            {
+              t: "The player, continuously, from the list in the manifest, based on how fast the last segments arrived.",
+              ok: true,
+              why: "This is why the server side is so simple. Your job is to publish what exists; the client is the only thing that knows what the train is doing."
+            },
+            {
+              t: "Your service, from the device type and the account's plan.",
+              why: "Both are inputs to what you allow. Neither knows the connection dropped forty seconds into the episode."
+            },
+            {
+              t: "The CDN, which measures the connection and serves the right file.",
+              why: "The edge serves the file that was asked for. It has no view of the session."
+            }
+          ] },
+          { q: "Forty renditions per title and ninety titles a week. What is the cost nobody counted?", options: [
+            {
+              t: "Storage and the encode itself, forever, for renditions most titles will never have anybody request.",
+              ok: true,
+              why: "The ladder is cheap to specify and expensive to keep. Most catalogues end up encoding fewer rungs for the long tail and the full ladder for the top few hundred titles."
+            },
+            {
+              t: "The CDN cache, which now has forty times as many objects to hold.",
+              why: "It holds what is requested. A rendition nobody plays is never cached."
+            },
+            {
+              t: "The manifest, which grows with every rendition.",
+              why: "It is a few kilobytes of text."
+            }
+          ] },
+          { q: "A title is live and somebody finds the 1080p rendition is broken. What does the design let you do?", options: [
+            {
+              t: "Take that rung out of the manifest, and players pick another one on their next segment.",
+              ok: true,
+              why: "Because the choice is published rather than decided, withdrawing one option is a data change with no deploy and no interruption."
+            },
+            {
+              t: "Re-encode it and let the CDN pick up the new version.",
+              why: "You will want to, and meanwhile the edge is serving the broken one under the same URL until it expires."
+            },
+            {
+              t: "Point the broken rung's URL at the 720p file.",
+              why: "Now a player that asked for 1080p gets something else of a different size, which is how you get a decoder error instead of a lower picture."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 180 },
+            { id: "s2", type: "service", x: 200, y: 60 },
+            { id: "s3", type: "db", x: 420, y: 60 },
+            { id: "s4", type: "cdn", x: 200, y: 300 },
+            { id: "s5", type: "objstore", x: 430, y: 300 },
+            { id: "s6", type: "queue", x: 16, y: 20 },
+            { id: "s7", type: "worker", x: 620, y: 170 },
+            { id: "s8", type: "external", x: 620, y: 300 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "presigned URL" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s4", to: "s1", label: "serves" },
+            { from: "s4", to: "s5", label: "reads" },
+            { from: "s8", to: "s5", label: "uploads" },
+            { from: "s2", to: "s6", label: "enqueue" },
+            { from: "s6", to: "s7", label: "consumes" },
+            { from: "s7", to: "s5", label: "reads" },
+            { from: "s7", to: "s5", label: "writes" },
+            { from: "s7", to: "s3", label: "writes" }
+          ]
+        },
+        debrief: "The expensive, slow, bursty work is behind a queue, and the result is a list the player reads and acts on. Your service still does four milliseconds per viewer. What it does not yet do is remember where anybody got to."
+      },
+      {
+        name: "Where everyone got to",
+        xp: 160,
+        goal: "A hundred thousand writes a second that nobody would miss.",
+        scenario: "Continue watching is the most used feature in the product. Every player reports its position every ten seconds, which at 1.2 million concurrent viewers is a hundred and twenty thousand writes a second into the same table the catalogue is in. Playback is fine; everything else on that database is not.",
+        numbers: [["Concurrent viewers", "1.2 million"], ["Position report", "every 10 s"], ["Writes", "120,000 / s"], ["Catalogue writes", "12 / s"], ["Acceptable loss", "30 seconds of position"], ["Rows that matter", "one per viewer per title"]],
+        constraint: "Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",
+        allowed: ["client", "service", "db", "objstore", "cdn", "cache", "queue", "worker", "external"],
+        checks: [
+          { id: "report", w: 2, label: "Players report position to a service.", test: function(g) {
+            return g.edge("client", "service");
+          } },
+          {
+            id: "fast",
+            w: 2,
+            label: "The position is written to a store built for that rate.",
+            why: "A hundred and twenty thousand small writes a second against a row per viewer is what an in-memory store does all day and what a relational primary does instead of its job.",
+            test: function(g) {
+              return g.edge("service", "cache", "writes");
+            },
+            near: function(g) {
+              return g.has("cache") ? "The fast store is drawn and nothing writes to it." : "";
+            }
+          },
+          {
+            id: "flush",
+            w: 2,
+            label: "Something moves them into the database in batches.",
+            why: "Memory is where they land and not where they live. Somebody opening the app on a new television next month needs the position to still exist.",
+            test: function(g) {
+              return g.count("worker") >= 2 && g.edge("worker", "cache", "reads") && g.edge("worker", "db", "writes");
+            },
+            near: function(g) {
+              return g.edge("worker", "cache", "reads") ? "Something reads the positions and nothing writes them down." : "";
+            }
+          },
+          {
+            id: "resume",
+            w: 2,
+            label: "Reading where you got to checks the fast store.",
+            why: "The last thirty seconds exist only there. A resume that reads the database alone sends people back half a minute every time.",
+            test: function(g) {
+              return g.edge("service", "cache", "reads");
+            }
+          },
+          {
+            id: "play",
+            w: 2,
+            label: "Playback still works: checked, signed, served from the edge.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "client", "presigned URL") && g.link("client", "cdn") && g.edge("cdn", "objstore", "reads");
+            }
+          },
+          {
+            id: "encode",
+            w: 2,
+            label: "Transcoding still runs behind a queue.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue") && g.link("queue", "worker") && g.edge("worker", "objstore", "writes");
+            }
+          },
+          { id: "arrive", w: 1, label: "Masters still arrive from the studio.", test: function(g) {
+            return g.edge("external", "objstore", "uploads");
+          } }
+        ],
+        traps: [
+          {
+            id: "bytes",
+            hard: true,
+            label: "Still no video through your service.",
+            test: function(g) {
+              return !g.edge("objstore", "service") && !g.edge("service", "objstore");
+            }
+          },
+          {
+            id: "posdb",
+            label: "Position reports do not go straight into the catalogue database.",
+            test: function(g) {
+              return !g.edge("service", "db", "writes");
+            },
+            detail: function() {
+              return "A write arrow from the service to the database is the hundred and twenty thousand a second, back where they started.";
+            }
+          }
+        ],
+        review: [
+          { q: "The fast store restarts at peak and loses what has not been flushed. How bad is that?", options: [
+            {
+              t: "Up to thirty seconds of position for whoever was watching, which is what the brief says you may lose, and it is the reason this design is allowed.",
+              ok: true,
+              why: "The tolerance in the requirement is what buys the design. Check the arithmetic against the budget rather than assuming a loss is fine."
+            },
+            {
+              t: "Serious. People resuming an episode would jump back to the start.",
+              why: "Back to the last flush, which is seconds, not the start."
+            },
+            {
+              t: "Not a problem, since the store can be made durable.",
+              why: "It can, and you would pay for durability on all 120,000 writes a second to protect thirty seconds of a progress bar."
+            }
+          ] },
+          { q: "Why not send position reports through a queue, as you did for transcoding?", options: [
+            {
+              t: "You could, and it buys you nothing here: the work is a single tiny write, and the queue would be another hundred thousand messages a second to run.",
+              ok: true,
+              why: "A queue is for work that is slow, bursty or must not be lost. This is fast, steady, and allowed to be lost."
+            },
+            {
+              t: "A queue cannot sustain a hundred thousand messages a second.",
+              why: "Several can, comfortably. The question is what you would gain."
+            },
+            {
+              t: "The ordering would be wrong, so an older position could overwrite a newer one.",
+              why: "A real hazard, and it exists in the direct write too. The position carries a timestamp either way."
+            }
+          ] },
+          { q: "Three stages in, what is the single point of failure for watching something?", options: [
+            {
+              t: "The service that checks entitlement and signs the link. Nothing plays without it, and it is the only thing left in the path.",
+              ok: true,
+              why: "Everything else was deliberately moved out of the way, which concentrates the risk in a small, cheap, easily replicated component. That is a good place for it to be."
+            },
+            {
+              t: "The CDN, which serves every byte anybody watches.",
+              why: "It is the biggest dependency and the one most likely to be several providers already."
+            },
+            {
+              t: "The object store, since the edge pulls from it.",
+              why: "On a miss. For anything popular, the edge has not asked it in hours."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 180 },
+            { id: "s2", type: "service", x: 190, y: 60 },
+            { id: "s3", type: "db", x: 420, y: 20 },
+            { id: "s4", type: "cdn", x: 190, y: 300 },
+            { id: "s5", type: "objstore", x: 430, y: 300 },
+            { id: "s6", type: "queue", x: 16, y: 20 },
+            { id: "s7", type: "worker", x: 630, y: 300 },
+            { id: "s8", type: "external", x: 630, y: 180 },
+            { id: "s9", type: "cache", x: 420, y: 140 },
+            { id: "s10", type: "worker", x: 620, y: 20 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "presigned URL" },
+            { from: "s2", to: "s3", label: "reads" },
+            { from: "s4", to: "s1", label: "serves" },
+            { from: "s4", to: "s5", label: "reads" },
+            { from: "s8", to: "s5", label: "uploads" },
+            { from: "s2", to: "s6", label: "enqueue" },
+            { from: "s6", to: "s7", label: "consumes" },
+            { from: "s7", to: "s5", label: "reads" },
+            { from: "s7", to: "s5", label: "writes" },
+            { from: "s7", to: "s3", label: "writes" },
+            { from: "s2", to: "s9", label: "writes" },
+            { from: "s2", to: "s9", label: "reads" },
+            { from: "s10", to: "s9", label: "reads" },
+            { from: "s10", to: "s3", label: "writes" }
+          ]
+        },
+        debrief: "The product's busiest write is now a number in memory that somebody tidies up every half minute, and the catalogue database is back to twelve writes a second. The pattern is the same one the view counter taught: find out what you are allowed to lose, then spend nothing protecting it."
+      }
+    ],
+    hints: [
+      [
+        "Your service answers a question. Something else sends the file.",
+        "The edge needs somewhere to get the file the first time it is asked."
+      ],
+      [
+        "The master arrives from outside. One file has to become many.",
+        "Fourteen hours of encoding does not happen inside a request, and the player needs a list of what came out."
+      ],
+      [
+        "A hundred and twenty thousand writes a second does not belong on the catalogue's primary.",
+        "Memory is where they land. Something has to move them somewhere they survive."
+      ]
+    ],
+    prep: {
+      mins: 17,
+      need: [
+        "A player fetches a few seconds of video at a time over ordinary HTTP, so video delivery is file serving and belongs on an edge cache.",
+        "Adaptive bitrate: a title is encoded into a ladder of renditions, listed in a manifest, and the player chooses between them as the connection changes.",
+        "A signed, short-lived URL is what stands between a paying viewer and a public catalogue sitting on a CDN.",
+        "Position reports are high-volume, low-value writes. The tolerance for losing some is what lets them go somewhere cheap."
+      ],
+      read: [
+        {
+          t: "HTTP Live Streaming",
+          src: "Apple",
+          href: HLS,
+          why: "The manifest, the segments and the ladder, from the format most players speak."
+        },
+        {
+          t: "Streaming on the web",
+          src: "MDN",
+          href: MDN + "Media/Guides/Streaming",
+          why: "What the browser is actually doing, and why it is requests rather than a stream."
+        },
+        {
+          t: "Open Connect",
+          src: "Netflix",
+          href: OC,
+          why: "How far the “serve it from the edge” answer goes when the edge is appliances inside the network operators."
+        },
+        {
+          t: "Content delivery networks",
+          src: "Microsoft",
+          href: MSB + "cdn",
+          why: "Cache keys, expiry and invalidation, which is where most CDN bugs live."
+        }
+      ]
+    }
+  };
+
+  // src/content/senior/two-systems.ts
+  var STRANGLER = "https://martinfowler.com/bliki/StranglerFigApplication.html";
+  var BBA = "https://martinfowler.com/bliki/BranchByAbstraction.html";
+  var NEWMAN = "https://samnewman.io/books/monolith-to-microservices/";
+  var twoSystems = {
+    id: "two-systems",
+    level: "senior",
+    title: "Two systems, one product",
+    tags: ["migration", "dual running", "reversibility"],
+    blurb: "Carving one capability out is a project. Living with the monolith and three new services both serving customers for eighteen months is the job.",
+    concepts: [
+      {
+        name: "The transition is the design",
+        text: "Most writing about migration describes the start and the end. The eighteen months in between is where the product actually lives, and it is a system of its own: two codebases, two databases, one customer who should not be able to tell.",
+        link: { label: "Monolith to Microservices", href: NEWMAN }
+      },
+      {
+        name: "Nobody asks the other for a session",
+        text: "The first thing both systems need is the same answer to who is calling. Done at the edge, once, it is a header both of them trust. Done by one asking the other, the new service is down whenever the monolith is.",
+        link: { label: "Strangler fig", href: STRANGLER }
+      },
+      {
+        name: "You have to be able to get back",
+        text: "Moving a route is only reversible if going back does not lose what was written while it was moved. That means both systems hear about every change, not only the one that happens to be serving today.",
+        link: { label: "Branch by abstraction", href: BBA }
+      }
+    ],
+    /* Two front doors, two sessions, and each system reaching into the other. */
+    seed: {
+      blocks: [
+        { id: "b1", type: "client", x: 16, y: 170 },
+        { id: "b2", type: "service", x: 200, y: 60 },
+        { id: "b3", type: "service", x: 200, y: 290 },
+        { id: "b4", type: "db", x: 440, y: 60 },
+        { id: "b5", type: "db", x: 440, y: 290 }
+      ],
+      edges: [
+        { from: "b1", to: "b2", label: "" },
+        { from: "b1", to: "b3", label: "" },
+        { from: "b2", to: "b4", label: "reads" },
+        { from: "b2", to: "b4", label: "writes" },
+        { from: "b3", to: "b5", label: "reads" },
+        { from: "b3", to: "b5", label: "writes" },
+        { from: "b3", to: "b2", label: "" }
+      ]
+    },
+    stages: [
+      {
+        name: "One answer to who you are",
+        xp: 50,
+        judgeWeight: 0.45,
+        goal: "Two systems, one front door, one session.",
+        scenario: "The monolith and the first new service are both live. Each has its own address and its own idea of a session, so a customer who moves between them signs in twice, and the new service asks the monolith to validate every request it gets.",
+        numbers: [["Systems serving customers", "2"], ["Addresses on the internet", "2"], ["Sign-ins per visit", "up to 2"], ["Session checks into the monolith", "4,100 / s"], ["New service's uptime", "capped by the monolith's"], ["Months of this ahead", "18"]],
+        constraint: "One front door. One place decides who the caller is, and neither system asks the other.",
+        allowed: ["client", "gateway", "service", "db", "cache"],
+        checks: [
+          {
+            id: "door",
+            w: 2,
+            label: "Customers reach both systems through one front door.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.count("service") >= 2 && g.edgeCount("gateway", "service") >= 2;
+            },
+            near: function(g) {
+              return g.has("gateway") ? "The door is there and it does not reach both systems." : "";
+            }
+          },
+          {
+            id: "sess",
+            w: 2,
+            label: "The door checks the session against one shared store.",
+            why: "Done here, the answer is a header both systems trust. Done in either system, the other one has to ask it.",
+            test: function(g) {
+              return g.edge("gateway", "cache", "reads");
+            },
+            near: function(g) {
+              return g.link("gateway", "cache") ? "The door reaches the session store. Say that it reads it." : "";
+            }
+          },
+          {
+            id: "own",
+            w: 2,
+            label: "Each system keeps its own database.",
+            why: "Two services and one schema is the arrangement the migration exists to leave. Sharing it now means never finishing.",
+            test: function(g) {
+              return g.count("db") >= 2 && g.everyOf("db", function(id) {
+                return g.anyLink(id, "service");
+              });
+            }
+          },
+          {
+            id: "write",
+            w: 2,
+            label: "Both systems still read and write their own data.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          { id: "answer", w: 1, label: "The door answers the customer.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "direct",
+            hard: true,
+            label: "Neither system has an address of its own.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            },
+            detail: function() {
+              return "A system a customer can reach without the door is a system with its own session problem again.";
+            }
+          },
+          {
+            id: "askother",
+            label: "Neither system asks the other who the caller is.",
+            test: function(g) {
+              return !g.edge("service", "service");
+            },
+            detail: function() {
+              return "That arrow is the 4,100 session checks a second, and it is why the new service cannot be up while the monolith is down.";
+            }
+          }
+        ],
+        review: [
+          { q: "Why is the session check at the door rather than in a shared library both systems use?", options: [
+            {
+              t: "A library has to be released into both, and the monolith's release cycle is the one you are trying to stop waiting for.",
+              ok: true,
+              why: "The whole point of the eighteen months is to decouple the deploys. A shared library quietly recouples them at exactly the layer everything depends on."
+            },
+            {
+              t: "A library cannot validate a token without a network call anyway.",
+              why: "It often can, with a signed token. The coupling is the objection, not the mechanics."
+            },
+            {
+              t: "Two copies of the validation logic would drift apart.",
+              why: "One library is one copy. The problem is that changing it means two releases."
+            }
+          ] },
+          { q: "The new service is faster and more available than the monolith. After this stage, is it?", options: [
+            {
+              t: "It can be, which it could not before: nothing in its path depends on the monolith being up.",
+              ok: true,
+              why: "Before this, the new service's availability was the product of both. Removing that one arrow is the whole of what this stage bought."
+            },
+            {
+              t: "No. The front door is shared, so they still fail together.",
+              why: "They share a dependency, and it is a small one you control, not a decade-old application."
+            },
+            {
+              t: "Yes, and it also means the monolith can be taken down for maintenance.",
+              why: "For routes the monolith does not serve. It is still serving most of them."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 170 },
+            { id: "s2", type: "gateway", x: 190, y: 170 },
+            { id: "s3", type: "service", x: 380, y: 40 },
+            { id: "s4", type: "service", x: 380, y: 290 },
+            { id: "s5", type: "db", x: 620, y: 40 },
+            { id: "s6", type: "db", x: 620, y: 290 },
+            { id: "s7", type: "cache", x: 190, y: 330 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s4", label: "" },
+            { from: "s2", to: "s7", label: "reads" },
+            { from: "s3", to: "s5", label: "reads" },
+            { from: "s3", to: "s5", label: "writes" },
+            { from: "s4", to: "s6", label: "reads" },
+            { from: "s4", to: "s6", label: "writes" }
+          ]
+        },
+        debrief: "One arrow removed and one added. The new service's availability is no longer the monolith's availability multiplied by its own, which is the difference between a migration that gets easier and one that gets heavier."
+      },
+      {
+        name: "One page, two systems",
+        xp: 110,
+        goal: "A screen made of data from both.",
+        scenario: "The account page shows invoices, which the monolith owns, and orders, which the new service owns. Today the new service fetches each invoice over HTTP while the customer waits, which is slow, and which fails the whole page whenever the monolith is slow.",
+        numbers: [["Account page opens", "2,800 / s"], ["Invoice calls per open", "up to 30"], ["Monolith p99", "1,400 ms"], ["Account page p99", "6,200 ms"], ["Invoice changes", "40 / s"], ["Staleness allowed on the page", "60 seconds"]],
+        constraint: "No synchronous call from one system into the other while a customer is waiting. Whoever needs the other's data keeps a copy and is told when it changes.",
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker"],
+        checks: [
+          {
+            id: "door",
+            w: 2,
+            label: "Both systems are still behind the one door.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.edgeCount("gateway", "service") >= 2;
+            }
+          },
+          { id: "sess", w: 2, label: "The door still checks the session.", test: function(g) {
+            return g.edge("gateway", "cache", "reads");
+          } },
+          {
+            id: "publish",
+            w: 2,
+            label: "The monolith publishes what changed.",
+            why: "It does not have to be rewritten to do this. A row of code after the commit, or a reader of its own change log, is enough to start.",
+            test: function(g) {
+              return g.edge("service", "queue", "enqueue");
+            },
+            near: function(g) {
+              return g.has("queue") ? "The stream is drawn and nothing is published onto it." : "";
+            }
+          },
+          {
+            id: "apply",
+            w: 2,
+            label: "A worker applies those changes into the other system's database.",
+            test: function(g) {
+              return g.link("queue", "worker") && g.edge("worker", "db", "writes");
+            }
+          },
+          {
+            id: "own",
+            w: 2,
+            label: "Each system still has its own database.",
+            test: function(g) {
+              return g.count("db") >= 2 && g.everyOf("db", function(id) {
+                return g.anyLink(id, "service");
+              });
+            }
+          },
+          {
+            id: "local",
+            w: 2,
+            label: "The page is served from the serving system's own store.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          { id: "answer", w: 1, label: "The door still answers.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "direct",
+            hard: true,
+            label: "Still neither system has an address of its own.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            }
+          },
+          {
+            id: "sync",
+            hard: true,
+            label: "Neither system calls the other inside a customer's request.",
+            test: function(g) {
+              return !g.edge("service", "service");
+            },
+            detail: function() {
+              return "That arrow is the thirty invoice calls and the 6.2 second page. The copy is what replaces it.";
+            }
+          }
+        ],
+        review: [
+          { q: "The copy can be sixty seconds stale. An invoice is paid and the account page still says unpaid. Who decided that was acceptable?", options: [
+            {
+              t: "Whoever wrote the sixty seconds into the brief, and it has to be written down somewhere a product person agreed to.",
+              ok: true,
+              why: "Staleness is a product decision wearing an engineering hat. The number belongs in the requirements, not in a worker's retry interval."
+            },
+            {
+              t: "Nobody needs to. A minute is inside what anyone would notice.",
+              why: "For an invoice somebody just paid, a minute is exactly what they are staring at."
+            },
+            {
+              t: "The engineer who chose the queue, since it determines the lag.",
+              why: "They determine whether the number is met. They should not be the one choosing it."
+            }
+          ] },
+          { q: "Why have the new service hold a copy of invoices, rather than the gateway calling both and merging?", options: [
+            {
+              t: "Both are real designs. The copy survives the monolith being down; composing at the door does not, and it puts product logic in the front door.",
+              ok: true,
+              why: "Composition at the edge is simpler and keeps the coupling. A copy is more machinery and is the one that lets the new system outlive the old one."
+            },
+            {
+              t: "Composing at the gateway would be too slow at 2,800 a second.",
+              why: "It would be about as fast as the slowest of the two, which is the actual objection: it is as available as the slowest too."
+            },
+            {
+              t: "A gateway cannot merge two responses.",
+              why: "Plenty do. Whether it should is the question."
+            }
+          ] },
+          { q: "Eighteen months of the monolith publishing changes. What does that oblige you to keep doing?", options: [
+            {
+              t: "Treating the published shape as a contract, including every time somebody changes a column in the monolith.",
+              ok: true,
+              why: "The stream is now a public interface of a system nobody thought had one. This is the ongoing tax of the transition, and it is why the shape published should not be the table."
+            },
+            {
+              t: "Keeping the worker's throughput ahead of 40 changes a second.",
+              why: "Real and easy. Forty a second is nothing."
+            },
+            {
+              t: "Replaying the whole stream whenever the copy's schema changes.",
+              why: "You will want a replay available, and it is a tool rather than an obligation."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 170 },
+            { id: "s2", type: "gateway", x: 190, y: 170 },
+            { id: "s3", type: "service", x: 380, y: 40 },
+            { id: "s4", type: "service", x: 380, y: 290 },
+            { id: "s5", type: "db", x: 620, y: 40 },
+            { id: "s6", type: "db", x: 620, y: 290 },
+            { id: "s7", type: "cache", x: 190, y: 330 },
+            { id: "s8", type: "queue", x: 380, y: 170 },
+            { id: "s9", type: "worker", x: 16, y: 20 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s4", label: "" },
+            { from: "s2", to: "s7", label: "reads" },
+            { from: "s3", to: "s5", label: "reads" },
+            { from: "s3", to: "s5", label: "writes" },
+            { from: "s4", to: "s6", label: "reads" },
+            { from: "s4", to: "s6", label: "writes" },
+            { from: "s3", to: "s8", label: "enqueue" },
+            { from: "s8", to: "s9", label: "consumes" },
+            { from: "s9", to: "s6", label: "writes" }
+          ]
+        },
+        debrief: "The account page now reads one database, and the price is a copy that is up to a minute behind and a published shape the monolith's team has to keep. That trade is the transition in miniature: less coupling at runtime, more agreement at design time."
+      },
+      {
+        name: "How you get back",
+        xp: 160,
+        goal: "Moving a route has to be reversible.",
+        scenario: "Checkout moved to the new service on a Thursday and was wrong by Friday lunchtime. Rolling back meant a deploy, and the four hours of orders the new service had written were not in the monolith, so finance spent a week on it. The next route is bigger.",
+        numbers: [["Routes still to move", "26"], ["Time to roll back", "one deploy, 40 minutes"], ["Orders stranded in the rollback", "3,900"], ["Days of reconciliation", "6"], ["Routes moved so far", "4"], ["Appetite for the next one", "low"]],
+        constraint: "Which system serves a route is read at request time, not deployed. Both systems hear every change, so going back loses nothing.",
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "dlq"],
+        checks: [
+          {
+            id: "door",
+            w: 2,
+            label: "Both systems are still behind the one door.",
+            test: function(g) {
+              return g.edge("client", "gateway") && g.edgeCount("gateway", "service") >= 2;
+            }
+          },
+          {
+            id: "switch",
+            w: 2,
+            label: "The door reads which system serves a route, and can write it.",
+            why: "A rollback that takes a deploy takes forty minutes, so nobody tries a route on a Friday. A rollback that is a value in a store takes a second, so people move routes often, which is how twenty-six of them get done.",
+            test: function(g) {
+              return g.edge("gateway", "cache", "reads") && g.edge("gateway", "cache", "writes");
+            },
+            near: function(g) {
+              return g.edge("gateway", "cache", "reads") ? "The door reads the switch. Something has to be able to change it without a deploy." : "";
+            }
+          },
+          {
+            id: "bothpub",
+            w: 2,
+            label: "Both systems publish their changes onto the stream.",
+            why: "While a route is moved, only one of them is writing. If only one of them ever publishes, going back means the other has a hole exactly the size of the experiment.",
+            test: function(g) {
+              return g.edgeCount("service", "queue") >= 2;
+            },
+            near: function(g) {
+              return g.edge("service", "queue", "enqueue") ? "One system publishes. Going back needs the other one to have been listening." : "";
+            }
+          },
+          {
+            id: "bothapply",
+            w: 2,
+            label: "Each system applies what the other published.",
+            test: function(g) {
+              return g.count("worker") >= 2 && g.edgeCount("worker", "db") >= 2;
+            },
+            near: function(g) {
+              return g.count("worker") === 1 ? "One worker fills one copy. The other direction needs its own." : "";
+            }
+          },
+          {
+            id: "own",
+            w: 2,
+            label: "Each system still has its own database.",
+            test: function(g) {
+              return g.count("db") >= 2 && g.everyOf("db", function(id) {
+                return g.anyLink(id, "service");
+              });
+            }
+          },
+          {
+            id: "local",
+            w: 2,
+            label: "Each still serves from its own store.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            }
+          },
+          {
+            id: "dead",
+            w: 1,
+            label: "A change that cannot be applied leaves the stream.",
+            why: "A stuck message here stops one system hearing about the other, which is the thing the rollback depends on. It has to be loud.",
+            test: function(g) {
+              return g.link("queue", "dlq") || g.link("worker", "dlq");
+            }
+          },
+          { id: "answer", w: 1, label: "The door still answers.", test: function(g) {
+            return g.edge("gateway", "client");
+          } }
+        ],
+        traps: [
+          {
+            id: "direct",
+            hard: true,
+            label: "Still neither system has an address of its own.",
+            test: function(g) {
+              return !g.edge("client", "service");
+            }
+          },
+          {
+            id: "sync",
+            hard: true,
+            label: "Still neither system calls the other inside a customer's request.",
+            test: function(g) {
+              return !g.edge("service", "service");
+            }
+          }
+        ],
+        review: [
+          { q: "Both systems now publish and both apply. What have you built, and what is the danger in it?", options: [
+            {
+              t: "Two-way replication between two schemas, which can loop and can conflict if both ever write the same thing.",
+              ok: true,
+              why: "The switch is what keeps it safe: exactly one side serves a route at a time, so there is one writer. That invariant is now load-bearing, and it is a value in a cache."
+            },
+            {
+              t: "A distributed transaction, which will not scale to 26 routes.",
+              why: "Nothing here is transactional. Each side applies what it hears, late."
+            },
+            {
+              t: "An event-sourced system, so the stream is now the record.",
+              why: "The databases are still the record. The stream carries changes between them."
+            }
+          ] },
+          { q: "What makes a route safe to move on a Tuesday afternoon?", options: [
+            {
+              t: "That you have moved one before, gone back, and found nothing missing afterwards. The rehearsal is the control.",
+              ok: true,
+              why: "Reversibility you have not exercised is a belief. Move something small, roll it back, reconcile, and only then move checkout."
+            },
+            {
+              t: "That the switch can be flipped in a second.",
+              why: "Necessary and not sufficient. Flipping back fast still leaves whatever the other side did not hear about."
+            },
+            {
+              t: "That both systems pass the same test suite for that route.",
+              why: "Good practice, and it says nothing about what happens to the data written in between."
+            }
+          ] },
+          { q: "Eighteen months in, four routes left, and the business asks to stop here. What is the honest position?", options: [
+            {
+              t: "That stopping is a decision to run this machinery forever, and it is sometimes the right one, but it has to be chosen rather than drifted into.",
+              ok: true,
+              why: "Half-finished migrations are the normal outcome. The cost is two systems, a stream between them and a switch, kept working by people who were told it was temporary."
+            },
+            {
+              t: "That the remaining four are the hardest, so stopping now gets most of the benefit for none of the pain.",
+              why: "Often true about the effort and wrong about the benefit: the capability you cannot move is usually the one holding everything else."
+            },
+            {
+              t: "That the migration must be finished, because dual running is a liability.",
+              why: "It is a liability with a cost you can measure. Measure it and let the business decide."
+            }
+          ] }
+        ],
+        solution: {
+          blocks: [
+            { id: "s1", type: "client", x: 16, y: 170 },
+            { id: "s2", type: "gateway", x: 190, y: 170 },
+            { id: "s3", type: "service", x: 380, y: 40 },
+            { id: "s4", type: "service", x: 380, y: 290 },
+            { id: "s5", type: "db", x: 620, y: 40 },
+            { id: "s6", type: "db", x: 620, y: 290 },
+            { id: "s7", type: "cache", x: 190, y: 330 },
+            { id: "s8", type: "queue", x: 380, y: 170 },
+            { id: "s9", type: "worker", x: 16, y: 20 },
+            { id: "s10", type: "worker", x: 190, y: 20 },
+            { id: "s11", type: "dlq", x: 620, y: 170 }
+          ],
+          edges: [
+            { from: "s1", to: "s2", label: "" },
+            { from: "s2", to: "s1", label: "returns" },
+            { from: "s2", to: "s3", label: "" },
+            { from: "s2", to: "s4", label: "" },
+            { from: "s2", to: "s7", label: "reads" },
+            { from: "s2", to: "s7", label: "writes" },
+            { from: "s3", to: "s5", label: "reads" },
+            { from: "s3", to: "s5", label: "writes" },
+            { from: "s4", to: "s6", label: "reads" },
+            { from: "s4", to: "s6", label: "writes" },
+            { from: "s3", to: "s8", label: "enqueue" },
+            { from: "s4", to: "s8", label: "enqueue" },
+            { from: "s8", to: "s9", label: "consumes" },
+            { from: "s8", to: "s10", label: "consumes" },
+            { from: "s9", to: "s6", label: "writes" },
+            { from: "s10", to: "s5", label: "writes" },
+            { from: "s9", to: "s11", label: "on failure" }
+          ]
+        },
+        debrief: "The switch is a value and the stream runs both ways, so moving a route is a thing you do on a Tuesday and undo before lunch. Nothing here is elegant: it is two systems, a stream and a flag, kept honest by one rule, that exactly one side serves a route at a time. That rule is what you would write at the top of the runbook."
+      }
+    ],
+    hints: [
+      [
+        "Two addresses and two sessions. One of each is the stage.",
+        "An arrow from one system to the other is the availability problem."
+      ],
+      [
+        "Thirty calls into the monolith while somebody waits. The copy replaces them.",
+        "Whoever serves the page reads its own database."
+      ],
+      [
+        "A rollback that needs a deploy is a rollback nobody does on a Friday.",
+        "While a route is moved, only one side is writing. The other side still needs to hear about it."
+      ]
+    ],
+    prep: {
+      mins: 18,
+      need: [
+        "Dual running: the old system and the new one both serve customers for a long time, and that period is a design in its own right.",
+        "Identity at the edge: one place decides who the caller is, so neither system depends on the other to answer a request.",
+        "A system that needs another's data keeps a copy fed by a stream, rather than calling it while a customer waits.",
+        "Reversibility means both the routing decision and the data: a switch you can flip, and no writes stranded on the side you left."
+      ],
+      read: [
+        {
+          t: "Strangler fig application",
+          src: "Fowler",
+          href: STRANGLER,
+          why: "The name and the shape, including the warning about the part nobody budgets for."
+        },
+        {
+          t: "Branch by abstraction",
+          src: "Fowler",
+          href: BBA,
+          why: "How to have both implementations live at once and switch between them without a long-lived branch."
+        },
+        {
+          t: "Anti-corruption layer",
+          src: "Microsoft",
+          href: MS + "anti-corruption-layer",
+          why: "What to put between the new model and the old one's shapes, so the old schema does not leak into the new service."
+        },
+        {
+          t: "Monolith to Microservices",
+          src: "Newman",
+          href: NEWMAN,
+          why: "The book on this specific eighteen months, including when the answer is not to do it."
         }
       ]
     }
@@ -12285,10 +14443,14 @@ footer.foot a {
     webhooks,
     search,
     tenants,
+    feed,
     strangler,
     ledger,
     saga,
-    whoReadIt
+    whoReadIt,
+    marketplace,
+    streaming,
+    twoSystems
   ];
   var PICKS = [
     broker,
@@ -14417,8 +16579,7 @@ footer.foot a {
       items: [
         { t: "Zero-downtime schema change", s: "Add a NOT NULL column to a 400 million row table while the site keeps serving." },
         { t: "Scheduled and recurring work", s: "Nightly billing that must not run twice, must catch up after a six-hour outage, and must not stampede at midnight." },
-        { t: "Finding out what broke", s: "Two percent of requests fail and nobody can say which dependency. Logs, traces, an SLO and an alert that means something." },
-        { t: "The feed", s: "Nine hundred people follow an average account and two million follow one of them. Build the timeline for both." }
+        { t: "Finding out what broke", s: "Two percent of requests fail and nobody can say which dependency. Logs, traces, an SLO and an alert that means something." }
       ]
     },
     {
@@ -14428,10 +16589,7 @@ footer.foot a {
         { t: "Overselling the last unit", s: "Checkout works and Black Friday oversold 240 items. Add reservation without holding a lock through a ten-minute checkout." },
         { t: "One region, and it went down", s: "You run in one region with a nightly backup in another. The business now wants at most fifteen minutes of data loss. Change what you run, and say who declares the failover." },
         { t: "The event five teams depend on", s: "A field in your order-placed event has to change shape. Five teams consume it and two of them you cannot deploy with." },
-        { t: "The bill tripled", s: "Traffic doubled and the bill tripled. The logging pipeline is sixty percent of it. Cut the cost without losing what you need at three in the morning." },
-        { t: "Two systems, one product", s: "The monolith and three new services both serve customers for the next eighteen months. Decide who owns what, and how you get back." },
-        { t: "Streaming to a million screens", s: "Nobody streams video from your servers. Work out what you do serve, and what decides which file a phone on a train is sent." },
-        { t: "The marketplace", s: "Four million listings, sixty thousand sellers. Listings have to come back in forty milliseconds and the orders have to be right." }
+        { t: "The bill tripled", s: "Traffic doubled and the bill tripled. The logging pipeline is sixty percent of it. Cut the cost without losing what you need at three in the morning." }
       ]
     }
   ];
