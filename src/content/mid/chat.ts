@@ -49,6 +49,7 @@ export const chat: Challenge = {
     numbers:[["Concurrent connections","50,000"],["Messages","1.2M / day"],["Peak","400 msg/s"],["Recipients per message","~12"],["Delivery target","under 500 ms"],["History","2 years"]],
     constraint:"Messages are durable before they are delivered. Offline recipients still get a push.",
     allowed:["client", "lb", "conn", "service", "cache", "db", "queue", "worker", "external", "dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"gw",w:2,label:"A socket server holds the open connections.",why:"Fifty thousand sockets is state. Keep it out of the tier you redeploy every day.",link:{label:"The WebSocket API",href:MDN+"API/WebSockets_API"},
         test:function(g){return g.has("conn");}},
@@ -106,6 +107,7 @@ export const chat: Challenge = {
     numbers:[["Concurrent connections","50,000"],["Mobile share","58%"],["Reconnects","1,900 / minute"],["Average gap","4-12 seconds"],["Messages lost per day","~6,000"],["History kept","2 years"]],
     constraint:"The message is already stored. Nothing fetches it when a client comes back.",
     allowed:["client","lb","conn","service","cache","db","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"keep",w:2,label:"The socket server and the live push are still there.",
         test:function(g){return g.has("conn")&&g.edge("conn","client");}},

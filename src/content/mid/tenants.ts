@@ -34,6 +34,7 @@ export const tenants: Challenge = {
     numbers:[["Tenants","400"],["Rows in invoices","31 million"],["Query paths to the tables","3"],["Paths that scope by tenant","1"],["Wrong-tenant incidents","1 (that you know of)"],["Tables with a tenant_id","28"]],
     constraint:"One component reads customer rows. Everything else asks it.",
     allowed:["client","service","db","worker","external"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Customers reach the product through the service.",test:function(g){return g.edge("client","service");}},
       {id:"read",w:2,label:"The service reads the rows.",test:function(g){return g.edge("service","db","reads");}},
@@ -87,6 +88,7 @@ export const tenants: Challenge = {
     numbers:[["Tenants","400"],["Tenants needing separation","1"],["Shared database cost","£900 / month"],["A database each","£36,000 / month"],["One extra database","£400 / month"],["Code paths that change","1"]],
     constraint:"One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
     allowed:["client","service","db","worker","external"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Customers still reach the product through the service.",test:function(g){return g.edge("client","service");}},
       {id:"two",w:2,label:"There are two databases: the shared one and the separated one.",
@@ -148,6 +150,7 @@ export const tenants: Challenge = {
     numbers:[["Documents in the index","31 million"],["Indexes","1"],["Export files per night","400"],["Buckets","1"],["Link expiry","none"],["Staleness allowed","2 minutes"]],
     constraint:"The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",
     allowed:["client","service","db","worker","queue","index","objstore","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Customers still reach the product through the service.",test:function(g){return g.edge("client","service");}},
       {id:"two",w:2,label:"The two databases are still there.",test:function(g){return g.count("db")>=2&&g.edge("service","db","writes");}},

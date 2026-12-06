@@ -24,6 +24,7 @@ export const webhooks: Challenge = {
     numbers:[["Events","2,000 / day"],["Peak","3 / s"],["Crediting an account","40 ms"],["Provider timeout","10 s"],["Repeat deliveries","~1 in 200"],["Provider retries","up to 5"]],
     constraint:"Answer the provider inside its ten second timeout.",
     allowed:["external","service","db"],
+    tolerated:["standby"],
     checks:[
       {id:"recv",w:2,label:"A service receives the event.",test:function(g){return g.has("service");}},
       {id:"call",w:2,label:"The provider posts to that service.",test:function(g){return g.edge("external","service");}},
@@ -65,6 +66,7 @@ export const webhooks: Challenge = {
     numbers:[["Events","40,000 / day"],["Peak","120 / s"],["Crediting an account","900 ms"],["Repeat deliveries","4%"],["Provider timeout","10 s"],["Credit step failures","0.5%"]],
     constraint:"Answer in under a second. A repeat of an event id you already hold changes nothing.",
     allowed:["external","service","db","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"recv",w:2,label:"A service receives the event.",test:function(g){return g.has("service");}},
       {id:"call",w:2,label:"The provider posts to that service.",test:function(g){return g.edge("external","service");}},
@@ -125,6 +127,7 @@ export const webhooks: Challenge = {
     numbers:[["Replayed events","120,000"],["Delivered over","4 minutes"],["Crediting an account","900 ms"],["One worker drains in","30 hours"],["Acceptable delay","1 hour"],["Out of order","~1,100 events"]],
     constraint:"The provider will not slow down and will not re-order. The queue is your only buffer.",
     allowed:["external","service","db","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"recv",w:2,label:"The receiving service and the queue are still there.",test:function(g){return g.has("service")&&g.has("queue");}},
       {id:"seen",w:2,label:"The service still checks the event id before anything else.",

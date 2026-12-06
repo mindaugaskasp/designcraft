@@ -49,6 +49,7 @@ export const readScaling: Challenge = {
     numbers:[["Page views","1.4M / day"],["Peak","90 req/s"],["Product edits","2,000 / day"],["Read / write ratio","50 : 1"],["Primary CPU","85%"],["Price freshness","30 seconds"]],
     constraint:"40,000 products, 6 GB. The data still fits on one machine.",
     allowed:["client", "service", "cache", "replica", "db", "cdn"],
+    tolerated:["standby"],
     checks:[
       {id:"cache",w:2,label:"A cache sits in front of the reads.",test:function(g){return g.edge("service","cache");}},
       {id:"primary",w:2,label:"A primary database exists.",test:function(g){return g.has("db");}},
@@ -97,6 +98,7 @@ export const readScaling: Challenge = {
     numbers:[["Bulk imports","3 / day"],["Products per import","up to 2,000"],["Replication lag during import","15-25 s"],["Cache TTL","10 minutes"],["Price freshness required","30 seconds"],["Reported wrong prices","60+ per import"]],
     constraint:"Keep the replica and keep the cache. What has to change is where the cache refills from.",
     allowed:["client","service","cache","replica","db","cdn"],
+    tolerated:["standby"],
     checks:[
       {id:"cache",w:2,label:"The cache is still in front of the reads.",test:function(g){return g.edge("service","cache");}},
       {id:"inv",w:2,label:"A write still clears the cached product.",test:function(g){return g.edge("service","cache","invalidate");}},

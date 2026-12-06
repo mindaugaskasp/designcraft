@@ -52,6 +52,7 @@ export const flakyDependency: Challenge = {
     numbers:[["Checkout loads","40 req/s peak"],["Rates API p50","180 ms"],["Rates API p99","12,000 ms"],["Rates API errors","2%"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"You need the answer inside the request. A queue does not help here.",
     allowed:["client", "service", "cache", "external", "db", "worker"],
+    tolerated:["standby"],
     checks:[
       {id:"cache",w:2,label:"A cache holds the last good rates.",test:function(g){return g.has("cache");}},
       {id:"readfirst",w:2,label:"Checkout reads the cache.",why:"A rate from yesterday beats a page that never loads.",link:{label:"Cache-Aside",href:MS+"cache-aside"},
@@ -101,6 +102,7 @@ export const flakyDependency: Challenge = {
     numbers:[["Checkout loads","40 req/s peak"],["Bad responses","HTTP 200, empty body"],["Duration before anyone noticed","3 h 10 m"],["Orders shipped free","1,840"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"Checkout must stop depending on a live call it cannot judge.",
     allowed:["client","service","cache","external","db","worker"],
+    tolerated:["standby"],
     checks:[
       {id:"nocall",w:2,label:"Checkout no longer calls the provider itself.",
         why:"If checkout cannot tell whether the answer is right, checkout should not be waiting for it.",

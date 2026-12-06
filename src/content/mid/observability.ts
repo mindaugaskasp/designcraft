@@ -35,6 +35,7 @@ export const observability: Challenge = {
     numbers:[["Services","6"],["Instances","18"],["Bookings","140 / min"],["Failing","2%"],["Log lines","4.1M / h"],["Instances replaced daily","~40"]],
     constraint:"Lines leave the instance as they are written. Searching them is not a thing the booking path waits for.",
     allowed:["client","gateway","service","db","queue","worker","index","objstore","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -98,6 +99,7 @@ export const observability: Challenge = {
     numbers:[["Lines per hour","4.1M"],["Lines for one booking","11"],["Services in the chain","6"],["Companies in the chain","3"],["Time to find one booking","~40 min"],["Bookings phoned in daily","60"]],
     constraint:"The id is minted at the front door and every line carries it, the front door's own lines included.",
     allowed:["client","gateway","service","db","queue","worker","index","objstore","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -162,6 +164,7 @@ export const observability: Challenge = {
     numbers:[["Objective","99.0% of bookings succeed"],["Last 30 days","98.0%"],["Allowance for the month","1,800 failures"],["Spent by day 9","3,600"],["Alerts that fired","0"],["Machine alerts a week","40"]],
     constraint:"The stream feeds more than one consumer. The thing that pages a person does not depend on the search index.",
     allowed:["client","gateway","service","db","queue","worker","index","objstore","external","exchange","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},

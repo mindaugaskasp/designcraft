@@ -33,6 +33,7 @@ export const eventChange: Challenge = {
     numbers:[["Consumers","5"],["Queues","1"],["Orders","22,000 / day"],["Share each team sees","~20%"],["Teams who noticed","1"],["Months like this","9"]],
     constraint:"Every consumer sees every order. A consumer that falls behind does not slow the others down.",
     allowed:["client","service","db","exchange","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"write",w:2,label:"The order is written down before it is published.",
         why:"The event announces something that has happened. Publishing first means announcing an order that may not exist in a second's time.",
@@ -93,6 +94,7 @@ export const eventChange: Challenge = {
     numbers:[["Consumers","5"],["Can deploy with you","3"],["Cannot","2"],["Partner's release train","6 weeks"],["Events a day","22,000"],["Downtime available","none"]],
     constraint:"The new shape is published. Nobody is forced to change on your date, and nobody maintains two publishers.",
     allowed:["client","service","db","exchange","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"write",w:2,label:"The order is still written before it is published.",
         test:function(g){return g.edge("service","db","writes");}},
@@ -161,6 +163,7 @@ export const eventChange: Challenge = {
     numbers:[["Months of the translator","4"],["Teams who say they moved","2"],["Teams you can verify","0"],["Events a day","22,000"],["Queue retention","4 days"],["Replay window wanted","30 days"]],
     constraint:"Every event is kept somewhere it can be sent again. A consumer that rejects one does not lose it.",
     allowed:["client","service","db","exchange","queue","worker","dlq","objstore"],
+    tolerated:["standby"],
     checks:[
       {id:"publish",w:2,label:"Orders still publishes once, to the exchange.",
         test:function(g){return g.edge("service","exchange","enqueue");}},

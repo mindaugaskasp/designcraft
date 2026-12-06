@@ -30,6 +30,7 @@ export const marketplace: Challenge = {
     numbers:[["Listings","4.1 million"],["Sellers","60,000"],["Browse and search","9,000 / s"],["Browse now","1,900 ms"],["Browse target","40 ms"],["Staleness allowed on a card","30 seconds"]],
     constraint:"A browse or a search touches one store. The databases stay the record of what each fact is.",
     allowed:["client","service","db","queue","worker","index","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The app talks to a service.",test:function(g){return g.edge("client","service");}},
       {id:"truth",w:2,label:"Listings are still written to a database.",
@@ -91,6 +92,7 @@ export const marketplace: Challenge = {
     numbers:[["Orders","140,000 / day"],["Peak","90 / s"],["Oversold last month","240 items"],["Checkout length","up to 10 minutes"],["Baskets abandoned","68%"],["Charge the card","600 ms"]],
     constraint:"One component decides whether a unit is available, and nothing else writes stock. A unit is held while the buyer pays, and an abandoned hold comes back by itself.",
     allowed:["client","service","db","queue","worker","index","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The app still talks to a service.",test:function(g){return g.edge("client","service");}},
       {id:"owner",w:2,label:"Stock has a service of its own.",
@@ -171,6 +173,7 @@ export const marketplace: Challenge = {
     numbers:[["Reads of one listing","400,000 / min"],["Buy attempts","40,000 in 11 s"],["Units","200"],["Attempts that can win","0.5%"],["Rows under contention","2"],["What losers see now","a 30 s timeout"]],
     constraint:"The hot listing is served from something that can absorb it. Attempts are taken in order by one thing, and everybody gets an answer quickly, including the 99.5% who lose.",
     allowed:["client","service","db","cache","queue","worker","index","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The app still talks to a service.",test:function(g){return g.edge("client","service");}},
       {id:"hot",w:2,label:"Browse reads the hot listing from a cache, and writes it there.",

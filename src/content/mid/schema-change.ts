@@ -35,6 +35,7 @@ export const schemaChange: Challenge = {
     numbers:[["Rows","400M"],["Writes","310 / s"],["Reads","2,400 / s"],["One big UPDATE","~40 min locked"],["Downtime allowed","none"],["Replication lag budget","5 s"]],
     constraint:"The backfill runs in batches, outside the request path, and survives being stopped.",
     allowed:["client","lb","service","db","replica","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -93,6 +94,7 @@ export const schemaChange: Challenge = {
     numbers:[["Instances","6"],["Deploy window","~20 min"],["Writes in the window","310 / s"],["Cache TTL","90 s"],["Cached rows","1.1M"],["Builds serving at once","2"]],
     constraint:"Both builds keep writing. Neither one may leave a row the other cannot read.",
     allowed:["client","lb","service","db","replica","queue","worker","cache","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The load balancer spreads requests across both builds.",
         test:function(g){return g.edge("client","lb")&&g.edgeCount("lb","service")>=2;},
@@ -158,6 +160,7 @@ export const schemaChange: Challenge = {
     numbers:[["Batches","4,000"],["Batches that failed","3"],["Rows still empty","unknown"],["Builds serving","1"],["Reports on the old column","2"],["Rollback target","under 10 min"]],
     constraint:"A batch that fails is kept, not dropped. The constraint goes on after the count of empty rows is zero, not before.",
     allowed:["client","lb","service","db","replica","queue","worker","cache","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},

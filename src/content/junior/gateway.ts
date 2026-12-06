@@ -48,6 +48,7 @@ export const gateway: Challenge = {
     numbers:[["Calls per screen","14"],["Mobile round trip","~300 ms"],["Time to full screen","4,000 ms"],["Backing services","4"],["Payload actually used","~18%"],["Target","one request, under 800 ms"]],
     constraint:"The services stay as they are. Change what the client talks to.",
     allowed:["client", "gateway", "service", "cache", "db"],
+    tolerated:["standby"],
     checks:[
       {id:"gw",w:2,label:"A gateway sits in front.",test:function(g){return g.has("gateway");}},
       {id:"one",w:2,label:"The client makes one call, to the gateway.",test:function(g){return g.edge("client","gateway");}},
@@ -88,6 +89,7 @@ export const gateway: Challenge = {
     numbers:[["Services behind the gateway","4"],["Three of them","60-120 ms"],["Reviews service","8,000 ms"],["Screen budget","under 1 second"],["Reviews on the screen","a 4.6 star average"],["Migration finishes","in about 6 weeks"]],
     constraint:"You cannot move the service back and you cannot wait six weeks.",
     allowed:["client","gateway","service","cache","db","worker"],
+    tolerated:["standby"],
     checks:[
       {id:"keep",w:2,label:"All four services are still called.",
         why:"The screen still needs that data. Deleting a section is not a speed fix.",

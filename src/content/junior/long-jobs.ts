@@ -48,6 +48,7 @@ export const longJobs: Challenge = {
     numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 s"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
     constraint:"The request that starts an export must return in under a second.",
     allowed:["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"queue",w:2,label:"A queue holds the pending export.",test:function(g){return g.has("queue");}},
       {id:"enq",w:2,label:"The service enqueues the job.",test:function(g){return g.edge("service","queue");}},
@@ -115,6 +116,7 @@ export const longJobs: Challenge = {
     numbers:[["Exports","40 / day"],["File size","40-90 MB"],["Link lifetime today","forever"],["Required lifetime","15 minutes"],["Rows in a full export","200,000"],["Downloads that must pass through your service","none"]],
     constraint:"The file still must not pass through your application servers.",
     allowed:["client","service","queue","worker","db","replica","objstore","cache","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"queue",w:2,label:"The export is still built by a worker off a queue.",
         test:function(g){return g.has("queue")&&g.link("queue","worker");}},

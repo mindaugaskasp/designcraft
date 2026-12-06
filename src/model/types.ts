@@ -152,8 +152,13 @@ export interface Stage {
   judgeWeight?: number;
   /** Everything else on the canvas breaks the hard trap. */
   allowed?: BlockType[];
-  /** Blocks this stage does not ask for and will not punish: a defensible
-   *  habit that belongs to another stage's lesson. Never rewarded. */
+  /* Blocks this stage does not ask for and will not punish. The scoping trap
+   * is for over-building, not for a habit any competent engineer would bring
+   * to a system this size - a failover copy of the database is the usual one.
+   * Nothing listed here is ever rewarded and no check looks for it, so a
+   * diagram that only adds one is a diagram that passed. A stage whose brief
+   * says to build the smallest thing has none, and a block is still
+   * introduced and still graded wherever `allowed` names it. */
   tolerated?: BlockType[];
   traps?: Trap[];
 }

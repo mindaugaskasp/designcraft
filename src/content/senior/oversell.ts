@@ -36,6 +36,7 @@ export const oversell: Challenge = {
     numbers:[["Pairs in the drop","800"],["Checkouts started","4,100"],["Checkout form","up to 10 min"],["Oversold","240"],["Refunds and apologies","£19,000"],["Abandoned checkouts","61%"]],
     constraint:"The stock moves in one short write at the start. Nothing is held open while the customer pays.",
     allowed:["client","lb","service","db","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -96,6 +97,7 @@ export const oversell: Challenge = {
     numbers:[["Attempts","4,100 / s"],["Products in the drop","1"],["Updates that row can take","~800 / s"],["Pairs","800"],["Median wait at peak","9 s"],["Timeouts","34%"]],
     constraint:"Most attempts are answered without touching the row. Whoever gets through is still recorded in the database.",
     allowed:["client","lb","service","db","queue","worker","external","cache","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -166,6 +168,7 @@ export const oversell: Challenge = {
     numbers:[["Charges per drop","800"],["Median","1.9 s"],["99th","91 s"],["Timeouts","2.4%"],["Needing a person","~40"],["Hold window","15 min"]],
     constraint:"No checkout request waits on the provider. A timeout releases nothing until somebody has asked the provider what happened.",
     allowed:["client","lb","service","db","queue","worker","external","cache","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},

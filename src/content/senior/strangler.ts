@@ -24,6 +24,7 @@ export const strangler: Challenge = {
     numbers:[["Requests","900 / s"],["App instances","6"],["Order endpoints","38"],["Callers you control","2 of 5"],["Tables","410"],["Deploys","12 / day"]],
     constraint:"No caller changes a URL. Nothing reaches the app except through the new front door.",
     allowed:["client","gateway","service","db"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"One front door takes every request.",
         why:"A route can only be moved if the caller does not know where it goes.",
@@ -70,6 +71,7 @@ export const strangler: Challenge = {
     numbers:[["Order reads","420 / s"],["Order writes","55 / s"],["Rows to copy","48M"],["Lag budget","2 s"],["Downtime allowed","none"],["Teams involved","2"]],
     constraint:"Writes stay in the old app. Neither service touches the other's database.",
     allowed:["client","gateway","service","db","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The front door is still the only way in.",
         test:function(g){return g.has("gateway")&&g.edge("client","gateway")&&g.onlyVia("client","service","gateway");}},
@@ -129,6 +131,7 @@ export const strangler: Challenge = {
     numbers:[["Order writes","55 / s"],["Old call sites","73"],["Reports","12"],["Cutover window","none"],["Rollback target","under 5 min"],["Dual-write period","0"]],
     constraint:"One owner for order data. The old app asks the new service instead of reading its tables.",
     allowed:["client","gateway","service","db","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The front door is still the only way in.",
         test:function(g){return g.has("gateway")&&g.edge("client","gateway")&&g.onlyVia("client","service","gateway");}},

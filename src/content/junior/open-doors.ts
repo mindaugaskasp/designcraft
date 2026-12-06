@@ -77,6 +77,7 @@ export const openDoors: Challenge = {
     numbers:[["Users","40,000"],["Bookings","6,000 / day"],["Addresses on the internet","2"],["Outsiders with a database login","1"],["Admin tool authentication","its own"],["Last security review","never"]],
     constraint:"One way in from outside. Nobody outside your network holds a login to your data.",
     allowed:["client","gateway","service","db","external"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Customers come in through one front door.",test:function(g){return g.edge("client","gateway");}},
       {id:"fan",w:2,label:"That door reaches both the customer service and the admin one.",
@@ -136,6 +137,7 @@ export const openDoors: Challenge = {
     numbers:[["Reminders","6,000 / day"],["What the job needs","read bookings"],["What its login allows","read and write everything"],["Components sharing that login","4"],["Time to change it","unknown"],["Tables it has touched","2"]],
     constraint:"Each component reaches only what it uses. The reminder job never writes.",
     allowed:["client","gateway","service","db","replica","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The front door and both services are still there.",
         test:function(g){return g.edge("client","gateway")&&g.count("service")>=2;}},

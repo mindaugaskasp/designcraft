@@ -36,6 +36,7 @@ export const twoSystems: Challenge = {
     numbers:[["Systems serving customers","2"],["Addresses on the internet","2"],["Sign-ins per visit","up to 2"],["Session checks into the monolith","4,100 / s"],["New service's uptime","capped by the monolith's"],["Months of this ahead","18"]],
     constraint:"One front door. One place decides who the caller is, and neither system asks the other.",
     allowed:["client","gateway","service","db","cache"],
+    tolerated:["standby"],
     checks:[
       {id:"door",w:2,label:"Customers reach both systems through one front door.",
         test:function(g){return g.edge("client","gateway")&&g.count("service")>=2&&g.edgeCount("gateway","service")>=2;},
@@ -94,6 +95,7 @@ export const twoSystems: Challenge = {
     numbers:[["Account page opens","2,800 / s"],["Invoice calls per open","up to 30"],["Monolith p99","1,400 ms"],["Account page p99","6,200 ms"],["Invoice changes","40 / s"],["Staleness allowed on the page","60 seconds"]],
     constraint:"No synchronous call from one system into the other while a customer is waiting. Whoever needs the other's data keeps a copy and is told when it changes.",
     allowed:["client","gateway","service","db","cache","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"door",w:2,label:"Both systems are still behind the one door.",
         test:function(g){return g.edge("client","gateway")&&g.edgeCount("gateway","service")>=2;}},
@@ -162,6 +164,7 @@ export const twoSystems: Challenge = {
     numbers:[["Routes still to move","26"],["Time to roll back","one deploy, 40 minutes"],["Orders stranded in the rollback","3,900"],["Days of reconciliation","6"],["Routes moved so far","4"],["Appetite for the next one","low"]],
     constraint:"Which system serves a route is read at request time, not deployed. Both systems hear every change, so going back loses nothing.",
     allowed:["client","gateway","service","db","cache","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"door",w:2,label:"Both systems are still behind the one door.",
         test:function(g){return g.edge("client","gateway")&&g.edgeCount("gateway","service")>=2;}},

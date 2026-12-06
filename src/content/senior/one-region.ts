@@ -37,6 +37,7 @@ export const oneRegion: Challenge = {
     numbers:[["Clinics","1,100"],["Notes written","14,000 / day"],["Dump taken","02:00"],["Worst case today","up to 24 h lost"],["What the business will accept","15 min"],["Restore from dump","4 h"]],
     constraint:"A copy in the other region that is seconds behind, and the dump stays where it is.",
     allowed:["client","lb","service","db","standby","objstore","worker"],
+    tolerated:["replica"],
     checks:[
       {id:"front",w:2,label:"Clinics still reach the service through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -91,6 +92,7 @@ export const oneRegion: Challenge = {
     numbers:[["Letters","9.4M"],["Letters added","6,000 / day"],["Copies of each letter","1"],["Index documents","31M"],["Index rebuild","2 h"],["Cache holds","sessions only"]],
     constraint:"Anything that cannot be rebuilt exists in two regions. Anything that can be rebuilt is not paid for twice.",
     allowed:["client","lb","service","db","standby","objstore","worker","index","cache"],
+    tolerated:["replica"],
     checks:[
       {id:"front",w:2,label:"Clinics still reach the service through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -153,6 +155,7 @@ export const oneRegion: Challenge = {
     numbers:[["Detection to decision","target 10 min"],["Service tier from cold","~40 min"],["Replication lag","1-3 s"],["Clinics","1,100"],["Who may declare it","nobody has said"],["Times tested","0"]],
     constraint:"One address for the clinics. Both regions running. Only one of them takes writes.",
     allowed:["client","lb","service","db","standby","objstore","worker","index","cache","gateway"],
+    tolerated:["replica"],
     checks:[
       {id:"global",w:2,label:"One address sits in front of both regions.",
         why:"Failover is a routing change or it is an email asking 1,100 clinics to use a different URL.",

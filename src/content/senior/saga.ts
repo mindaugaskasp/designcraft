@@ -29,6 +29,7 @@ export const saga: Challenge = {
     numbers:[["Orders","9,000 / day"],["Peak","14 / s"],["Charge the card","600 ms"],["Book the courier","900 ms"],["Steps that fail","1.2%"],["Orders half done last month","310"]],
     constraint:"The order exists in your database before the first call leaves the building.",
     allowed:["client","service","external","db"],
+    tolerated:["standby"],
     checks:[
       {id:"take",w:2,label:"Checkout receives the order.",test:function(g){return g.edge("client","service");}},
       {id:"record",w:2,label:"The order is written down.",
@@ -77,6 +78,7 @@ export const saga: Challenge = {
     numbers:[["Orders","9,000 / day"],["Courier failures","4%"],["Paid, never shipped","300 / week"],["Refund by hand","11 minutes"],["Charge the card","600 ms"],["Refund the card","700 ms"]],
     constraint:"Checkout stops calling providers. Something outside the request owns the order of the steps and their undo.",
     allowed:["client","service","external","db","workflow","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"take",w:2,label:"Checkout still receives the order and writes it down.",
         test:function(g){return g.edge("client","service")&&g.edge("service","db","writes");}},
@@ -152,6 +154,7 @@ export const saga: Challenge = {
     numbers:[["Orders","9,000 / day"],["Courier timeouts","0.9%"],["Duplicate bookings","11 last week"],["Provider outage","40 minutes"],["Orders stuck mid-saga","1,100"],["Support can see","nothing"]],
     constraint:"A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",
     allowed:["client","service","external","db","workflow","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"take",w:2,label:"Checkout still writes the order down and enqueues it.",
         test:function(g){return g.edge("service","db","writes")&&g.edge("service","workflow","enqueue");}},

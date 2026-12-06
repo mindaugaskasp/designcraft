@@ -41,6 +41,7 @@ export const theBill: Challenge = {
     numbers:[["Monthly bill","£41,000"],["Logging share","61%"],["Lines","2.4B / month"],["Index retention","14 months"],["Searches","~4 / week"],["Searches older than 14 days","3%"]],
     constraint:"Everything is kept. Only a short window is searchable, and the searchable copy is built from the kept one.",
     allowed:["client","gateway","service","db","standby","queue","worker","index","objstore","dlq"],
+    tolerated:["replica"],
     checks:[
       {id:"front",w:2,label:"Rides still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},

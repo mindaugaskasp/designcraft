@@ -49,6 +49,7 @@ export const rateLimiting: Challenge = {
     numbers:[["App instances","4"],["Normal traffic","1,200 req/s"],["The incident","1,400 req/s, one key"],["Limit to enforce","100 req / min / key"],["Latency budget","under 2 ms added"]],
     constraint:"A counter inside each instance gives the noisy key 400 req/min, not 100.",
     allowed:["client", "lb", "service", "cache", "db", "replica"],
+    tolerated:["standby"],
     checks:[
       {id:"lb",w:2,label:"A load balancer fronts the instances.",test:function(g){return g.has("lb");}},
       {id:"multi",w:2,label:"More than one instance is drawn.",why:"With one box the coordination problem is invisible.",link:{label:"Redis: INCR",href:"https://redis.io/docs/latest/commands/incr/"},
@@ -97,6 +98,7 @@ export const rateLimiting: Challenge = {
     numbers:[["Services behind the balancer","3"],["Limiters implemented","2, differently"],["Limit as documented","100 req / min / key"],["Observed ceiling","60 to unlimited"],["Added latency budget","under 2 ms"]],
     constraint:"One place decides. The services stop deciding.",
     allowed:["client","lb","gateway","service","cache","db","replica"],
+    tolerated:["standby"],
     checks:[
       {id:"gw",w:2,label:"One component in front of the services makes the decision.",
         why:"A rule written in three codebases is three rules. Put it somewhere there is only one of it.",

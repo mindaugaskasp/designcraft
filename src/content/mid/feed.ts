@@ -62,6 +62,7 @@ export const feed: Challenge = {
     numbers:[["Users","900,000"],["Follows each","~900"],["Posts","40,000 / min"],["Timeline opens","3.2M / min"],["Timeline query now","2,200 ms"],["Reads to writes","80 to 1"],["Staleness allowed","10 seconds"]],
     constraint:"A timeline read is one lookup of something already built. Posting is what builds it.",
     allowed:["client","service","db","cache","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.edge("client","service");}},
       {id:"write",w:2,label:"A post is still written to the database first.",
@@ -126,6 +127,7 @@ export const feed: Challenge = {
     numbers:[["Accounts over 500k followers","300"],["Largest account","2.1M followers"],["Fan-out for one of their posts","9 minutes"],["Ordinary posts queued behind it","360,000"],["Posts by the big 300","0.4% of all posts"],["Staleness allowed","10 seconds"]],
     constraint:"Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
     allowed:["client","service","db","cache","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.edge("client","service");}},
       {id:"write",w:2,label:"A post is still written to the database first.",test:function(g){return g.edge("service","db","writes");}},

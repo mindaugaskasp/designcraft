@@ -34,6 +34,7 @@ export const recurring: Challenge = {
     numbers:[["Subscriptions","180,000"],["Due on a busy night","9,400"],["Instances with the line","6"],["Runs that night","3"],["Double charges","2,100"],["Refunds","£41,000"]],
     constraint:"One message per due subscription. A message that arrives twice charges once.",
     allowed:["client","lb","service","db","queue","worker","external","dlq"],
+    tolerated:["standby","cache"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -89,6 +90,7 @@ export const recurring: Challenge = {
     numbers:[["Messages waiting","9,400"],["Outage","6 h"],["Provider limit","25 / s"],["Rate at restart","400 / s"],["Rejections in ten minutes","18,000"],["Messages that cannot succeed","40"]],
     constraint:"A rejection is read and obeyed. A message that cannot succeed stops being retried.",
     allowed:["client","lb","service","db","queue","worker","external","dlq"],
+    tolerated:["standby","cache"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -155,6 +157,7 @@ export const recurring: Challenge = {
     numbers:[["Due at 00:00","9,400"],["Due at 00:05","0"],["Workers","6"],["Provider limit","25 / s, total"],["Each worker's limit","25 / s"],["Window the business allows","4 h"]],
     constraint:"One limit, shared by every worker, kept somewhere all of them can see it.",
     allowed:["client","lb","service","db","queue","worker","external","dlq","cache"],
+    tolerated:["standby"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},

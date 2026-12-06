@@ -32,6 +32,7 @@ export const whoReadIt: Challenge = {
     numbers:[["Agents","900"],["Record reads","400 / s"],["Customer records","4.1 million"],["Reads recorded","0"],["Records the account could reach","4.1 million"],["Answer given to customers","“we cannot say”"]],
     constraint:"Every read of a customer record is written down, and not in the database it describes. A read must not fail because the recording did.",
     allowed:["client","service","db","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"serve",w:2,label:"The service still reads and writes customer records.",
         test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");}},
@@ -86,6 +87,7 @@ export const whoReadIt: Challenge = {
     numbers:[["Requests that tripped the rate limit","0"],["Records per request","up to 500"],["Requests per day by that account","120"],["Records a normal agent opens","60 / day"],["Records that account took","60,000"],["Days to notice","35"]],
     constraint:"One place counts how many records an account has seen today, shared across every instance, and refuses past the limit.",
     allowed:["client","gateway","service","db","cache","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"door",w:2,label:"Agents come in through one front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -149,6 +151,7 @@ export const whoReadIt: Challenge = {
     numbers:[["Daily limit","2,000 records"],["Normal agent","60 / day"],["The slow version","300 / day"],["Days under the limit","forever"],["People reading the access records","0"],["Time to stop an account","one deploy"]],
     constraint:"Something reads the access records and raises what it finds. Stopping an account is a change to the thing the door already reads, not a release.",
     allowed:["client","gateway","service","db","cache","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"door",w:2,label:"The door and the shared counter are still there.",
         test:function(g){return g.edge("client","gateway")&&g.link("gateway","cache");}},

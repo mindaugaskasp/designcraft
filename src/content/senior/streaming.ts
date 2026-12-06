@@ -31,6 +31,7 @@ export const streaming: Challenge = {
     numbers:[["Concurrent viewers","40,000"],["Average bitrate","4 Mbps"],["Through your servers","160 Gbps"],["Application work per viewer","almost none"],["Egress share of the bill","71%"],["Entitlement check","4 ms"]],
     constraint:"Your service answers who may watch what. It does not carry a single frame.",
     allowed:["client","service","db","objstore","cdn"],
+    tolerated:["standby"],
     checks:[
       {id:"ask",w:2,label:"The player asks your service to play something.",test:function(g){return g.edge("client","service");}},
       {id:"entitled",w:2,label:"The service checks what this account may watch.",
@@ -81,6 +82,7 @@ export const streaming: Challenge = {
     numbers:[["New titles","90 / week"],["Master file","up to 180 GB"],["Renditions per title","40"],["Transcode time","3-14 hours"],["Train connection","600 kbps"],["Television","25 Mbps"]],
     constraint:"One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
     allowed:["client","service","db","objstore","cdn","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"arrive",w:2,label:"The master lands in object storage from the studio.",
         test:function(g){return g.edge("external","objstore","uploads");},
@@ -153,6 +155,7 @@ export const streaming: Challenge = {
     numbers:[["Concurrent viewers","1.2 million"],["Position report","every 10 s"],["Writes","120,000 / s"],["Catalogue writes","12 / s"],["Acceptable loss","30 seconds of position"],["Rows that matter","one per viewer per title"]],
     constraint:"Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",
     allowed:["client","service","db","objstore","cdn","cache","queue","worker","external","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"report",w:2,label:"Players report position to a service.",test:function(g){return g.edge("client","service");}},
       {id:"fast",w:2,label:"The position is written to a store built for that rate.",

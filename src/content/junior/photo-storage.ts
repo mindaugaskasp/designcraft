@@ -51,6 +51,7 @@ export const photoStorage: Challenge = {
     numbers:[["Members","120,000"],["Uploads","~400 / day"],["Photo reads","2.1M / day"],["Max file size","8 MB"],["Egress today","all through the app"]],
     constraint:"The service stays in the loop for authorisation. It should not carry the bytes.",
     allowed:["client", "service", "objstore", "db", "cdn"],
+    tolerated:["standby"],
     checks:[
       {id:"obj",w:1,label:"Object storage still holds the bytes.",test:function(g){return g.has("objstore");}},
       {id:"direct",w:2,label:"The client uploads straight to object storage.",why:"8 MB bodies never enter your application memory or bandwidth.",link:{label:"Valet Key",href:MS+"valet-key"},
@@ -98,6 +99,7 @@ export const photoStorage: Challenge = {
     numbers:[["Originals","8 MB average"],["Thumbnail shown at","320 px"],["Gallery views","410,000 / day"],["Egress now","41 TB / month"],["Egress if resized","1.2 TB / month"],["New rate","per GB"]],
     constraint:"Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
     allowed:["client","service","objstore","db","cdn","queue","worker","dlq"],
+    tolerated:["standby"],
     checks:[
       {id:"keep",w:2,label:"Clients still upload straight to object storage.",
         why:"You took the 8 MB bodies off your servers last stage. Resizing is not a reason to put them back.",
