@@ -15081,11 +15081,16 @@ footer.foot a {
   // src/app/studio/labels.ts
   function placeMenu(menu) {
     menu.classList.remove("up");
+    menu.style.transform = "";
     const cv = maybe("canvas");
     if (!cv) return;
     if (menu.getBoundingClientRect().bottom > cv.getBoundingClientRect().bottom) {
       menu.classList.add("up");
     }
+    const wall = (cv.closest(".canvas-scroll") || cv).getBoundingClientRect();
+    const m = menu.getBoundingClientRect();
+    const dx = Math.max(0, wall.left + 4 - m.left) - Math.max(0, m.right - wall.right + 4);
+    if (dx) menu.style.transform = "translateX(" + Math.round(dx) + "px)";
   }
   function buildEditor(value) {
     const box = document.createElement("span");

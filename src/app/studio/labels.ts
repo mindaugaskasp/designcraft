@@ -3,14 +3,21 @@ import {esc, maybe, qs} from "../dom.ts";
 import {live, sync} from "./session.ts";
 
 /* The menu drops downwards, unless that would take it past the foot of the
-   canvas, where there is nothing to scroll it back into view. */
+   canvas, where there is nothing to scroll it back into view. It hangs from
+   the pill's right edge, so a link near either wall throws it outside the
+   canvas, which clips it: slide it back in by however much it overhangs. */
 function placeMenu(menu: HTMLDivElement): void {
   menu.classList.remove("up");
+  menu.style.transform = "";
   const cv = maybe("canvas");
   if (!cv) return;
   if (menu.getBoundingClientRect().bottom > cv.getBoundingClientRect().bottom) {
     menu.classList.add("up");
   }
+  const wall = (cv.closest(".canvas-scroll") || cv).getBoundingClientRect();
+  const m = menu.getBoundingClientRect();
+  const dx = Math.max(0, wall.left + 4 - m.left) - Math.max(0, m.right - wall.right + 4);
+  if (dx) menu.style.transform = "translateX(" + Math.round(dx) + "px)";
 }
 
 interface Editor {
