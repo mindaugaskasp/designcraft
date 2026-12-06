@@ -973,30 +973,49 @@ section.band {
 }
 .palette {
   display: flex;
-  gap: 5px 16px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
+  flex-direction: column;
+  gap: 7px;
+  padding: 6px 12px 9px;
   border-bottom: 1px solid var(--line-soft);
 }
-.palgrp {
+.paltabs {
   display: flex;
-  align-items: center;
-  gap: 7px;
+  gap: 1px;
   flex-wrap: wrap;
-  min-width: 0;
+  margin: 0 -8px;
 }
-.palgl {
+.paltab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 9.5px;
   letter-spacing: .09em;
   text-transform: uppercase;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--ink-faint);
+  cursor: pointer;
+}
+.paltab svg {
+  width: 13px;
+  height: 13px;
   flex: none;
+}
+.paltab:hover {
+  color: var(--ink-soft);
+}
+.paltab[aria-pressed=true] {
+  color: var(--ink);
+  border-bottom-color: var(--signal);
 }
 .palrow {
   display: flex;
   gap: 5px;
   flex-wrap: wrap;
+  min-height: 24px;
 }
 .pal {
   display: inline-flex;
@@ -2493,6 +2512,10 @@ footer.foot a {
   .pal {
     padding: 10px 13px;
     font-size: 12px;
+  }
+  .paltab {
+    padding: 9px 10px;
+    font-size: 10.5px;
   }
   .blk .handle {
     width: 20px;
@@ -14539,11 +14562,11 @@ footer.foot a {
     external: { name: "External API", fam: "ext", hint: "A third party" }
   };
   var TYPE_GROUPS = [
-    { name: "The way in", types: ["client", "cdn", "lb", "gateway"] },
-    { name: "Your code", types: ["service", "worker", "conn"] },
-    { name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"] },
-    { name: "Work for later", types: ["exchange", "queue", "dlq", "workflow"] },
-    { name: "Outside", types: ["external"] }
+    { name: "Edge", icon: "globe", types: ["client", "cdn", "lb", "gateway"] },
+    { name: "Services", icon: "server", types: ["service", "worker", "conn"] },
+    { name: "Storage", icon: "cylinder", types: ["db", "replica", "standby", "cache", "objstore", "index"] },
+    { name: "Messaging", icon: "queue", types: ["exchange", "queue", "dlq", "workflow"] },
+    { name: "External", icon: "cloud", types: ["external"] }
   ];
   var LINK_LABELS = [
     "",
@@ -16418,17 +16441,32 @@ footer.foot a {
   function canvasHTML() {
     return canvas_default;
   }
-  function paletteHTML() {
-    return TYPE_GROUPS.map(function(g) {
-      return '<div class="palgrp" role="group" aria-label="' + esc(g.name) + '"><span class="palgl">' + esc(g.name) + '</span><div class="palrow">' + g.types.map(function(t) {
-        return '<button class="pal" type="button" data-add="' + t + '" data-fam="' + TYPES[t].fam + '" aria-label="Add ' + esc(TYPES[t].name) + ". " + esc(TYPES[t].hint) + '"><i></i>' + esc(TYPES[t].name) + "</button>";
-      }).join("") + "</div></div>";
-    }).join("");
+  var GROUP_ART = {
+    globe: '<circle cx="7" cy="7" r="5.2"/><path d="M1.8 7h10.4M7 1.8c1.5 1.6 1.5 8.8 0 10.4M7 1.8c-1.5 1.6-1.5 8.8 0 10.4"/>',
+    server: '<rect x="1.8" y="2.4" width="10.4" height="4" rx="1"/><rect x="1.8" y="7.6" width="10.4" height="4" rx="1"/><path d="M4 4.4h.01M4 9.6h.01"/>',
+    cylinder: '<path d="M2.4 3.6c0-1 2.1-1.8 4.6-1.8s4.6.8 4.6 1.8v6.8c0 1-2.1 1.8-4.6 1.8s-4.6-.8-4.6-1.8z"/><path d="M11.6 3.6c0 1-2.1 1.8-4.6 1.8s-4.6-.8-4.6-1.8"/>',
+    queue: '<rect x="1.4" y="4" width="11.2" height="6" rx="1"/><path d="M5.1 4v6M8.9 4v6"/>',
+    cloud: '<path d="M4.3 11h5.6a2.9 2.9 0 0 0 .3-5.8A3.9 3.9 0 0 0 3 5.6a2.7 2.7 0 0 0 1.3 5.4z"/>'
+  };
+  function tabHTML(g, i, at) {
+    return '<button class="paltab" type="button" data-grp="' + i + '" aria-pressed="' + (i === at) + '"><svg viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">' + GROUP_ART[g.icon] + "</svg>" + esc(g.name) + "</button>";
+  }
+  function paletteHTML(at) {
+    return '<div class="paltabs" role="group" aria-label="Block groups">' + TYPE_GROUPS.map((g, i) => tabHTML(g, i, at)).join("") + '</div><div class="palrow">' + TYPE_GROUPS[at].types.map(function(t) {
+      return '<button class="pal" type="button" data-add="' + t + '" data-fam="' + TYPES[t].fam + '" aria-label="Add ' + esc(TYPES[t].name) + ". " + esc(TYPES[t].hint) + '"><i></i>' + esc(TYPES[t].name) + "</button>";
+    }).join("") + "</div>";
   }
   function bindPalette() {
     const pal = byId("palette");
-    pal.innerHTML = paletteHTML();
+    let at = 0;
+    pal.innerHTML = paletteHTML(at);
     pal.addEventListener("click", function(e) {
+      const tab = e.target.closest("[data-grp]");
+      if (tab) {
+        at = Number(tab.getAttribute("data-grp"));
+        pal.innerHTML = paletteHTML(at);
+        return;
+      }
       const b = e.target.closest("[data-add]");
       if (!b) return;
       addBlock(b.getAttribute("data-add"));
@@ -17046,13 +17084,13 @@ footer.foot a {
   }
 
   // src/app/views/stagebar.ts
-  function tabHTML(ch, si, i) {
+  function tabHTML2(ch, si, i) {
     const s = ch.stages[i];
     const pass = stagePassed(ch.id, i), open = stageUnlocked(ch, i);
     return '<button type="button" class="stab' + (i === si ? " on" : "") + (open ? "" : " off") + '" data-stage="' + i + '"' + (open ? "" : ' disabled title="Pass stage 1 first"') + '><span class="stab-n">Stage ' + (i + 1) + '</span><span class="stab-t">' + esc(s.name) + "</span>" + (pass ? '<span class="stab-ok">✓</span>' : "") + "</button>";
   }
   function stagebarHTML(ch, si) {
-    return '<div class="stagebar"><a class="crumb" href="#exercises">← Junior track</a><div class="stagetabs"><button type="button" class="stab' + (si < 0 ? " on" : "") + '" data-stage="-1"><span class="stab-n">Prep</span><span class="stab-t">Read first</span></button>' + ch.stages.map((_s, i) => tabHTML(ch, si, i)).join("") + "</div>" + (chPassed(ch) ? '<span class="done-pill">Completed</span>' : "") + "</div>";
+    return '<div class="stagebar"><a class="crumb" href="#exercises">← Junior track</a><div class="stagetabs"><button type="button" class="stab' + (si < 0 ? " on" : "") + '" data-stage="-1"><span class="stab-n">Prep</span><span class="stab-t">Read first</span></button>' + ch.stages.map((_s, i) => tabHTML2(ch, si, i)).join("") + "</div>" + (chPassed(ch) ? '<span class="done-pill">Completed</span>' : "") + "</div>";
   }
   function bindStagebar(ch) {
     qsa(".stab", view()).forEach(function(b) {

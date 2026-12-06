@@ -32,12 +32,14 @@ export const TYPES: Record<BlockType, BlockKind> = {
 };
 
 /* How the palette is laid out: the order a system is usually read in. */
-export const TYPE_GROUPS: {name: string; types: BlockType[]}[] = [
-  {name: "The way in", types: ["client", "cdn", "lb", "gateway"]},
-  {name: "Your code", types: ["service", "worker", "conn"]},
-  {name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"]},
-  {name: "Work for later", types: ["exchange", "queue", "dlq", "workflow"]},
-  {name: "Outside", types: ["external"]},
+export type GroupIcon = "globe" | "server" | "cylinder" | "queue" | "cloud";
+
+export const TYPE_GROUPS: {name: string; icon: GroupIcon; types: BlockType[]}[] = [
+  {name: "Edge", icon: "globe", types: ["client", "cdn", "lb", "gateway"]},
+  {name: "Services", icon: "server", types: ["service", "worker", "conn"]},
+  {name: "Storage", icon: "cylinder", types: ["db", "replica", "standby", "cache", "objstore", "index"]},
+  {name: "Messaging", icon: "queue", types: ["exchange", "queue", "dlq", "workflow"]},
+  {name: "External", icon: "cloud", types: ["external"]},
 ];
 
 /* The words a link can carry. Anything may be typed; these are the ones the

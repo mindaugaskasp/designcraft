@@ -260,10 +260,15 @@ section.band{padding:32px 0}
 /* ---------- block canvas ---------- */
 .studio{display:grid;gap:14px;min-width:0}
 .studio-top{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel-2);flex-wrap:wrap}
-.palette{display:flex;gap:5px 16px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line-soft)}
-.palgrp{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
-.palgl{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);flex:none}
-.palrow{display:flex;gap:5px;flex-wrap:wrap}
+.palette{display:flex;flex-direction:column;gap:7px;padding:6px 12px 9px;border-bottom:1px solid var(--line-soft)}
+.paltabs{display:flex;gap:1px;flex-wrap:wrap;margin:0 -8px}
+.paltab{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:9.5px;
+  letter-spacing:.09em;text-transform:uppercase;padding:6px 8px;border:0;border-bottom:2px solid transparent;
+  background:none;color:var(--ink-faint);cursor:pointer}
+.paltab svg{width:13px;height:13px;flex:none}
+.paltab:hover{color:var(--ink-soft)}
+.paltab[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--signal)}
+.palrow{display:flex;gap:5px;flex-wrap:wrap;min-height:24px}
 .pal{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;padding:4px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft)}
 .pal:hover{border-color:var(--blueprint);color:var(--ink)}
 .pal i{width:7px;height:7px;border-radius:2px;flex:none;background:var(--fam-edge)}
@@ -675,6 +680,7 @@ footer.foot a{color:var(--blueprint)}
 /* touch and small screens */
 @media (pointer:coarse){
   .pal{padding:10px 13px;font-size:12px}
+  .paltab{padding:9px 10px;font-size:10.5px}
   .blk .handle{width:20px;height:20px;opacity:1}
   .blk .kill{width:26px;height:26px;right:-12px;top:-12px;font-size:14px;display:grid}
   .stab{padding:11px 14px}
