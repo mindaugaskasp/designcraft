@@ -121,7 +121,10 @@ export const webhooks: Challenge = {
     allowed:["external","service","db","queue","worker","dlq"],
     checks:[
       {id:"recv",w:2,label:"The receiving service and the queue are still there.",test:function(g){return g.has("service")&&g.has("queue");}},
-      {id:"seen",w:2,label:"The service still checks the event id before anything else.",test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");}},
+      {id:"seen",w:2,label:"The service still checks the event id before anything else.",
+        test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");},
+        near:function(g){return g.edge("service","db")&&!g.edge("service","db","reads")?
+          "One link to the database is not enough here. It needs a reads and a writes.":"";}},
       {id:"ack",w:1,label:"The provider still gets an answer.",test:function(g){return g.edge("service","external");}},
       {id:"split",w:2,label:"Events still go on the queue instead of being credited in the request.",test:function(g){return g.edge("service","queue","enqueue");}},
       {id:"many",w:2,label:"More than one worker consumes the queue.",

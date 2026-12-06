@@ -68,7 +68,7 @@ export const hotCounters: Challenge = {
         {t:"The scenario allows 1% error and a two-minute lag, so the count can sit in memory and flush in batches.",ok:true,why:"The tolerance in the requirements is what pays for the design."},
         {t:"One counter per article is a tiny amount of memory.",why:"It is. Capacity was never the question. What you are allowed to lose is."}
       ]},
-      {q:"The memory store restarts and loses the un-flushed counts.",options:[
+      {q:"The memory store restarts and loses the un-flushed counts. Is that acceptable?",options:[
         {t:"Unacceptable. A restart during a traffic peak loses real numbers.",why:"It does lose real numbers. The question is whether the loss is inside the budget you were given, and 10 seconds at 9,000 a second is about 90,000 views against 26 million a day. That is 0.3%."},
         {t:"Up to ten seconds of counts, about 0.3% of a day. Inside the 1% the scenario allows.",ok:true,why:"Know which losses you can afford, and check the arithmetic before you call one affordable."},
         {t:"Nothing is lost. Redis can write its data to disk.",why:"Only if you turn that on, and then every one of 9,000 writes a second pays for durability the scenario says you do not need."}

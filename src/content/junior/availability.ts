@@ -68,7 +68,7 @@ export const availability: Challenge = {
     ],
     review:[
       {q:"Why can you not simply add a second instance today?",options:[
-        {t:"You can, as long as the balancer sends each user back to the same instance every time.",why:"That does work, and it is the next question. It is not really adding an instance, it is pinning users to one."},
+        {t:"You can. The balancer spreads the requests and both instances run the same code.",why:"They do run the same code, and only one of them is holding any given session. The request that lands on the other one finds nothing."},
         {t:"A user whose next request lands on the other instance has no session there.",ok:true,why:"Any server has to be able to answer any request before you can add servers."},
         {t:"Both instances would try to run migrations on deploy.",why:"A real deployment problem, solved by running migrations as their own step. It is not what loses a session."}
       ]},

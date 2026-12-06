@@ -71,6 +71,17 @@ export const ALT: AltDesign[] = [
                E("a", "cache", "reads"), E("b", "cache", "reads"), E("c", "replica", "reads"),
                E("d", "replica", "reads"), E("a", "client", "429 + Retry-After")]}},
 
+  {name: "long-jobs s2: job status kept in the cache rather than the database",
+   id: "long-jobs", stage: 1, pass: true,
+   g: {blocks: [B("client"), B("service"), B("db"), B("replica"), B("cache"),
+                B("queue"), B("worker"), B("objstore")],
+       edges: [E("client", "service"), E("service", "client", "returns"),
+               E("client", "service", "polls"), E("service", "queue", "enqueue"),
+               E("queue", "worker", "consumes"), E("worker", "replica", "reads"),
+               E("worker", "cache", "writes"), E("service", "cache", "reads"),
+               E("db", "replica", "replicates"),
+               E("worker", "objstore", "writes"), E("objstore", "client", "serves")]}},
+
   {name: "long-jobs s2: async with no way to ask whether it finished",
    id: "long-jobs", stage: 1, pass: false,
    g: {blocks: [B("client"), B("service"), B("db"), B("queue"), B("worker"), B("objstore")],

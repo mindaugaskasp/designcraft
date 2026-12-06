@@ -113,7 +113,7 @@ export const photoStorage: Challenge = {
         test:function(g){return !g.edge("worker","db")||g.has("objstore");}}
     ],
     review:[
-      {q:"Why resize after the upload rather than during it?",options:[
+      {q:"Why can the resize not happen while the upload is in flight?",options:[
         {t:"The client uploads straight to storage, so there is no request of yours to do it in.",ok:true,
          why:"The design you chose last stage decided this one for you. That is normal. Earlier choices narrow later ones."},
         {t:"Because resizing is CPU-heavy.",

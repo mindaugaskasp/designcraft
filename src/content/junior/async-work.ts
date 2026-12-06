@@ -68,10 +68,10 @@ export const asyncWork: Challenge = {
         {t:"No. Welcome emails need exactly-once delivery.",why:"Nothing in the scenario needs exactly-once. A duplicate email beats a dropped one."},
         {t:"No. A table gives you no dead-letter queue and no retry count.",why:"Two more columns gives you both. That is the trade: you write what a broker hands you."}
       ]},
-      {q:"The worker crashes after calling the provider but before marking the job done.",options:[
+      {q:"The worker crashes after calling the provider but before marking the job done. What does the member get?",options:[
         {t:"The email is lost.",why:"The opposite. The job was never acknowledged, so it comes back."},
         {t:"The job is redelivered and the member gets a second welcome email.",ok:true,why:"At-least-once is the default. Fine here, not fine for invoices."},
-        {t:"The job stays hidden until its visibility timeout expires, then another worker picks it up.",why:"That is the mechanism, correctly described. The question was the consequence for the member."}
+        {t:"The job stays hidden until its visibility timeout expires, then another worker picks it up.",why:"That is the mechanism, correctly described, and it is not what the member gets. What they get is the email a second time."}
       ]}
     ],
     solution:{blocks:[{id:"s1",type:"client",x:30,y:170},{id:"s2",type:"service",x:210,y:170},

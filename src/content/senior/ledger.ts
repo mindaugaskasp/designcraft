@@ -47,7 +47,7 @@ export const ledger: Challenge = {
         {t:"A single service is faster than three code paths writing in parallel.",
          why:"It is usually slower, by one network hop. You are buying correctness with that hop."}
       ]},
-      {q:"The chargeback webhook now calls the ledger service instead of writing rows. What did that change?",options:[
+      {q:"The chargeback webhook now calls the ledger service instead of writing rows. What did that buy you?",options:[
         {t:"A chargeback is now recorded by the same rules as everything else, including whatever the ledger does about signs, currency and duplicates.",ok:true,
          why:"The point is not that the webhook stopped writing. It is that the rules only exist once."},
         {t:"The webhook is now slower, because of the extra call.",

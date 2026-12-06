@@ -152,3 +152,9 @@ export function wrap(gr: Wiring): GraphView {
     ...pathQueries(ix),
   };
 }
+
+/* The same diagram with one chosen word on every arrow. Used to find out which
+ * word a check is after, once the arrows themselves are right. */
+export function wrapRelabelled(gr: Wiring, label: string): GraphView {
+  return wrap({blocks: gr.blocks, edges: (gr.edges || []).map((e) => ({...e, label}))});
+}

@@ -69,7 +69,7 @@ export const longJobs: Challenge = {
       {id:"store",w:2,label:"The worker writes the file to object storage.",why:"Ninety megabytes does not belong in a response body or a database row.",
         test:function(g){return g.edge("worker","objstore");}},
       {id:"dl",w:2,label:"The user downloads from storage.",test:function(g){return g.edge("objstore","client");}},
-      {id:"order",w:2,label:"Nothing builds the file inside the request.",why:"If the service can reach the file without the queue, you still have a four-minute request.",
+      {id:"order",w:1,label:"Nothing builds the file inside the request.",why:"If the service can reach the file without the queue, you still have a four-minute request.",
         test:function(g){return g.onlyVia("service","objstore","queue");}},
       {id:"replica",w:2,label:"The four-minute scan does not run on the write primary.",
         why:"A four-minute scan on the primary slows down every customer write while it runs.",
@@ -86,7 +86,7 @@ export const longJobs: Challenge = {
         {t:"The worker has no connection to the user. The request that started the job ended minutes ago.",ok:true,why:"Once you go async there is nobody left to reply to."},
         {t:"Storage lets them fetch the file again if the download drops.",why:"A real benefit. Not the reason the worker cannot simply return it."}
       ]},
-      {q:"How does the user learn it is ready?",options:[
+      {q:"How does the user learn it is ready, with nothing new to run?",options:[
         {t:"The client polls a status endpoint with the job id until it returns a download link.",ok:true,why:"Polling is the simple answer. A webhook or a push is the same idea with more machinery."},
         {t:"The original request stays open until the file is built.",why:"That is the design being replaced, and the proxy kills it at 30 seconds."},
         {t:"The worker emails them a link when it finishes.",why:"A perfectly good product decision, and it still needs the job status written down somewhere. Polling is the mechanism underneath it."}

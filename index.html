@@ -3198,7 +3198,7 @@ footer.foot a {
         ],
         review: [
           { q: "Why can you not simply add a second instance today?", options: [
-            { t: "You can, as long as the balancer sends each user back to the same instance every time.", why: "That does work, and it is the next question. It is not really adding an instance, it is pinning users to one." },
+            { t: "You can. The balancer spreads the requests and both instances run the same code.", why: "They do run the same code, and only one of them is holding any given session. The request that lands on the other one finds nothing." },
             { t: "A user whose next request lands on the other instance has no session there.", ok: true, why: "Any server has to be able to answer any request before you can add servers." },
             { t: "Both instances would try to run migrations on deploy.", why: "A real deployment problem, solved by running migrations as their own step. It is not what loses a session." }
           ] },
@@ -3816,10 +3816,10 @@ footer.foot a {
             { t: "No. Welcome emails need exactly-once delivery.", why: "Nothing in the scenario needs exactly-once. A duplicate email beats a dropped one." },
             { t: "No. A table gives you no dead-letter queue and no retry count.", why: "Two more columns gives you both. That is the trade: you write what a broker hands you." }
           ] },
-          { q: "The worker crashes after calling the provider but before marking the job done.", options: [
+          { q: "The worker crashes after calling the provider but before marking the job done. What does the member get?", options: [
             { t: "The email is lost.", why: "The opposite. The job was never acknowledged, so it comes back." },
             { t: "The job is redelivered and the member gets a second welcome email.", ok: true, why: "At-least-once is the default. Fine here, not fine for invoices." },
-            { t: "The job stays hidden until its visibility timeout expires, then another worker picks it up.", why: "That is the mechanism, correctly described. The question was the consequence for the member." }
+            { t: "The job stays hidden until its visibility timeout expires, then another worker picks it up.", why: "That is the mechanism, correctly described, and it is not what the member gets. What they get is the email a second time." }
           ] }
         ],
         solution: {
@@ -4231,7 +4231,7 @@ footer.foot a {
           }
         ],
         review: [
-          { q: "Why resize after the upload rather than during it?", options: [
+          { q: "Why can the resize not happen while the upload is in flight?", options: [
             {
               t: "The client uploads straight to storage, so there is no request of yours to do it in.",
               ok: true,
@@ -4745,7 +4745,7 @@ footer.foot a {
             { t: "The scenario allows 1% error and a two-minute lag, so the count can sit in memory and flush in batches.", ok: true, why: "The tolerance in the requirements is what pays for the design." },
             { t: "One counter per article is a tiny amount of memory.", why: "It is. Capacity was never the question. What you are allowed to lose is." }
           ] },
-          { q: "The memory store restarts and loses the un-flushed counts.", options: [
+          { q: "The memory store restarts and loses the un-flushed counts. Is that acceptable?", options: [
             { t: "Unacceptable. A restart during a traffic peak loses real numbers.", why: "It does lose real numbers. The question is whether the loss is inside the budget you were given, and 10 seconds at 9,000 a second is about 90,000 views against 26 million a day. That is 0.3%." },
             { t: "Up to ten seconds of counts, about 0.3% of a day. Inside the 1% the scenario allows.", ok: true, why: "Know which losses you can afford, and check the arithmetic before you call one affordable." },
             { t: "Nothing is lost. Redis can write its data to disk.", why: "Only if you turn that on, and then every one of 9,000 writes a second pays for durability the scenario says you do not need." }
@@ -5060,7 +5060,7 @@ footer.foot a {
           } },
           {
             id: "order",
-            w: 2,
+            w: 1,
             label: "Nothing builds the file inside the request.",
             why: "If the service can reach the file without the queue, you still have a four-minute request.",
             test: function(g) {
@@ -5095,7 +5095,7 @@ footer.foot a {
             { t: "The worker has no connection to the user. The request that started the job ended minutes ago.", ok: true, why: "Once you go async there is nobody left to reply to." },
             { t: "Storage lets them fetch the file again if the download drops.", why: "A real benefit. Not the reason the worker cannot simply return it." }
           ] },
-          { q: "How does the user learn it is ready?", options: [
+          { q: "How does the user learn it is ready, with nothing new to run?", options: [
             { t: "The client polls a status endpoint with the job id until it returns a download link.", ok: true, why: "Polling is the simple answer. A webhook or a push is the same idea with more machinery." },
             { t: "The original request stays open until the file is built.", why: "That is the design being replaced, and the proxy kills it at 30 seconds." },
             { t: "The worker emails them a link when it finishes.", why: "A perfectly good product decision, and it still needs the job status written down somewhere. Polling is the mechanism underneath it." }
@@ -6558,9 +6558,17 @@ footer.foot a {
           { id: "recv", w: 2, label: "The receiving service and the queue are still there.", test: function(g) {
             return g.has("service") && g.has("queue");
           } },
-          { id: "seen", w: 2, label: "The service still checks the event id before anything else.", test: function(g) {
-            return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
-          } },
+          {
+            id: "seen",
+            w: 2,
+            label: "The service still checks the event id before anything else.",
+            test: function(g) {
+              return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
+            },
+            near: function(g) {
+              return g.edge("service", "db") && !g.edge("service", "db", "reads") ? "One link to the database is not enough here. It needs a reads and a writes." : "";
+            }
+          },
           { id: "ack", w: 1, label: "The provider still gets an answer.", test: function(g) {
             return g.edge("service", "external");
           } },
@@ -7679,7 +7687,7 @@ footer.foot a {
               why: "It is usually slower, by one network hop. You are buying correctness with that hop."
             }
           ] },
-          { q: "The chargeback webhook now calls the ledger service instead of writing rows. What did that change?", options: [
+          { q: "The chargeback webhook now calls the ledger service instead of writing rows. What did that buy you?", options: [
             {
               t: "A chargeback is now recorded by the same rules as everything else, including whatever the ledger does about signs, currency and duplicates.",
               ok: true,
@@ -10555,6 +10563,9 @@ footer.foot a {
       ...pathQueries(ix)
     };
   }
+  function wrapRelabelled(gr, label) {
+    return wrap({ blocks: gr.blocks, edges: (gr.edges || []).map((e) => ({ ...e, label })) });
+  }
 
   // src/model/mermaid.ts
   function clean(s) {
@@ -11374,12 +11385,25 @@ footer.foot a {
       return "";
     }
   }
-  function nearOf(c, g, blind) {
+  function wordsFor(c, gr) {
+    const hits = [];
+    LINK_LABELS.forEach(function(w) {
+      if (w && runCheck(c.test, wrapRelabelled(gr, w), false)) hits.push(w);
+    });
+    return hits.length && hits.length <= 3 ? hits : [];
+  }
+  function quoted(words) {
+    const q = words.map((w) => "“" + w + "”");
+    return q.length < 2 ? q[0] : q.slice(0, -1).join(", ") + " or " + q[q.length - 1];
+  }
+  function nearOf(c, g, blind, gr) {
     const own = runDetail(c.near, g);
     if (own) return own;
-    return runCheck(c.test, blind, false) ? "The arrow is drawn. It is the word on it this is looking for." : "";
+    if (!runCheck(c.test, blind, false)) return "";
+    const w = wordsFor(c, gr);
+    return w.length ? "The arrow is drawn. The word it wants is " + quoted(w) + "." : "The arrow is drawn. It is the word on it this is looking for.";
   }
-  function scoreRows(st, g, blind) {
+  function scoreRows(st, g, blind, gr) {
     return st.checks.concat(FUNDAMENTALS).map(function(c) {
       const pass = runCheck(c.test, g, false);
       return {
@@ -11388,7 +11412,7 @@ footer.foot a {
         why: c.why || "",
         w: c.w || 1,
         pass,
-        near: pass ? "" : nearOf(c, g, blind),
+        near: pass ? "" : nearOf(c, g, blind, gr),
         core: (c.w || 1) >= CORE_WEIGHT
       };
     });
@@ -11432,7 +11456,7 @@ footer.foot a {
   }
   function scoreAll(st, gr, answers) {
     const g = wrap(gr);
-    const rows = scoreRows(st, g, wrapUnlabelled(gr));
+    const rows = scoreRows(st, g, wrapUnlabelled(gr), gr);
     const traps = scoreTraps(st, g);
     let got = 0, tot = 0;
     rows.forEach(function(r) {
