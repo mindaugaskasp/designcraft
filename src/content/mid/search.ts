@@ -25,7 +25,7 @@ export const search: Challenge = {
     allowed:["client","service","db"],
     checks:[
       {id:"svc",w:2,label:"A service handles the search.",test:function(g){return g.has("service");}},
-      {id:"ask",w:2,label:"The client asks the service.",test:function(g){return g.edge("client","service");}},
+      {id:"ask",w:2,label:"The client asks the service.",test:function(g){return g.enters("client","service");}},
       {id:"read",w:2,label:"The service queries the database.",test:function(g){return g.edge("service","db","reads");},
         near:function(g){return g.edge("service","db")?"Label that link reads.":"";}},
       {id:"back",w:1,label:"Results come back to the client.",test:function(g){return g.edge("service","client");}}
@@ -60,10 +60,10 @@ export const search: Challenge = {
     numbers:[["Products","2.1M"],["Searches","90 / s at peak"],["Current query","9 s"],["Target","200 ms"],["Product edits","4,000 / day"],["Acceptable staleness","60 s"]],
     constraint:"The database stays the record of what a product is. Search results may be up to a minute old.",
     allowed:["client","service","db","index","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"svc",w:2,label:"A service handles the search.",test:function(g){return g.has("service");}},
-      {id:"ask",w:2,label:"The client asks the service.",test:function(g){return g.edge("client","service");}},
+      {id:"ask",w:2,label:"The client asks the service.",test:function(g){return g.enters("client","service");}},
       {id:"idx",w:2,label:"A search index answers the search.",
         why:"An inverted index answers “which products mention chair” without reading two million rows.",
         link:{label:"Full text search",href:"https://www.postgresql.org/docs/current/textsearch-intro.html"},
@@ -123,7 +123,7 @@ export const search: Challenge = {
     numbers:[["Products","40M"],["Searches","1,200 / s"],["Reindex rate","3,000 docs/s"],["Rebuild takes","3 h 42 m"],["Primary CPU at peak","70%"],["Search downtime allowed","none"]],
     constraint:"The live index keeps answering during the rebuild. The rebuild does not read the primary.",
     allowed:["client","service","db","replica","index","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"svc",w:2,label:"The service and the live index still answer searches.",
         test:function(g){return g.has("service")&&g.has("index")&&g.edge("service","index","reads");}},

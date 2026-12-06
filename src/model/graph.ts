@@ -71,6 +71,44 @@ function indexOf(gr: Wiring): Index {
   return {blocks, edges, typeOf, ids, setOf, reach};
 }
 
+/* Does traffic from a arrive at b, allowing balancers on the way?
+ *
+ * A load balancer is plumbing rather than a decision: putting one in front of
+ * the app tier is how the thing is deployed, not a different design. So a
+ * check asking whether the caller reaches a service answers yes whether or not
+ * somebody drew the balancer they would really have. Nothing else is a
+ * permitted hop - going through a cache or a gateway is a design, and the
+ * check that cares says so itself.
+ *
+ * With labels, one arrow along the way has to carry one of them: the word can
+ * sit on the arrow into the balancer or on the one out of it. */
+function entersQuery(ix: Index): Pick<GraphView, "enters"> {
+  const {edges, typeOf} = ix;
+  return {
+    enters: function (a, b, labels) {
+      const want = (l: string): boolean => !labels || labels.indexOf(l) >= 0;
+      let front = ix.ids(a).map((id) => ({id, got: false}));
+      const seen: Record<string, 1> = {};
+      for (let hop = 0; hop < 4 && front.length; hop++) {
+        const next: {id: string; got: boolean}[] = [];
+        for (const step of front) {
+          for (const e of edges) {
+            if (e.from !== step.id) continue;
+            const got = step.got || want(e.label);
+            if (typeOf(e.to) === b && got) return true;
+            if (typeOf(e.to) === "lb" && !seen[e.to]) {
+              seen[e.to] = 1;
+              next.push({id: e.to, got});
+            }
+          }
+        }
+        front = next;
+      }
+      return false;
+    },
+  };
+}
+
 type EdgeQueries = Pick<GraphView,
   "edge" | "edgeCount" | "edgeIn" | "link" | "outTo" | "anyLink" | "labelled" | "orphans">;
 
@@ -125,13 +163,15 @@ function pathQueries(ix: Index): PathQueries {
 export function wrapUnlabelled(gr: Wiring): GraphView {
   const ix = indexOf(gr);
   const {edges, typeOf} = ix;
+  const base = wrap(gr);
   const any = (a: BlockType, b: BlockType): boolean =>
     edges.some((e) => typeOf(e.from) === a && typeOf(e.to) === b);
   return {
-    ...wrap(gr),
+    ...base,
     edge: any,
     edgeIn: any,
     link: (a, b) => any(a, b) || any(b, a),
+    enters: (a, b) => base.enters(a, b),
   };
 }
 
@@ -151,6 +191,7 @@ export function wrap(gr: Wiring): GraphView {
       return list.length > 0 && list.every((b) => fn(b.id));
     },
     ...edgeQueries(ix),
+    ...entersQuery(ix),
     ...pathQueries(ix),
   };
 }

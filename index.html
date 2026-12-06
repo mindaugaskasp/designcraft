@@ -3798,7 +3798,7 @@ footer.foot a {
         numbers: [["Page views", "1.4M / day"], ["Peak", "90 req/s"], ["Product edits", "2,000 / day"], ["Read / write ratio", "50 : 1"], ["Primary CPU", "85%"], ["Price freshness", "30 seconds"]],
         constraint: "40,000 products, 6 GB. The data still fits on one machine.",
         allowed: ["client", "service", "cache", "replica", "db", "cdn"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "cache", w: 2, label: "A cache sits in front of the reads.", test: function(g) {
             return g.edge("service", "cache");
@@ -3898,7 +3898,7 @@ footer.foot a {
         numbers: [["Bulk imports", "3 / day"], ["Products per import", "up to 2,000"], ["Replication lag during import", "15-25 s"], ["Cache TTL", "10 minutes"], ["Price freshness required", "30 seconds"], ["Reported wrong prices", "60+ per import"]],
         constraint: "Keep the replica and keep the cache. What has to change is where the cache refills from.",
         allowed: ["client", "service", "cache", "replica", "db", "cdn"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "cache", w: 2, label: "The cache is still in front of the reads.", test: function(g) {
             return g.edge("service", "cache");
@@ -4107,7 +4107,7 @@ footer.foot a {
         numbers: [["Signups", "3,000 / day"], ["Signup p99 today", "2,400 ms"], ["Provider p50", "1,900 ms"], ["Provider p99", "9,000 ms"], ["Provider errors", "0.4%"], ["Acceptable delay", "2 minutes"]],
         constraint: "No email may be dropped. An hour of provider downtime has to drain afterwards.",
         allowed: ["client", "service", "db", "queue", "worker", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "queue", w: 2, label: "A durable queue sits between the two.", test: function(g) {
             return g.has("queue");
@@ -4199,7 +4199,7 @@ footer.foot a {
         numbers: [["Provider cap", "100 / min"], ["Backlog after the send", "4,100 jobs"], ["Worker retry delay", "immediate"], ["Time to drain", "34 hours"], ["Jobs stuck at the head", "1"], ["Acceptable delay", "2 minutes"]],
         constraint: "One worker. More workers hit the same cap sooner.",
         allowed: ["client", "service", "db", "queue", "worker", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "queue", w: 2, label: "The queue and worker are still there.", test: function(g) {
             return g.has("queue") && g.has("worker");
@@ -4433,7 +4433,7 @@ footer.foot a {
         numbers: [["Members", "120,000"], ["Uploads", "~400 / day"], ["Photo reads", "2.1M / day"], ["Max file size", "8 MB"], ["Egress today", "all through the app"]],
         constraint: "The service stays in the loop for authorisation. It should not carry the bytes.",
         allowed: ["client", "service", "objstore", "db", "cdn"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "obj", w: 1, label: "Object storage still holds the bytes.", test: function(g) {
             return g.has("objstore");
@@ -4460,7 +4460,7 @@ footer.foot a {
             }
           },
           { id: "auth", w: 1, label: "The client still talks to the service first.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           { id: "meta", w: 2, label: "The database keeps metadata only.", test: function(g) {
             return g.edge("service", "db");
@@ -4537,7 +4537,7 @@ footer.foot a {
         numbers: [["Originals", "8 MB average"], ["Thumbnail shown at", "320 px"], ["Gallery views", "410,000 / day"], ["Egress now", "41 TB / month"], ["Egress if resized", "1.2 TB / month"], ["New rate", "per GB"]],
         constraint: "Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
         allowed: ["client", "service", "objstore", "db", "cdn", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "keep",
@@ -5111,7 +5111,7 @@ footer.foot a {
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Articles", "240,000"], ["Hot at any moment", "~50"], ["Flush to the database", "every 10 seconds"], ["Count freshness", "2 minutes is fine"], ["Accuracy needed", "within 1%"]],
         constraint: "The count may lag two minutes and be up to 1% off.",
         allowed: ["client", "service", "cache", "worker", "db"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "buf", w: 2, label: "A memory store takes the increment.", test: function(g) {
             return g.has("cache");
@@ -5195,7 +5195,7 @@ footer.foot a {
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Live page accuracy", "within 1% is still fine"], ["Billing accuracy", "exact"], ["Lost on a restart today", "up to 10 seconds"], ["Monthly invoice value", "£400k"]],
         constraint: "The live page keeps its fast approximate counter. Billing needs a different path.",
         allowed: ["client", "service", "cache", "worker", "db", "queue", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "cache",
@@ -5420,7 +5420,7 @@ footer.foot a {
         numbers: [["Rows per export", "up to 200,000"], ["Build time", "~4 minutes"], ["Proxy timeout", "30 s"], ["File size", "40-90 MB"], ["Acceptable wait", "minutes, if told"]],
         constraint: "The request that starts an export must return in under a second.",
         allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "queue", w: 2, label: "A queue holds the pending export.", test: function(g) {
             return g.has("queue");
@@ -5451,10 +5451,10 @@ footer.foot a {
             why: "You handed back an id. Something has to answer questions about it, or the id is useless.",
             link: { label: "303 See Other", href: MDN + "HTTP/Reference/Status/303" },
             test: function(g) {
-              return g.edgeIn("client", "service", ["polls", "job status"]);
+              return g.enters("client", "service", ["polls", "job status"]);
             },
-            near: function() {
-              return "Nothing in this drawing lets the client find out the export finished.";
+            near: function(g) {
+              return g.enters("client", "service") ? "" : "Nothing in this drawing lets the client find out the export finished.";
             }
           },
           {
@@ -5563,7 +5563,7 @@ footer.foot a {
         numbers: [["Exports", "40 / day"], ["File size", "40-90 MB"], ["Link lifetime today", "forever"], ["Required lifetime", "15 minutes"], ["Rows in a full export", "200,000"], ["Downloads that must pass through your service", "none"]],
         constraint: "The file still must not pass through your application servers.",
         allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "queue",
@@ -5599,7 +5599,7 @@ footer.foot a {
             w: 2,
             label: "The client can still ask whether the job is done.",
             test: function(g) {
-              return g.edgeIn("client", "service", ["polls", "job status"]);
+              return g.enters("client", "service", ["polls", "job status"]);
             }
           },
           {
@@ -6146,7 +6146,7 @@ footer.foot a {
         numbers: [["Checkout loads", "40 req/s peak"], ["Rates API p50", "180 ms"], ["Rates API p99", "12,000 ms"], ["Rates API errors", "2%"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
         constraint: "You need the answer inside the request. A queue does not help here.",
         allowed: ["client", "service", "cache", "external", "db", "worker"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "cache", w: 2, label: "A cache holds the last good rates.", test: function(g) {
             return g.has("cache");
@@ -6250,7 +6250,7 @@ footer.foot a {
         numbers: [["Checkout loads", "40 req/s peak"], ["Bad responses", "HTTP 200, empty body"], ["Duration before anyone noticed", "3 h 10 m"], ["Orders shipped free", "1,840"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
         constraint: "Checkout must stop depending on a live call it cannot judge.",
         allowed: ["client", "service", "cache", "external", "db", "worker"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "nocall",
@@ -7287,13 +7287,13 @@ footer.foot a {
         numbers: [["Events", "2,000 / day"], ["Peak", "3 / s"], ["Crediting an account", "40 ms"], ["Provider timeout", "10 s"], ["Repeat deliveries", "~1 in 200"], ["Provider retries", "up to 5"]],
         constraint: "Answer the provider inside its ten second timeout.",
         allowed: ["external", "service", "db"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "recv", w: 2, label: "A service receives the event.", test: function(g) {
             return g.has("service");
           } },
           { id: "call", w: 2, label: "The provider posts to that service.", test: function(g) {
-            return g.edge("external", "service");
+            return g.enters("external", "service");
           } },
           {
             id: "store",
@@ -7367,13 +7367,13 @@ footer.foot a {
         numbers: [["Events", "40,000 / day"], ["Peak", "120 / s"], ["Crediting an account", "900 ms"], ["Repeat deliveries", "4%"], ["Provider timeout", "10 s"], ["Credit step failures", "0.5%"]],
         constraint: "Answer in under a second. A repeat of an event id you already hold changes nothing.",
         allowed: ["external", "service", "db", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "recv", w: 2, label: "A service receives the event.", test: function(g) {
             return g.has("service");
           } },
           { id: "call", w: 2, label: "The provider posts to that service.", test: function(g) {
-            return g.edge("external", "service");
+            return g.enters("external", "service");
           } },
           { id: "store", w: 2, label: "The event is written down as it arrives.", test: function(g) {
             return g.edge("service", "db", "writes");
@@ -7495,7 +7495,7 @@ footer.foot a {
         numbers: [["Replayed events", "120,000"], ["Delivered over", "4 minutes"], ["Crediting an account", "900 ms"], ["One worker drains in", "30 hours"], ["Acceptable delay", "1 hour"], ["Out of order", "~1,100 events"]],
         constraint: "The provider will not slow down and will not re-order. The queue is your only buffer.",
         allowed: ["external", "service", "db", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "recv", w: 2, label: "The receiving service and the queue are still there.", test: function(g) {
             return g.has("service") && g.has("queue");
@@ -7718,7 +7718,7 @@ footer.foot a {
             return g.has("service");
           } },
           { id: "ask", w: 2, label: "The client asks the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "read",
@@ -7785,13 +7785,13 @@ footer.foot a {
         numbers: [["Products", "2.1M"], ["Searches", "90 / s at peak"], ["Current query", "9 s"], ["Target", "200 ms"], ["Product edits", "4,000 / day"], ["Acceptable staleness", "60 s"]],
         constraint: "The database stays the record of what a product is. Search results may be up to a minute old.",
         allowed: ["client", "service", "db", "index", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "svc", w: 2, label: "A service handles the search.", test: function(g) {
             return g.has("service");
           } },
           { id: "ask", w: 2, label: "The client asks the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "idx",
@@ -7922,7 +7922,7 @@ footer.foot a {
         numbers: [["Products", "40M"], ["Searches", "1,200 / s"], ["Reindex rate", "3,000 docs/s"], ["Rebuild takes", "3 h 42 m"], ["Primary CPU at peak", "70%"], ["Search downtime allowed", "none"]],
         constraint: "The live index keeps answering during the rebuild. The rebuild does not read the primary.",
         allowed: ["client", "service", "db", "replica", "index", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "svc",
@@ -8166,10 +8166,10 @@ footer.foot a {
         numbers: [["Tenants", "400"], ["Rows in invoices", "31 million"], ["Query paths to the tables", "3"], ["Paths that scope by tenant", "1"], ["Wrong-tenant incidents", "1 (that you know of)"], ["Tables with a tenant_id", "28"]],
         constraint: "One component reads customer rows. Everything else asks it.",
         allowed: ["client", "service", "db", "worker", "external"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "Customers reach the product through the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           { id: "read", w: 2, label: "The service reads the rows.", test: function(g) {
             return g.edge("service", "db", "reads");
@@ -8277,10 +8277,10 @@ footer.foot a {
         numbers: [["Tenants", "400"], ["Tenants needing separation", "1"], ["Shared database cost", "£900 / month"], ["A database each", "£36,000 / month"], ["One extra database", "£400 / month"], ["Code paths that change", "1"]],
         constraint: "One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
         allowed: ["client", "service", "db", "worker", "external"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "Customers still reach the product through the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "two",
@@ -8413,10 +8413,10 @@ footer.foot a {
         numbers: [["Documents in the index", "31 million"], ["Indexes", "1"], ["Export files per night", "400"], ["Buckets", "1"], ["Link expiry", "none"], ["Staleness allowed", "2 minutes"]],
         constraint: "The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",
         allowed: ["client", "service", "db", "worker", "queue", "index", "objstore", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "Customers still reach the product through the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           { id: "two", w: 2, label: "The two databases are still there.", test: function(g) {
             return g.count("db") >= 2 && g.edge("service", "db", "writes");
@@ -8663,7 +8663,7 @@ footer.foot a {
         allowed: ["client", "service", "db"],
         checks: [
           { id: "front", w: 2, label: "The app talks to a service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           { id: "read", w: 2, label: "The service builds the timeline by querying.", test: function(g) {
             return g.edge("service", "db", "reads");
@@ -8730,10 +8730,10 @@ footer.foot a {
         numbers: [["Users", "900,000"], ["Follows each", "~900"], ["Posts", "40,000 / min"], ["Timeline opens", "3.2M / min"], ["Timeline query now", "2,200 ms"], ["Reads to writes", "80 to 1"], ["Staleness allowed", "10 seconds"]],
         constraint: "A timeline read is one lookup of something already built. Posting is what builds it.",
         allowed: ["client", "service", "db", "cache", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "write",
@@ -8876,10 +8876,10 @@ footer.foot a {
         numbers: [["Accounts over 500k followers", "300"], ["Largest account", "2.1M followers"], ["Fan-out for one of their posts", "9 minutes"], ["Ordinary posts queued behind it", "360,000"], ["Posts by the big 300", "0.4% of all posts"], ["Staleness allowed", "10 seconds"]],
         constraint: "Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
         allowed: ["client", "service", "db", "cache", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to the service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           { id: "write", w: 2, label: "A post is still written to the database first.", test: function(g) {
             return g.edge("service", "db", "writes");
@@ -11228,7 +11228,7 @@ footer.foot a {
         numbers: [["Payments", "14,000 / day"], ["Refunds", "600 / day"], ["Chargebacks", "40 / day"], ["Code paths writing money", "3"], ["Monthly gap", "€4,100"], ["People who can explain it", "0"]],
         constraint: "One block writes the money tables. Everything else asks it.",
         allowed: ["client", "external", "service", "db"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "owner",
@@ -11272,7 +11272,7 @@ footer.foot a {
             }
           },
           { id: "cust", w: 1, label: "Customers and staff reach the application.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } }
         ],
         review: [
@@ -11334,7 +11334,7 @@ footer.foot a {
         numbers: [["Entries", "44,000 / day"], ["Bank file", "daily, 02:00"], ["Balance queries", "30 / s"], ["Rows updated in place", "all of them"], ["Time to answer “why”", "a day"], ["Unexplained gap", "€4,100 / month"]],
         constraint: "Entries are appended, never edited. Yesterday's file is compared to yesterday's entries every morning.",
         allowed: ["client", "external", "service", "db", "objstore", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "owner", w: 2, label: "The ledger service still owns the tables.", test: function(g) {
             return g.count("service") >= 2 && g.edge("service", "service");
@@ -11460,7 +11460,7 @@ footer.foot a {
         numbers: [["Entries", "44,000 / day"], ["Month-end reports", "40"], ["Primary CPU", "85%"], ["Payment timeouts", "1.2%"], ["Files", "hourly"], ["Backlog after their outage", "72 files"]],
         constraint: "Reporting and reconciliation stay off the primary. Taking payments is what the primary is for.",
         allowed: ["client", "external", "service", "db", "replica", "objstore", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "owner", w: 2, label: "The ledger service still owns the tables.", test: function(g) {
             return g.count("service") >= 2 && g.edge("service", "service");
@@ -11704,10 +11704,10 @@ footer.foot a {
         numbers: [["Orders", "9,000 / day"], ["Peak", "14 / s"], ["Charge the card", "600 ms"], ["Book the courier", "900 ms"], ["Steps that fail", "1.2%"], ["Orders half done last month", "310"]],
         constraint: "The order exists in your database before the first call leaves the building.",
         allowed: ["client", "service", "external", "db"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "take", w: 2, label: "Checkout receives the order.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "record",
@@ -11807,14 +11807,14 @@ footer.foot a {
         numbers: [["Orders", "9,000 / day"], ["Courier failures", "4%"], ["Paid, never shipped", "300 / week"], ["Refund by hand", "11 minutes"], ["Charge the card", "600 ms"], ["Refund the card", "700 ms"]],
         constraint: "Checkout stops calling providers. Something outside the request owns the order of the steps and their undo.",
         allowed: ["client", "service", "external", "db", "workflow", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "take",
             w: 2,
             label: "Checkout still receives the order and writes it down.",
             test: function(g) {
-              return g.edge("client", "service") && g.edge("service", "db", "writes");
+              return g.enters("client", "service") && g.edge("service", "db", "writes");
             }
           },
           {
@@ -11980,7 +11980,7 @@ footer.foot a {
         numbers: [["Orders", "9,000 / day"], ["Courier timeouts", "0.9%"], ["Duplicate bookings", "11 last week"], ["Provider outage", "40 minutes"], ["Orders stuck mid-saga", "1,100"], ["Support can see", "nothing"]],
         constraint: "A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",
         allowed: ["client", "service", "external", "db", "workflow", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "take",
@@ -12782,10 +12782,10 @@ footer.foot a {
         numbers: [["Listings", "4.1 million"], ["Sellers", "60,000"], ["Browse and search", "9,000 / s"], ["Browse now", "1,900 ms"], ["Browse target", "40 ms"], ["Staleness allowed on a card", "30 seconds"]],
         constraint: "A browse or a search touches one store. The databases stay the record of what each fact is.",
         allowed: ["client", "service", "db", "queue", "worker", "index", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "The app talks to a service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "truth",
@@ -12915,10 +12915,10 @@ footer.foot a {
         numbers: [["Orders", "140,000 / day"], ["Peak", "90 / s"], ["Oversold last month", "240 items"], ["Checkout length", "up to 10 minutes"], ["Baskets abandoned", "68%"], ["Charge the card", "600 ms"]],
         constraint: "One component decides whether a unit is available, and nothing else writes stock. A unit is held while the buyer pays, and an abandoned hold comes back by itself.",
         allowed: ["client", "service", "db", "queue", "worker", "index", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to a service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "owner",
@@ -13099,10 +13099,10 @@ footer.foot a {
         numbers: [["Reads of one listing", "400,000 / min"], ["Buy attempts", "40,000 in 11 s"], ["Units", "200"], ["Attempts that can win", "0.5%"], ["Rows under contention", "2"], ["What losers see now", "a 30 s timeout"]],
         constraint: "The hot listing is served from something that can absorb it. Attempts are taken in order by one thing, and everybody gets an answer quickly, including the 99.5% who lose.",
         allowed: ["client", "service", "db", "cache", "queue", "worker", "index", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to a service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "hot",
@@ -13393,10 +13393,10 @@ footer.foot a {
         numbers: [["Concurrent viewers", "40,000"], ["Average bitrate", "4 Mbps"], ["Through your servers", "160 Gbps"], ["Application work per viewer", "almost none"], ["Egress share of the bill", "71%"], ["Entitlement check", "4 ms"]],
         constraint: "Your service answers who may watch what. It does not carry a single frame.",
         allowed: ["client", "service", "db", "objstore", "cdn"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "ask", w: 2, label: "The player asks your service to play something.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "entitled",
@@ -13505,7 +13505,7 @@ footer.foot a {
         numbers: [["New titles", "90 / week"], ["Master file", "up to 180 GB"], ["Renditions per title", "40"], ["Transcode time", "3-14 hours"], ["Train connection", "600 kbps"], ["Television", "25 Mbps"]],
         constraint: "One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
         allowed: ["client", "service", "db", "objstore", "cdn", "queue", "worker", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "arrive",
@@ -13554,7 +13554,7 @@ footer.foot a {
             w: 2,
             label: "The player still asks the service, and is still checked.",
             test: function(g) {
-              return g.edge("client", "service") && g.edge("service", "db", "reads");
+              return g.enters("client", "service") && g.edge("service", "db", "reads");
             }
           },
           {
@@ -13676,10 +13676,10 @@ footer.foot a {
         numbers: [["Concurrent viewers", "1.2 million"], ["Position report", "every 10 s"], ["Writes", "120,000 / s"], ["Catalogue writes", "12 / s"], ["Acceptable loss", "30 seconds of position"], ["Rows that matter", "one per viewer per title"]],
         constraint: "Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",
         allowed: ["client", "service", "db", "objstore", "cdn", "cache", "queue", "worker", "external", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           { id: "report", w: 2, label: "Players report position to a service.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } },
           {
             id: "fast",
@@ -15645,7 +15645,7 @@ footer.foot a {
         numbers: [["Consumers", "5"], ["Queues", "1"], ["Orders", "22,000 / day"], ["Share each team sees", "~20%"], ["Teams who noticed", "1"], ["Months like this", "9"]],
         constraint: "Every consumer sees every order. A consumer that falls behind does not slow the others down.",
         allowed: ["client", "service", "db", "exchange", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "write",
@@ -15700,7 +15700,7 @@ footer.foot a {
             }
           },
           { id: "in", w: 1, label: "Orders still takes requests.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } }
         ],
         traps: [
@@ -15782,7 +15782,7 @@ footer.foot a {
         numbers: [["Consumers", "5"], ["Can deploy with you", "3"], ["Cannot", "2"], ["Partner's release train", "6 weeks"], ["Events a day", "22,000"], ["Downtime available", "none"]],
         constraint: "The new shape is published. Nobody is forced to change on your date, and nobody maintains two publishers.",
         allowed: ["client", "service", "db", "exchange", "queue", "worker", "dlq"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "write",
@@ -15841,7 +15841,7 @@ footer.foot a {
             }
           },
           { id: "in", w: 1, label: "Orders still takes requests.", test: function(g) {
-            return g.edge("client", "service");
+            return g.enters("client", "service");
           } }
         ],
         traps: [
@@ -15939,7 +15939,7 @@ footer.foot a {
         numbers: [["Months of the translator", "4"], ["Teams who say they moved", "2"], ["Teams you can verify", "0"], ["Events a day", "22,000"], ["Queue retention", "4 days"], ["Replay window wanted", "30 days"]],
         constraint: "Every event is kept somewhere it can be sent again. A consumer that rejects one does not lose it.",
         allowed: ["client", "service", "db", "exchange", "queue", "worker", "dlq", "objstore"],
-        tolerated: ["standby"],
+        tolerated: ["standby", "lb"],
         checks: [
           {
             id: "publish",
@@ -20092,6 +20092,32 @@ footer.foot a {
     }
     return { blocks, edges, typeOf, ids, setOf, reach: reach2 };
   }
+  function entersQuery(ix) {
+    const { edges, typeOf } = ix;
+    return {
+      enters: function(a, b, labels) {
+        const want = (l) => !labels || labels.indexOf(l) >= 0;
+        let front = ix.ids(a).map((id) => ({ id, got: false }));
+        const seen = {};
+        for (let hop = 0; hop < 4 && front.length; hop++) {
+          const next = [];
+          for (const step of front) {
+            for (const e of edges) {
+              if (e.from !== step.id) continue;
+              const got = step.got || want(e.label);
+              if (typeOf(e.to) === b && got) return true;
+              if (typeOf(e.to) === "lb" && !seen[e.to]) {
+                seen[e.to] = 1;
+                next.push({ id: e.to, got });
+              }
+            }
+          }
+          front = next;
+        }
+        return false;
+      }
+    };
+  }
   function edgeQueries(ix) {
     const { edges, typeOf } = ix;
     return {
@@ -20133,12 +20159,14 @@ footer.foot a {
   function wrapUnlabelled(gr) {
     const ix = indexOf(gr);
     const { edges, typeOf } = ix;
+    const base = wrap(gr);
     const any = (a, b) => edges.some((e) => typeOf(e.from) === a && typeOf(e.to) === b);
     return {
-      ...wrap(gr),
+      ...base,
       edge: any,
       edgeIn: any,
-      link: (a, b) => any(a, b) || any(b, a)
+      link: (a, b) => any(a, b) || any(b, a),
+      enters: (a, b) => base.enters(a, b)
     };
   }
   function wrap(gr) {
@@ -20154,6 +20182,7 @@ footer.foot a {
         return list.length > 0 && list.every((b) => fn(b.id));
       },
       ...edgeQueries(ix),
+      ...entersQuery(ix),
       ...pathQueries(ix)
     };
   }

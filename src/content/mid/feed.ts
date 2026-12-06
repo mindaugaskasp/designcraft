@@ -28,7 +28,7 @@ export const feed: Challenge = {
     constraint:"One database. Build the timeline when somebody asks for it.",
     allowed:["client","service","db"],
     checks:[
-      {id:"front",w:2,label:"The app talks to a service.",test:function(g){return g.edge("client","service");}},
+      {id:"front",w:2,label:"The app talks to a service.",test:function(g){return g.enters("client","service");}},
       {id:"read",w:2,label:"The service builds the timeline by querying.",test:function(g){return g.edge("service","db","reads");}},
       {id:"write",w:2,label:"Posting writes to the database.",test:function(g){return g.edge("service","db","writes");}},
       {id:"answer",w:1,label:"The timeline comes back.",test:function(g){return g.edge("service","client");}}
@@ -62,9 +62,9 @@ export const feed: Challenge = {
     numbers:[["Users","900,000"],["Follows each","~900"],["Posts","40,000 / min"],["Timeline opens","3.2M / min"],["Timeline query now","2,200 ms"],["Reads to writes","80 to 1"],["Staleness allowed","10 seconds"]],
     constraint:"A timeline read is one lookup of something already built. Posting is what builds it.",
     allowed:["client","service","db","cache","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
-      {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.edge("client","service");}},
+      {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.enters("client","service");}},
       {id:"write",w:2,label:"A post is still written to the database first.",
         why:"The database is what a post is. The timelines are copies, and a copy you can rebuild is worth much less than the thing it was copied from.",
         link:{label:"Designing Data-Intensive Applications",href:DDIA},
@@ -127,9 +127,9 @@ export const feed: Challenge = {
     numbers:[["Accounts over 500k followers","300"],["Largest account","2.1M followers"],["Fan-out for one of their posts","9 minutes"],["Ordinary posts queued behind it","360,000"],["Posts by the big 300","0.4% of all posts"],["Staleness allowed","10 seconds"]],
     constraint:"Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
     allowed:["client","service","db","cache","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
-      {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.edge("client","service");}},
+      {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.enters("client","service");}},
       {id:"write",w:2,label:"A post is still written to the database first.",test:function(g){return g.edge("service","db","writes");}},
       {id:"split",w:2,label:"Big fan-outs go on a queue of their own.",
         why:"Nine minutes of work ahead of a 10 second budget is the problem, and it is a queueing problem rather than a throughput one. Two queues means the 99.6% do not wait on the 0.4%.",

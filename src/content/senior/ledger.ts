@@ -23,7 +23,7 @@ export const ledger: Challenge = {
     numbers:[["Payments","14,000 / day"],["Refunds","600 / day"],["Chargebacks","40 / day"],["Code paths writing money","3"],["Monthly gap","€4,100"],["People who can explain it","0"]],
     constraint:"One block writes the money tables. Everything else asks it.",
     allowed:["client","external","service","db"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"owner",w:2,label:"A service of its own owns the money tables.",
         test:function(g){return g.count("service")>=2;},
@@ -40,7 +40,7 @@ export const ledger: Challenge = {
       {id:"hook",w:2,label:"Chargebacks come in through the same door.",
         why:"A webhook that writes money rows directly is the third code path wearing a hat.",
         test:function(g){return g.edge("external","service");}},
-      {id:"cust",w:1,label:"Customers and staff reach the application.",test:function(g){return g.edge("client","service");}}
+      {id:"cust",w:1,label:"Customers and staff reach the application.",test:function(g){return g.enters("client","service");}}
     ],
     review:[
       {q:"Why is one write path worth more here than fixing the three code paths you already have?",options:[
@@ -75,7 +75,7 @@ export const ledger: Challenge = {
     numbers:[["Entries","44,000 / day"],["Bank file","daily, 02:00"],["Balance queries","30 / s"],["Rows updated in place","all of them"],["Time to answer “why”","a day"],["Unexplained gap","€4,100 / month"]],
     constraint:"Entries are appended, never edited. Yesterday's file is compared to yesterday's entries every morning.",
     allowed:["client","external","service","db","objstore","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"owner",w:2,label:"The ledger service still owns the tables.",test:function(g){return g.count("service")>=2&&g.edge("service","service");}},
       {id:"single",w:2,label:"Still exactly one block writes entries from the request path.",
@@ -134,7 +134,7 @@ export const ledger: Challenge = {
     numbers:[["Entries","44,000 / day"],["Month-end reports","40"],["Primary CPU","85%"],["Payment timeouts","1.2%"],["Files","hourly"],["Backlog after their outage","72 files"]],
     constraint:"Reporting and reconciliation stay off the primary. Taking payments is what the primary is for.",
     allowed:["client","external","service","db","replica","objstore","queue","worker","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"owner",w:2,label:"The ledger service still owns the tables.",test:function(g){return g.count("service")>=2&&g.edge("service","service");}},
       {id:"single",w:2,label:"Still exactly one block writes entries from the request path.",

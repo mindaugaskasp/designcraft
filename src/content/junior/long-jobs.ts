@@ -48,7 +48,7 @@ export const longJobs: Challenge = {
     numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 s"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
     constraint:"The request that starts an export must return in under a second.",
     allowed:["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"queue",w:2,label:"A queue holds the pending export.",test:function(g){return g.has("queue");}},
       {id:"enq",w:2,label:"The service enqueues the job.",test:function(g){return g.edge("service","queue");}},
@@ -59,8 +59,9 @@ export const longJobs: Challenge = {
       {id:"ask",w:2,label:"The client can ask whether the job is done.",
         why:"You handed back an id. Something has to answer questions about it, or the id is useless.",
         link:{label:"303 See Other",href:MDN+"HTTP/Reference/Status/303"},
-        test:function(g){return g.edgeIn("client","service",["polls","job status"]);},
-        near:function(){return "Nothing in this drawing lets the client find out the export finished.";}},
+        test:function(g){return g.enters("client","service",["polls","job status"]);},
+        near:function(g){return g.enters("client","service")?"":
+          "Nothing in this drawing lets the client find out the export finished.";}},
       {id:"jobstore",w:2,label:"Job status is written where the service can read it.",
         why:"The worker knows the job finished. The service answers the poll. They need somewhere in common.",
         link:{label:"Async Request-Reply",href:MS+"async-request-reply"},
@@ -116,7 +117,7 @@ export const longJobs: Challenge = {
     numbers:[["Exports","40 / day"],["File size","40-90 MB"],["Link lifetime today","forever"],["Required lifetime","15 minutes"],["Rows in a full export","200,000"],["Downloads that must pass through your service","none"]],
     constraint:"The file still must not pass through your application servers.",
     allowed:["client","service","queue","worker","db","replica","objstore","cache","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"queue",w:2,label:"The export is still built by a worker off a queue.",
         test:function(g){return g.has("queue")&&g.link("queue","worker");}},
@@ -128,7 +129,7 @@ export const longJobs: Challenge = {
         test:function(g){return g.edge("service","client","presigned URL");},
         near:function(g){return g.edge("service","client")?"Something comes back from the service. Say what it is now, because a plain status is what leaked.":"";}},
       {id:"ask",w:2,label:"The client can still ask whether the job is done.",
-        test:function(g){return g.edgeIn("client","service",["polls","job status"]);}},
+        test:function(g){return g.enters("client","service",["polls","job status"]);}},
       {id:"download",w:2,label:"The download still comes from storage.",
         test:function(g){return g.edge("objstore","client");}},
       {id:"jobstore",w:1,label:"Job status is still written where the service can read it.",

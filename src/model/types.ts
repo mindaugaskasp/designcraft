@@ -68,6 +68,8 @@ export interface GraphView {
   edge(a: BlockType, b: BlockType, label?: string): boolean;
   edgeCount(a: BlockType, b: BlockType): number;
   edgeIn(a: BlockType, b: BlockType, labels: string[]): boolean;
+  /** Traffic from a arrives at b, through balancers if there are any. */
+  enters(a: BlockType, b: BlockType, labels?: string[]): boolean;
   link(a: BlockType, b: BlockType, labels?: string[]): boolean;
   everyOf(t: BlockType, fn: (id: string) => boolean): boolean;
   outTo(id: string, t: BlockType): boolean;
@@ -154,7 +156,8 @@ export interface Stage {
   allowed?: BlockType[];
   /* Blocks this stage does not ask for and will not punish. The scoping trap
    * is for over-building, not for a habit any competent engineer would bring
-   * to a system this size - a failover copy of the database is the usual one.
+   * to a system this size: a failover copy of the database and a balancer in
+   * front of the app tier are the two that come up everywhere.
    * Nothing listed here is ever rewarded and no check looks for it, so a
    * diagram that only adds one is a diagram that passed. A stage whose brief
    * says to build the smallest thing has none, and a block is still

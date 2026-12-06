@@ -49,7 +49,7 @@ export const asyncWork: Challenge = {
     numbers:[["Signups","3,000 / day"],["Signup p99 today","2,400 ms"],["Provider p50","1,900 ms"],["Provider p99","9,000 ms"],["Provider errors","0.4%"],["Acceptable delay","2 minutes"]],
     constraint:"No email may be dropped. An hour of provider downtime has to drain afterwards.",
     allowed:["client", "service", "db", "queue", "worker", "external", "dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"queue",w:2,label:"A durable queue sits between the two.",test:function(g){return g.has("queue");}},
       {id:"enqueue",w:2,label:"The service enqueues instead of calling out.",
@@ -93,7 +93,7 @@ export const asyncWork: Challenge = {
     numbers:[["Provider cap","100 / min"],["Backlog after the send","4,100 jobs"],["Worker retry delay","immediate"],["Time to drain","34 hours"],["Jobs stuck at the head","1"],["Acceptable delay","2 minutes"]],
     constraint:"One worker. More workers hit the same cap sooner.",
     allowed:["client","service","db","queue","worker","external","dlq"],
-    tolerated:["standby"],
+    tolerated:["standby","lb"],
     checks:[
       {id:"queue",w:2,label:"The queue and worker are still there.",test:function(g){return g.has("queue")&&g.has("worker");}},
       {id:"enqueue",w:2,label:"The service still enqueues instead of sending.",test:function(g){return g.edge("service","queue");}},
