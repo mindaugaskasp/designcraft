@@ -11,7 +11,7 @@ import {paintHints} from "../studio/checks.ts";
 import {draftKey, histReset, live, shapeOf, startGraph, sync, syncSubmit} from "../studio/session.ts";
 import {conceptHTML, numbersHTML} from "./brief.ts";
 import {viewPrep} from "./prep.ts";
-import {paintReview, showResult, submit} from "./result.ts";
+import {showResult, showWaiting, submit} from "./result.ts";
 import {bindStagebar, stagebarHTML} from "./stagebar.ts";
 
 /* Every stage is another thing the people who own this system have asked
@@ -82,7 +82,6 @@ function studioHTML(st: Stage, si: number): string {
       '<span class="spacer"></span>' +
       '<span class="lbl">' + st.xp + ' XP at three stars</span>' +
     '</div>' +
-    '<details class="card deep" id="deep"></details>' +
     '<div id="result"></div>' +
   '</div>';
 }
@@ -200,8 +199,8 @@ export function viewChallenge(ch: Challenge, si: number): void {
   bindStage(ch, si, hs.length);
   flashRequirements(ch, si);
   paintHints();
-  paintReview();
   sync();
   const prev = stageResult(ch.id, si);
   if (prev) showResult(scoreAll(st, prev.graph || live.gr, prev.answers || live.answers), 0, true);
+  else showWaiting();
 }

@@ -23,6 +23,8 @@ export interface EdgeGeom {
   both: boolean;
   elbow: boolean;
   bent: boolean;
+  /** One end is a bare point on the canvas, not a block. */
+  loose?: boolean;
   p1: [number, number];
   p2: [number, number];
 }
@@ -97,6 +99,18 @@ function elbowRoute(a: Block, b: Block, bow: number, bend: Pt | null): Route {
  * draws one. Which side that is depends only on where the other end sits. */
 const NORM: Record<Side, Pt> = {t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0]};
 
+/** The side the player pinned this end to, if they pinned one. */
+export function pinned(v: string | undefined): Side | null {
+  return v === "t" || v === "r" || v === "b" || v === "l" ? v : null;
+}
+
+/** Which side of a block is nearest a point: what a drop on it means. */
+export function nearestSide(a: Block, px: number, py: number): Side {
+  const hb = halfBox(a), dx = px - (a.x + BW / 2), dy = py - (a.y + BH / 2);
+  if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
+  return dy > 0 ? "b" : "t";
+}
+
 function exitSide(a: Block, tx: number, ty: number): Side {
   const hb = halfBox(a), dx = tx - (a.x + BW / 2), dy = ty - (a.y + BH / 2);
   if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
@@ -133,8 +147,9 @@ function cubic(p1: Pt, c1: Pt, c2: Pt, p2: Pt): Route {
 }
 
 /** A curve through the point the player dragged the arrow to. */
-function bentRoute(a: Block, b: Block, bend: Pt): Route {
-  const sa = exitSide(a, bend[0], bend[1]), sb = exitSide(b, bend[0], bend[1]);
+function bentRoute(a: Block, b: Block, bend: Pt, e: Edge): Route {
+  const sa = pinned(e.fs) || exitSide(a, bend[0], bend[1]);
+  const sb = pinned(e.ts) || exitSide(b, bend[0], bend[1]);
   const p1 = portPt(a, sa, 0), p2 = portPt(b, sb, 0);
   const k = reach(p1, p2);
   const c1: Pt = [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k];
@@ -149,9 +164,10 @@ function bentRoute(a: Block, b: Block, bend: Pt): Route {
 }
 
 /** The default: square off each block, bowed aside when arrows share a pair. */
-function curveRoute(a: Block, b: Block, bow: number): Route {
+function curveRoute(a: Block, b: Block, bow: number, e: Edge): Route {
   const ac: Pt = [a.x + BW / 2, a.y + BH / 2], bc: Pt = [b.x + BW / 2, b.y + BH / 2];
-  const sa = exitSide(a, bc[0], bc[1]), sb = exitSide(b, ac[0], ac[1]);
+  const sa = pinned(e.fs) || exitSide(a, bc[0], bc[1]);
+  const sb = pinned(e.ts) || exitSide(b, ac[0], ac[1]);
   /* Both ends slide the same way, so a there-and-back pair runs as two lanes.
    * Flipping the sign at the far end would hand them the very same two points. */
   const p1 = portPt(a, sa, bow), p2 = portPt(b, sb, bow);
@@ -160,11 +176,33 @@ function curveRoute(a: Block, b: Block, bow: number): Route {
                [p2[0] + NORM[sb][0] * k, p2[1] + NORM[sb][1] * k], p2);
 }
 
+/* An arrow dropped on bare canvas keeps the point it was dropped at, so the
+ * work is still there to finish. It is drawn from its block to that point. */
+function looseRoute(a: Block, at: Pt, e: Edge): Route {
+  const sa = pinned(e.fs) || exitSide(a, at[0], at[1]);
+  const p1 = portPt(a, sa, 0);
+  const k = reach(p1, at);
+  return cubic(p1, [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k], at, at);
+}
+
+function looseGeom(a: Block, e: Edge): EdgeGeom {
+  const at: Pt = [e.tx as number, e.ty as number];
+  const r = looseRoute(a, at, e);
+  const off = e.no == null ? 14 : e.no;
+  return {
+    d: r.d, mx: r.mx, my: r.my, ox: r.ox, oy: r.oy, off,
+    lx: clampLbl(r.mx + r.ox * off, CW), ly: clampLbl(r.my + r.oy * off, CH),
+    a, b: a, rev: false, both: false, elbow: false, bent: false, loose: true,
+    p1: r.p1, p2: at,
+  };
+}
+
 /** Everything the canvas needs to draw one arrow and place its label. */
 export function edgeGeom(gr: Graph, e: Edge): EdgeGeom | null {
   const byId: Record<string, Block> = {};
   gr.blocks.forEach(function (b) { byId[b.id] = b; });
   const a = byId[e.from], b = byId[e.to];
+  if (a && !b && e.tx != null && e.ty != null) return looseGeom(a, e);
   if (!a || !b) return null;
 
   const si = sibIndex(gr, e);
@@ -173,15 +211,16 @@ export function edgeGeom(gr: Graph, e: Edge): EdgeGeom | null {
   const bend: Pt | null = (e.bx != null && e.by != null) ? [e.bx, e.by] : null;
 
   const r = e.rt === "elbow" ? elbowRoute(a, b, bow, bend)
-          : bend ? bentRoute(a, b, bend)
-          : curveRoute(a, b, bow);
+          : bend ? bentRoute(a, b, bend, e)
+          : curveRoute(a, b, bow, e);
 
   /* The label sits beside the line, not on it, so the arrow and its packet stay clear. */
   const off = (e.no == null ? (bow >= 0 ? 14 : -14) : e.no);
   return {
     d: r.d, mx: r.mx, my: r.my, ox: r.ox, oy: r.oy, off,
     lx: clampLbl(r.mx + r.ox * off, CW), ly: clampLbl(r.my + r.oy * off, CH),
-    a, b, rev, both: !!e.both, elbow: e.rt === "elbow", bent: !!bend, p1: r.p1, p2: r.p2,
+    a, b, rev, both: !!e.both, elbow: e.rt === "elbow", bent: !!bend,
+    p1: r.p1, p2: r.p2,
   };
 }
 

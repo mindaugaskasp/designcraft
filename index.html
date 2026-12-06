@@ -2773,6 +2773,37 @@ footer.foot a {
 .wtint.c-ext {
   color: var(--fam-ext);
 }
+.result .deep {
+  margin-top: 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.result .deep > summary {
+  padding: 12px 14px;
+}
+.result .deep .deep-body {
+  padding: 14px;
+}
+.result.waiting {
+  border-left-color: var(--line);
+}
+.result.waiting .deep {
+  margin-top: 0;
+  border: 0;
+  background: transparent;
+}
+.result.waiting .deep > summary {
+  padding: 0 0 2px;
+}
+.result.waiting .deep .deep-body {
+  padding: 8px 0 0;
+}
+.wire.open {
+  stroke-dasharray: 5 4;
+  opacity: .75;
+}
 </style>
 </head>
 
@@ -3112,8 +3143,8 @@ footer.foot a {
           { q: "The codes are the primary key of a table of 50 rows. What does that buy you?", options: [
             { t: "One indexed lookup per click, which is the only query this system ever makes.", ok: true, why: "The key matches the only query this system makes, so there is nothing left to tune." },
             {
-              t: "The generator is stopped from picking a code somebody already has.",
-              why: "The constraint rejects the second insert. It does not stop the generator picking the same code, so your code still has to catch that and try again."
+              t: "Two links can never point at the same destination.",
+              why: "The key is on the code, not on the destination. Ten codes can point at one page, and often should: that is how you tell two campaigns apart."
             },
             { t: "It leaves room to add click counts later without a migration.", why: "You would still add a column. The key choice does not help there." }
           ] }
@@ -19227,6 +19258,14 @@ footer.foot a {
     };
   }
   var NORM = { t: [0, -1], r: [1, 0], b: [0, 1], l: [-1, 0] };
+  function pinned(v) {
+    return v === "t" || v === "r" || v === "b" || v === "l" ? v : null;
+  }
+  function nearestSide(a, px, py) {
+    const hb = halfBox(a), dx = px - (a.x + BW / 2), dy = py - (a.y + BH / 2);
+    if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
+    return dy > 0 ? "b" : "t";
+  }
   function exitSide(a, tx, ty) {
     const hb = halfBox(a), dx = tx - (a.x + BW / 2), dy = ty - (a.y + BH / 2);
     if (Math.abs(dx) / hb[0] >= Math.abs(dy) / hb[1]) return dx > 0 ? "r" : "l";
@@ -19259,8 +19298,9 @@ footer.foot a {
       p2
     };
   }
-  function bentRoute(a, b, bend) {
-    const sa = exitSide(a, bend[0], bend[1]), sb = exitSide(b, bend[0], bend[1]);
+  function bentRoute(a, b, bend, e) {
+    const sa = pinned(e.fs) || exitSide(a, bend[0], bend[1]);
+    const sb = pinned(e.ts) || exitSide(b, bend[0], bend[1]);
     const p1 = portPt(a, sa, 0), p2 = portPt(b, sb, 0);
     const k = reach(p1, p2);
     const c1 = [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k];
@@ -19271,9 +19311,10 @@ footer.foot a {
     const r = cubic(p1, [c1[0] + dx, c1[1] + dy], [c2[0] + dx, c2[1] + dy], p2);
     return { ...r, mx: bend[0], my: bend[1] };
   }
-  function curveRoute(a, b, bow) {
+  function curveRoute(a, b, bow, e) {
     const ac = [a.x + BW / 2, a.y + BH / 2], bc = [b.x + BW / 2, b.y + BH / 2];
-    const sa = exitSide(a, bc[0], bc[1]), sb = exitSide(b, ac[0], ac[1]);
+    const sa = pinned(e.fs) || exitSide(a, bc[0], bc[1]);
+    const sb = pinned(e.ts) || exitSide(b, ac[0], ac[1]);
     const p1 = portPt(a, sa, bow), p2 = portPt(b, sb, bow);
     const k = reach(p1, p2);
     return cubic(
@@ -19283,18 +19324,49 @@ footer.foot a {
       p2
     );
   }
+  function looseRoute(a, at, e) {
+    const sa = pinned(e.fs) || exitSide(a, at[0], at[1]);
+    const p1 = portPt(a, sa, 0);
+    const k = reach(p1, at);
+    return cubic(p1, [p1[0] + NORM[sa][0] * k, p1[1] + NORM[sa][1] * k], at, at);
+  }
+  function looseGeom(a, e) {
+    const at = [e.tx, e.ty];
+    const r = looseRoute(a, at, e);
+    const off = e.no == null ? 14 : e.no;
+    return {
+      d: r.d,
+      mx: r.mx,
+      my: r.my,
+      ox: r.ox,
+      oy: r.oy,
+      off,
+      lx: clampLbl(r.mx + r.ox * off, CW),
+      ly: clampLbl(r.my + r.oy * off, CH),
+      a,
+      b: a,
+      rev: false,
+      both: false,
+      elbow: false,
+      bent: false,
+      loose: true,
+      p1: r.p1,
+      p2: at
+    };
+  }
   function edgeGeom(gr, e) {
     const byId2 = {};
     gr.blocks.forEach(function(b2) {
       byId2[b2.id] = b2;
     });
     const a = byId2[e.from], b = byId2[e.to];
+    if (a && !b && e.tx != null && e.ty != null) return looseGeom(a, e);
     if (!a || !b) return null;
     const si = sibIndex(gr, e);
     const bow = (si[0] - (si[1] - 1) / 2) * 26;
     const rev = !e.both && gr.edges.some((o) => o.from === e.to && o.to === e.from);
     const bend = e.bx != null && e.by != null ? [e.bx, e.by] : null;
-    const r = e.rt === "elbow" ? elbowRoute(a, b, bow, bend) : bend ? bentRoute(a, b, bend) : curveRoute(a, b, bow);
+    const r = e.rt === "elbow" ? elbowRoute(a, b, bow, bend) : bend ? bentRoute(a, b, bend, e) : curveRoute(a, b, bow, e);
     const off = e.no == null ? bow >= 0 ? 14 : -14 : e.no;
     return {
       d: r.d,
@@ -19331,11 +19403,11 @@ footer.foot a {
   }
   function indexOf(gr) {
     const blocks = gr.blocks || [];
-    const edges = expandEdges(gr.edges);
     const byId2 = {};
     blocks.forEach(function(b) {
       byId2[b.id] = b;
     });
+    const edges = expandEdges(gr.edges).filter((e) => !!byId2[e.from] && !!byId2[e.to]);
     const typeOf = (id) => byId2[id] ? byId2[id].type : null;
     const ids = (t) => blocks.filter((b) => b.type === t).map((b) => b.id);
     const adj = {};
@@ -19455,7 +19527,11 @@ footer.foot a {
       const sh = SHAPE[b.type] || ["[", "]"];
       out.push("  " + b.id + sh[0] + (clean(b.name) || TYPES[b.type].name) + sh[1]);
     });
-    expandEdges(gr.edges).forEach(function(e) {
+    const ids = {};
+    (gr.blocks || []).forEach(function(b) {
+      ids[b.id] = 1;
+    });
+    expandEdges(gr.edges).filter((e) => ids[e.from] && ids[e.to]).forEach(function(e) {
       out.push("  " + e.from + (e.label ? " -->|" + clean(e.label) + "| " : " --> ") + e.to);
     });
     return out.join("\n");
@@ -19730,6 +19806,9 @@ footer.foot a {
         const target = under && under.closest ? under.closest(".blk") : null;
         const id = target && target.getAttribute("data-id");
         if (id && id !== b.id) connect(b.id, id);
+        else if (!id) {
+          connectLoose(b.id, (e2.clientX - r.left) * sx, (e2.clientY - r.top) * sy);
+        }
         live.armed = null;
         sync();
       }
@@ -19872,7 +19951,7 @@ footer.foot a {
   }
   function arrow(g, e, i) {
     const sel = live.selEdge === i;
-    const pa = svgPath(g.d, "wire" + colourClass(e) + (sel ? " sel" : ""));
+    const pa = svgPath(g.d, "wire" + colourClass(e) + (g.loose ? " open" : "") + (sel ? " sel" : ""));
     pa.setAttribute("id", "w" + i);
     pa.setAttribute("marker-end", sel ? "url(#ahs)" : "url(#ah)");
     if (e.both) pa.setAttribute("marker-start", sel ? "url(#ahbs)" : "url(#ahb)");
@@ -20109,10 +20188,20 @@ footer.foot a {
             sync();
             return;
           }
+          const x = (e2.clientX - r.left) * sx, y = (e2.clientY - r.top) * sy;
           const under = document.elementFromPoint(e2.clientX, e2.clientY);
           const target = under && under.closest ? under.closest(".blk") : null;
           const id = target && target.getAttribute("data-id");
-          if (id) repoint(i, which, id);
+          if (id) {
+            const blk = live.gr.blocks.find((bl) => bl.id === id);
+            repoint(i, which, id);
+            if (blk) pinSide(i, which, nearestSide(blk, x, y));
+          } else if (which === "to" && !live.gr.edges[i].to) {
+            moveLoose(i, x, y);
+          } else {
+            pinSide(i, which, null);
+            live.msg = "Drop an end on a block to join it, or on its edge to pick a side.";
+          }
           sync();
         }
         grip.addEventListener("pointermove", mv);
@@ -20573,7 +20662,8 @@ footer.foot a {
   function syncSubmit() {
     const b = maybe("submit");
     if (!b) return;
-    if (!live.gr.edges.length) {
+    const joined = live.gr.edges.filter((e) => !!e.to);
+    if (!joined.length) {
       b.disabled = true;
       b.title = "Link at least two blocks first";
       return;
@@ -20590,7 +20680,8 @@ footer.foot a {
     paintCanvas();
     paintChecks();
     syncSubmit();
-    byId("counts").textContent = plural(live.gr.blocks.length, "block") + " · " + plural(live.gr.edges.length, "link");
+    const open = live.gr.edges.filter((e) => !e.to).length;
+    byId("counts").textContent = plural(live.gr.blocks.length, "block") + " · " + plural(live.gr.edges.length - open, "link") + (open ? " · " + open + " unfinished" : "");
     byId("mmd").textContent = toMermaid(live.gr);
     const s = statusLine();
     const el = byId("status");
@@ -20655,9 +20746,39 @@ footer.foot a {
     live.selEdge = live.gr.edges.length - 1;
     live.sel = null;
   }
+  function connectLoose(from, x, y) {
+    live.gr.edges.push({ from, to: "", label: "", tx: Math.round(x), ty: Math.round(y) });
+    live.selEdge = live.gr.edges.length - 1;
+    live.sel = null;
+    live.msg = "Arrow left open. Drag its end onto a block to finish it.";
+  }
+  function pinSide(i, which, side) {
+    const ed = live.gr.edges[i];
+    if (!ed) return;
+    const k = which === "from" ? "fs" : "ts";
+    if (side) ed[k] = side;
+    else delete ed[k];
+  }
+  function moveLoose(i, x, y) {
+    const ed = live.gr.edges[i];
+    if (!ed || ed.to) return;
+    ed.tx = Math.round(x);
+    ed.ty = Math.round(y);
+  }
   function repoint(i, which, id) {
     const ed = live.gr.edges[i];
     if (!ed || !id) return;
+    if (which === "to" && !ed.to) {
+      if (ed.from === id) {
+        live.msg = "A block cannot link to itself.";
+        return;
+      }
+      ed.to = id;
+      delete ed.tx;
+      delete ed.ty;
+      return;
+    }
+    if ((which === "from" ? ed.from : ed.to) === id) return;
     const from = which === "from" ? id : ed.from;
     const to = which === "to" ? id : ed.to;
     if (from === to) {
@@ -21839,10 +21960,16 @@ footer.foot a {
       });
     }
   }
+  function showWaiting() {
+    const el = maybe("result");
+    if (!el || !live.st) return;
+    el.innerHTML = '<div class="card pad result waiting"><details class="deep" id="deep"></details></div>';
+    paintReview();
+  }
   function showResult(res, delta, quiet) {
     const ch = live.ch, st = live.st, si = live.si;
     const opening = !res.answered && res.diagramOk;
-    byId("result").innerHTML = '<div class="card pad result' + (res.stars >= 2 ? " pass" : "") + '"><div class="verdict">' + (opening ? "" : '<span class="bigstars">' + starHTML(res.stars) + "</span>") + "<h3>" + verdictOf(res) + "</h3>" + (delta > 0 ? '<span class="xp-won">+' + delta + " XP</span>" : "") + "</div>" + scoreBarHTML(res, st) + unlockHTML(res, ch, si) + deepNoteHTML(res) + gapsHTML(res, ch.prep && ch.prep.read || []) + '<p class="note" style="margin-top:16px">' + esc(st.debrief) + "</p>" + refHTML(res) + (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") + "</div>";
+    byId("result").innerHTML = '<div class="card pad result' + (res.stars >= 2 ? " pass" : "") + '"><div class="verdict">' + (opening ? "" : '<span class="bigstars">' + starHTML(res.stars) + "</span>") + "<h3>" + verdictOf(res) + "</h3>" + (delta > 0 ? '<span class="xp-won">+' + delta + " XP</span>" : "") + "</div>" + scoreBarHTML(res, st) + unlockHTML(res, ch, si) + deepNoteHTML(res) + gapsHTML(res, ch.prep && ch.prep.read || []) + '<details class="deep" id="deep"></details><p class="note" style="margin-top:16px">' + esc(st.debrief) + "</p>" + refHTML(res) + (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") + "</div>";
     paintReview();
     bindResult(ch, si, st);
     glossify(byId("result"));
@@ -21933,7 +22060,7 @@ footer.foot a {
     return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(ch.title) + "</p><h1>" + esc(ch.system) + "</h1>" + asksHTML(ch, si, st) + requirementsHTML(ch, si, st) + newBlocksHTML(ch.id, si) + '<details class="fold"><summary>Concepts</summary>' + ch.concepts.map(conceptHTML).join("") + '</details><p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><details class="fold"><summary>Graded on <em id="tally"></em></summary><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></details>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
   }
   function studioHTML(st, si) {
-    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">' + esc(resetWords(si).idle) + '</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><details class="card deep" id="deep"></details><div id="result"></div></div>';
+    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">' + esc(resetWords(si).idle) + '</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><div id="result"></div></div>';
   }
   function loadStage(ch, si) {
     live.ch = ch;
@@ -22032,10 +22159,10 @@ footer.foot a {
     bindStage(ch, si, hs.length);
     flashRequirements(ch, si);
     paintHints();
-    paintReview();
     sync();
     const prev = stageResult(ch.id, si);
     if (prev) showResult(scoreAll(st, prev.graph || live.gr, prev.answers || live.answers), 0, true);
+    else showWaiting();
   }
 
   // src/app/router.ts

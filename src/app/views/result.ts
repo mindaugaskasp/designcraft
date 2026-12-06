@@ -140,6 +140,17 @@ function bindResult(ch: Challenge, si: number, st: Stage): void {
   }
 }
 
+/* Nothing has been submitted yet, so there is no verdict to lead with. The
+ * card still appears, holding the one thing that is true: a deep dive exists,
+ * it is worth this much, and a diagram has to hold up before it opens. */
+export function showWaiting(): void {
+  const el = maybe("result");
+  if (!el || !live.st) return;
+  el.innerHTML = '<div class="card pad result waiting">' +
+    '<details class="deep" id="deep"></details></div>';
+  paintReview();
+}
+
 /** The verdict card. `quiet` marks a result carried over from a past visit. */
 export function showResult(res: Score, delta: number, quiet: boolean): void {
   const ch = live.ch as Challenge, st = live.st as Stage, si = live.si;
@@ -154,6 +165,7 @@ export function showResult(res: Score, delta: number, quiet: boolean): void {
     unlockHTML(res, ch, si) +
     deepNoteHTML(res) +
     gapsHTML(res, (ch.prep && ch.prep.read) || []) +
+    '<details class="deep" id="deep"></details>' +
     '<p class="note" style="margin-top:16px">' + esc(st.debrief) + '</p>' +
     refHTML(res) +
     (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") +

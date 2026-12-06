@@ -1,7 +1,7 @@
 import type {Edge} from "../../model/types.ts";
 import {TYPES} from "../../model/blocks.ts";
-import {CH, CW, clampLbl, type EdgeGeom, hyp} from "./geometry.ts";
-import {repoint} from "./edit.ts";
+import {CH, CW, clampLbl, type EdgeGeom, hyp, nearestSide} from "./geometry.ts";
+import {moveLoose, pinSide, repoint} from "./edit.ts";
 import {flowOn, packet, ROUND_TRIP} from "./flow.ts";
 import {labelInline} from "./labels.ts";
 import {live, sync} from "./session.ts";
@@ -72,7 +72,8 @@ export function colourClass(e: Edge): string {
 
 function arrow(g: EdgeGeom, e: Edge, i: number): SVGPathElement {
   const sel = live.selEdge === i;
-  const pa = svgPath(g.d, "wire" + colourClass(e) + (sel ? " sel" : ""));
+  const pa = svgPath(g.d, "wire" + colourClass(e) + (g.loose ? " open" : "") +
+    (sel ? " sel" : ""));
   pa.setAttribute("id", "w" + i);
   pa.setAttribute("marker-end", sel ? "url(#ahs)" : "url(#ah)");
   if (e.both) pa.setAttribute("marker-start", sel ? "url(#ahbs)" : "url(#ahb)");
@@ -285,10 +286,22 @@ function endGrips(cv: HTMLElement, g: EdgeGeom, i: number): HTMLElement[] {
         grip.classList.remove("dragging");
         rub.remove();
         if (!moved) { sync(); return; }
+        const x = (e2.clientX - r.left) * sx, y = (e2.clientY - r.top) * sy;
         const under = document.elementFromPoint(e2.clientX, e2.clientY);
         const target = under && under.closest ? under.closest(".blk") : null;
         const id = target && target.getAttribute("data-id");
-        if (id) repoint(i, which, id);
+        if (id) {
+          const blk = live.gr.blocks.find((bl) => bl.id === id);
+          repoint(i, which, id);
+          /* Where on the block you let go is which side it joins. */
+          if (blk) pinSide(i, which, nearestSide(blk, x, y));
+        } else if (which === "to" && !live.gr.edges[i].to) {
+          moveLoose(i, x, y);
+        } else {
+          /* Let go over bare canvas: unpin, and let the layout choose again. */
+          pinSide(i, which, null);
+          live.msg = "Drop an end on a block to join it, or on its edge to pick a side.";
+        }
         sync();
       }
       grip.addEventListener("pointermove", mv);

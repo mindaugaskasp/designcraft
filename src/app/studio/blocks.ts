@@ -1,7 +1,7 @@
 import type {Block} from "../../model/types.ts";
 import {TYPES, shapeOf} from "../../model/blocks.ts";
 import {esc, qs, qsa} from "../dom.ts";
-import {connect, removeBlock} from "./edit.ts";
+import {connect, connectLoose, removeBlock} from "./edit.ts";
 import {CH, CW, SIDES, type Side, clampBlock, sidePt} from "./geometry.ts";
 import {nameInline} from "./labels.ts";
 import {live, sync} from "./session.ts";
@@ -153,6 +153,9 @@ function bindHandleDrag(cv: HTMLElement, h: HTMLElement, b: Block, side: Side): 
       const target = under && under.closest ? under.closest(".blk") : null;
       const id = target && target.getAttribute("data-id");
       if (id && id !== b.id) connect(b.id, id);
+      else if (!id) {
+        connectLoose(b.id, (e2.clientX - r.left) * sx, (e2.clientY - r.top) * sy);
+      }
       live.armed = null;
       sync();
     }

@@ -15,7 +15,9 @@ export function toMermaid(gr: Wiring): string {
     const sh = SHAPE[b.type] || ["[", "]"];
     out.push("  " + b.id + sh[0] + (clean(b.name) || TYPES[b.type].name) + sh[1]);
   });
-  expandEdges(gr.edges).forEach(function (e) {
+  const ids: Record<string, 1> = {};
+  (gr.blocks || []).forEach(function (b) { ids[b.id] = 1; });
+  expandEdges(gr.edges).filter((e) => ids[e.from] && ids[e.to]).forEach(function (e) {
     out.push("  " + e.from + (e.label ? " -->|" + clean(e.label) + "| " : " --> ") + e.to);
   });
   return out.join("\n");

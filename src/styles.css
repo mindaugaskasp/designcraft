@@ -750,3 +750,15 @@ footer.foot a{color:var(--blueprint)}
 .wtint.c-data{color:var(--fam-data)}
 .wtint.c-msg{color:var(--fam-msg)}
 .wtint.c-ext{color:var(--fam-ext)}
+/* The deep dive sits inside the verdict now, so it needs its own edges and
+   its own padding: the card around it already has some. */
+.result .deep{margin-top:18px;border:1px solid var(--line-soft);border-radius:8px;
+  background:var(--panel-2);overflow:hidden}
+.result .deep>summary{padding:12px 14px}
+.result .deep .deep-body{padding:14px}
+.result.waiting{border-left-color:var(--line)}
+.result.waiting .deep{margin-top:0;border:0;background:transparent}
+.result.waiting .deep>summary{padding:0 0 2px}
+.result.waiting .deep .deep-body{padding:8px 0 0}
+/* An arrow with one end still loose: dashed, so it reads as unfinished. */
+.wire.open{stroke-dasharray:5 4;opacity:.75}

@@ -38,6 +38,13 @@ export interface Edge {
   no?: number;
   /** A colour from the family palette: "edge", "app", "data", "msg", "ext". */
   c?: string;
+  /** A loose end: `to` is "" and the arrow finishes at this point instead. */
+  tx?: number;
+  ty?: number;
+  /** The side of each block the arrow is pinned to: "t", "r", "b" or "l".
+   *  Unset means whichever side faces the other end. */
+  fs?: string;
+  ts?: string;
 }
 
 /** A diagram as the grader reads it: identity and wiring, no coordinates. */

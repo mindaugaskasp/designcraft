@@ -25,9 +25,11 @@ interface Index {
 
 function indexOf(gr: Wiring): Index {
   const blocks: Node[] = gr.blocks || [];
-  const edges = expandEdges(gr.edges);
   const byId: Record<string, Node> = {};
   blocks.forEach(function (b) { byId[b.id] = b; });
+  /* An arrow with a loose end is a thought in progress, not a decision. It is
+   * on the canvas and it is not in the system, so grading never sees it. */
+  const edges = expandEdges(gr.edges).filter((e) => !!byId[e.from] && !!byId[e.to]);
 
   const typeOf = (id: string): BlockType | null => (byId[id] ? byId[id].type : null);
   const ids = (t: BlockType): string[] => blocks.filter((b) => b.type === t).map((b) => b.id);

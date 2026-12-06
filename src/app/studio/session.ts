@@ -147,7 +147,8 @@ function statusLine(): {cls: string; text: string} {
 export function syncSubmit(): void {
   const b = maybe<HTMLButtonElement>("submit");
   if (!b) return;
-  if (!live.gr.edges.length) {
+  const joined = live.gr.edges.filter((e) => !!e.to);
+  if (!joined.length) {
     b.disabled = true;
     b.title = "Link at least two blocks first";
     return;
@@ -167,8 +168,11 @@ export function sync(): void {
   paintCanvas();
   paintChecks();
   syncSubmit();
+  const open = live.gr.edges.filter((e) => !e.to).length;
   byId("counts").textContent =
-    plural(live.gr.blocks.length, "block") + " · " + plural(live.gr.edges.length, "link");
+    plural(live.gr.blocks.length, "block") + " · " +
+    plural(live.gr.edges.length - open, "link") +
+    (open ? " · " + open + " unfinished" : "");
   byId("mmd").textContent = toMermaid(live.gr);
   const s = statusLine();
   const el = byId("status");

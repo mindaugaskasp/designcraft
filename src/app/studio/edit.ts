@@ -70,10 +70,47 @@ export function connect(from: string, to: string): void {
   live.sel = null;
 }
 
+/* An arrow let go over bare canvas is kept, with its far end at the point it
+ * was dropped. Nothing is lost to a near miss, and the end can be dragged
+ * onto a block whenever you have decided which one. */
+export function connectLoose(from: string, x: number, y: number): void {
+  live.gr.edges.push({from, to: "", label: "", tx: Math.round(x), ty: Math.round(y)});
+  live.selEdge = live.gr.edges.length - 1;
+  live.sel = null;
+  live.msg = "Arrow left open. Drag its end onto a block to finish it.";
+}
+
+/** Pins one end of an arrow to a chosen side of its block, or lets it go. */
+export function pinSide(i: number, which: "from" | "to", side: string | null): void {
+  const ed = live.gr.edges[i];
+  if (!ed) return;
+  const k = which === "from" ? "fs" : "ts";
+  if (side) ed[k] = side; else delete ed[k];
+}
+
+/** Drags the loose end of an unfinished arrow to another bare spot. */
+export function moveLoose(i: number, x: number, y: number): void {
+  const ed = live.gr.edges[i];
+  if (!ed || ed.to) return;
+  ed.tx = Math.round(x);
+  ed.ty = Math.round(y);
+}
+
 /** Moves one end of an existing arrow onto another block. */
 export function repoint(i: number, which: "from" | "to", id: string): void {
   const ed = live.gr.edges[i];
   if (!ed || !id) return;
+  /* Finishing a loose arrow: the point it ended at is no longer needed. */
+  if (which === "to" && !ed.to) {
+    if (ed.from === id) { live.msg = "A block cannot link to itself."; return; }
+    ed.to = id;
+    delete ed.tx;
+    delete ed.ty;
+    return;
+  }
+  /* Dropped back on the block it already joins: that is a request to move
+   * along it, not to relink, and the side is set by the caller. */
+  if ((which === "from" ? ed.from : ed.to) === id) return;
   const from = which === "from" ? id : ed.from;
   const to = which === "to" ? id : ed.to;
   if (from === to) {

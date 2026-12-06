@@ -34,8 +34,8 @@ export const shortLinks: Challenge = {
     ]},
     {q:"The codes are the primary key of a table of 50 rows. What does that buy you?",options:[
       {t:"One indexed lookup per click, which is the only query this system ever makes.",ok:true,why:"The key matches the only query this system makes, so there is nothing left to tune."},
-      {t:"The generator is stopped from picking a code somebody already has.",
-       why:"The constraint rejects the second insert. It does not stop the generator picking the same code, so your code still has to catch that and try again."},
+      {t:"Two links can never point at the same destination.",
+       why:"The key is on the code, not on the destination. Ten codes can point at one page, and often should: that is how you tell two campaigns apart."},
       {t:"It leaves room to add click counts later without a migration.",why:"You would still add a column. The key choice does not help there."}
     ]}
     ],
