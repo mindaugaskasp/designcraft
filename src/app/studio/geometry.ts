@@ -3,7 +3,7 @@ import {shapeOf} from "../../model/blocks.ts";
 
 /* The canvas is a fixed coordinate space that scales to whatever width it is
  * given, so a diagram looks the same on a laptop and a phone. */
-export const BW = 124, BH = 54, CW = 780, CH = 452;
+export const BW = 124, BH = 54, CW = 1014, CH = 452;
 /* A cylinder is drawn narrower and taller than the box it sits in. */
 const CYW = 108, CYH = 64;
 

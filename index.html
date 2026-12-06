@@ -156,7 +156,7 @@ button {
   font-weight: 500;
 }
 .wrap {
-  max-width: 1240px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -180,7 +180,7 @@ main#view {
   min-height: 58px;
   flex-wrap: wrap;
   padding: 8px 20px;
-  max-width: 1240px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 .brand {
@@ -651,7 +651,7 @@ section.band {
 }
 .play {
   display: grid;
-  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
   padding: 20px 0 48px;
@@ -1061,7 +1061,7 @@ section.band {
 }
 .canvas {
   position: relative;
-  width: 780px;
+  width: 1014px;
   height: 452px;
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
@@ -14799,7 +14799,7 @@ footer.foot a {
   // src/app/studio/geometry.ts
   var BW = 124;
   var BH = 54;
-  var CW = 780;
+  var CW = 1014;
   var CH = 452;
   var CYW = 108;
   var CYH = 64;
@@ -16440,7 +16440,7 @@ footer.foot a {
   }
 
   // src/app/studio/canvas.html
-  var canvas_default = '<div class="card" style="overflow:hidden">\n  <div class="studio-top">\n    <span class="lbl">Canvas</span>\n    <button class="flowtog" type="button" id="flowTog">Flow</button>\n    <span class="lbl" style="margin-left:auto" id="counts"></span>\n  </div>\n  <div class="palette" id="palette"></div>\n  <div class="canvas-scroll">\n    <div class="canvas" id="canvas">\n      <svg class="wires" id="wires" viewBox="0 0 780 452" preserveAspectRatio="none" aria-hidden="true">\n        <defs>\n          <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n          <marker id="ahb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahbs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n        </defs>\n      </svg>\n      <svg class="pkts" id="pkts" viewBox="0 0 780 452" preserveAspectRatio="none" aria-hidden="true"></svg>\n    </div>\n  </div>\n  <div class="status" id="status"></div>\n  <details class="src">\n    <summary>Generated Mermaid</summary>\n    <pre id="mmd"></pre>\n    <div style="padding:0 13px 13px">\n      <button class="btn ghost sm" type="button" id="copyMmd">Copy</button>\n    </div>\n  </details>\n</div>\n';
+  var canvas_default = '<div class="card" style="overflow:hidden">\n  <div class="studio-top">\n    <span class="lbl">Canvas</span>\n    <button class="flowtog" type="button" id="flowTog">Flow</button>\n    <span class="lbl" style="margin-left:auto" id="counts"></span>\n  </div>\n  <div class="palette" id="palette"></div>\n  <div class="canvas-scroll">\n    <div class="canvas" id="canvas">\n      <svg class="wires" id="wires" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true">\n        <defs>\n          <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n          <marker id="ahb" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--ink-faint)"></path>\n          </marker>\n          <marker id="ahbs" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">\n            <path d="M0 0 L8 4 L0 8 z" fill="var(--signal)"></path>\n          </marker>\n        </defs>\n      </svg>\n      <svg class="pkts" id="pkts" viewBox="0 0 1014 452" preserveAspectRatio="none" aria-hidden="true"></svg>\n    </div>\n  </div>\n  <div class="status" id="status"></div>\n  <details class="src">\n    <summary>Generated Mermaid</summary>\n    <pre id="mmd"></pre>\n    <div style="padding:0 13px 13px">\n      <button class="btn ghost sm" type="button" id="copyMmd">Copy</button>\n    </div>\n  </details>\n</div>\n';
 
   // src/app/studio/canvas.ts
   function canvasHTML() {

@@ -14,7 +14,7 @@ import {CHALLENGES, PICKS} from "./src/content/index.ts";
 import {SOURCES} from "./src/content/links.ts";
 import {ALT} from "./scripts/alt-designs.ts";
 
-const BW = 124, BH = 54, CW = 780, CH = 452;
+const BW = 124, BH = 54, CW = 1014, CH = 452;
 /** The level Mid I sits at, which the Junior track has to be able to reach. */
 const MID_I = 3;
 

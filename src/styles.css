@@ -74,12 +74,12 @@ a{color:inherit}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--signal);outline-offset:2px}
 .lbl{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
-.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
 /* every screen clears the sticky bar instead of sitting against it */
 main#view{display:block;padding-top:22px;flex:1 0 auto}
 
 .bar{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(10px)}
-.bar-in{display:flex;align-items:center;gap:16px;min-height:58px;flex-wrap:wrap;padding:8px 20px;max-width:1240px;margin:0 auto}
+.bar-in{display:flex;align-items:center;gap:16px;min-height:58px;flex-wrap:wrap;padding:8px 20px;max-width:1400px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:9px;font-family:var(--font-display);font-weight:800;font-size:17px;letter-spacing:-.03em;text-decoration:none}
 .bar-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .bar-nav a{text-decoration:none;font-size:13px;font-weight:500;padding:6px 11px;border-radius:5px;color:var(--ink-soft);border:1px solid transparent}
@@ -173,7 +173,7 @@ section.band{padding:32px 0}
 .ch-locked{pointer-events:none;border-style:dashed}
 
 /* ---------- exercise screen ---------- */
-.play{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:18px;align-items:start;padding:20px 0 48px}
+.play{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start;padding:20px 0 48px}
 .crumb{display:inline-flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);text-decoration:none}
 .crumb:hover{color:var(--signal)}
 .brief h1{font-size:24px;font-weight:700;margin:10px 0 0}
@@ -279,7 +279,7 @@ section.band{padding:32px 0}
 
 .canvas-scroll{overflow:auto;background:var(--panel);touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
 .canvas{
-  position:relative;width:780px;height:452px;
+  position:relative;width:1014px;height:452px;
   background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
   background-size:26px 26px;touch-action:none;flex:none;
 }
