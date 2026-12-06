@@ -176,7 +176,7 @@ function checkStageScoring(tag: string, st: Stage, start: Wiring): void {
         `missing ${ids(full.rows)})`);
   }
   const structOnly = scoreAll(st, st.solution, null);
-  if (structOnly.structure < 0.999) bad(`${tag}: reference misses a rubric row: ${ids(structOnly.rows)}`);
+  if (structOnly.structure < 0.999) bad(`${tag}: reference does not pass every check: ${ids(structOnly.rows)}`);
 
   const s0 = scoreAll(st, start, right);
   if (s0.stars >= 2) bad(`${tag}: the starting graph already passes (${s0.stars} stars)`);

@@ -81,7 +81,7 @@ fails if the grader rejects them.
 | `model/` | no DOM at all. `types.ts` is every shape the rest is written against; `blocks.ts` the block types; `graph.ts` the read-only questions a check may ask of a diagram; `scoring.ts` the grader; `mermaid.ts`, `levels.ts`, `fundamentals.ts` |
 | `content/` | the exercises, one file per exercise under `junior/`, `mid/`, `senior/`, plus `picks/`, the reading links, the glossary and the FAQ. `index.ts` puts them in order |
 | `app/` | the page: `state.ts` (localStorage), `progress.ts` (what is unlocked), `router.ts`, `dom.ts`, `theme.ts`, `diagram.ts`, `gloss.ts` |
-| `app/studio/` | the canvas editor, split by job: `geometry.ts` (routes and hit points), `edit.ts` (add, link, repoint), `render.ts`/`blocks.ts`/`wires.ts` (painting), `session.ts` (the stage being played, the draft, undo), `keys.ts`, `labels.ts`, `rubric.ts`, `flow.ts` |
+| `app/studio/` | the canvas editor, split by job: `geometry.ts` (routes and hit points), `edit.ts` (add, link, repoint), `render.ts`/`blocks.ts`/`wires.ts` (painting), `session.ts` (the stage being played, the draft, undo), `keys.ts`, `labels.ts`, `checks.ts`, `flow.ts` |
 | `app/views/` | one file per screen, plus `brief.ts` and `stagebar.ts` shared between them |
 
 Nothing is generated at run time: the canvas markup lives in `canvas.html`

@@ -71,7 +71,7 @@ export interface GraphView {
 
 export type Predicate = (g: GraphView) => boolean;
 
-/** A row of the rubric. Weight 2 or more makes it required. */
+/** One thing a stage is graded on. Weight 2 or more makes it required. */
 export interface Check {
   id: string;
   label: string;

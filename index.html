@@ -10141,7 +10141,7 @@ footer.foot a {
     };
   }
 
-  // src/app/studio/rubric.ts
+  // src/app/studio/checks.ts
   function key() {
     return (live.ch ? live.ch.id : "") + ":" + live.si;
   }
@@ -10159,26 +10159,26 @@ footer.foot a {
     const s = stageResult(live.ch.id, live.si);
     return s && s.fails || 0;
   }
-  function hiddenRubric(rows, core, traps) {
-    byId("rubric").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(rows, "check") + ", " + core + " of them required. You see them after your first submission.</span></li>";
+  function hiddenChecks(rows, core, traps) {
+    byId("checks").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(rows, "check") + ", " + core + " of them required. You see them after your first submission.</span></li>";
     byId("traps").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(traps, "thing") + " this stage is watching you not to do.</span></li>";
     byId("tally").textContent = "hidden until you submit";
   }
-  function paintRubric() {
+  function paintChecks() {
     if (!live.st) return;
     const res = scoreAll(live.st, live.gr, null);
     if (!revealed()) {
-      hiddenRubric(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
+      hiddenChecks(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
       return;
     }
-    byId("rubric").innerHTML = res.rows.map(function(r) {
+    byId("checks").innerHTML = res.rows.map(function(r) {
       return '<li class="' + (r.pass ? "met " : "") + (r.core ? "core" : "") + '"><span class="dot">' + (r.pass ? "✓" : "") + "</span><span>" + esc(r.label) + (r.near ? '<span class="near">' + esc(r.near) + "</span>" : "") + "</span></li>";
     }).join("");
     byId("traps").innerHTML = res.traps.map(function(t) {
       return '<li class="avoid ' + (t.pass ? "met" : "broke") + '"><span class="dot">' + (t.pass ? "✓" : "×") + "</span><span>" + esc(t.label) + (t.detail ? '<span class="near">' + esc(t.detail) + "</span>" : "") + "</span></li>";
     }).join("");
     byId("tally").textContent = Math.round(res.structure * 100) + "% structure" + (res.coreOk ? "" : " · a required row still missing");
-    glossify(byId("rubric"));
+    glossify(byId("checks"));
     glossify(byId("traps"));
   }
   function hintsOpen() {
@@ -10314,7 +10314,7 @@ footer.foot a {
     state.drafts[draftKey()] = clone(live.gr);
     save();
     paintCanvas();
-    paintRubric();
+    paintChecks();
     syncSubmit();
     byId("counts").textContent = plural(live.gr.blocks.length, "block") + " · " + plural(live.gr.edges.length, "link");
     byId("mmd").textContent = toMermaid(live.gr);
@@ -10764,13 +10764,13 @@ footer.foot a {
     r.drawOk = r.drawOk || res.diagramOk;
     if (live.ch) state.seen[live.ch.id + ":0"] = 1;
     save();
-    paintRubric();
+    paintChecks();
     showDrawResult(p, res);
     const el = maybe("result");
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function briefHTML(p, ch, st) {
-    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="rubric"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
+    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
   }
   function bindDrawStage(p, ch) {
     glossify(qs(".brief"));
@@ -11195,7 +11195,7 @@ footer.foot a {
     save();
     renderRank();
     refreshStagebar();
-    paintRubric();
+    paintChecks();
   }
   function verdictOf(res) {
     if (!res.answered && res.diagramOk) return "Diagram accepted";
@@ -11341,7 +11341,7 @@ footer.foot a {
 
   // src/app/views/stage.ts
   function briefHTML2(ch, si, st, hints) {
-    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + (st.scale ? '<p class="scale"><span>Designed for</span><b>' + changedNote(ch, si, "scale") + "</b></p>" : "") + '<p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, si) + '<p class="note"><b>Constraint.</b> ' + changedNote(ch, si, "constraint") + '</p><p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") + '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="rubric"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
+    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + (st.scale ? '<p class="scale"><span>Designed for</span><b>' + changedNote(ch, si, "scale") + "</b></p>" : "") + '<p class="goal">' + esc(st.goal) + '</p><p class="scenario">' + esc(st.scenario) + "</p>" + numbersHTML(ch, si) + '<p class="note"><b>Constraint.</b> ' + changedNote(ch, si, "constraint") + '</p><p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") + '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
   }
   function studioHTML(st) {
     return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="card pad" id="deep"></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">Start over</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><div id="result"></div></div>';

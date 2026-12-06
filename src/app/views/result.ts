@@ -7,7 +7,7 @@ import {glossify} from "../gloss.ts";
 import {MIDS, SENIORS, chPassed, stagePassed, tier, tierOf} from "../progress.ts";
 import {renderRank} from "../rank.ts";
 import {save, state} from "../state.ts";
-import {deepOpen, failCount, paintHints, paintRubric, revealed} from "../studio/rubric.ts";
+import {deepOpen, failCount, paintChecks, paintHints, revealed} from "../studio/checks.ts";
 import {live, sync} from "../studio/session.ts";
 import {refreshStagebar} from "./stagebar.ts";
 import {viewChallenge} from "./stage.ts";
@@ -39,7 +39,7 @@ function commit(res: Score): void {
   save();
   renderRank();
   refreshStagebar();
-  paintRubric();
+  paintChecks();
 }
 
 function verdictOf(res: Score): string {

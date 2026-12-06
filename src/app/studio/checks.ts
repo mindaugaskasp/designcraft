@@ -9,7 +9,7 @@ function key(): string {
   return (live.ch ? live.ch.id : "") + ":" + live.si;
 }
 
-/** The rubric stays hidden until the first submission. */
+/** What a stage is graded on stays hidden until the first submission. */
 export function revealed(): boolean {
   return !!state.seen[key()];
 }
@@ -28,8 +28,8 @@ export function failCount(): number {
   return (s && s.fails) || 0;
 }
 
-function hiddenRubric(rows: number, core: number, traps: number): void {
-  byId("rubric").innerHTML =
+function hiddenChecks(rows: number, core: number, traps: number): void {
+  byId("checks").innerHTML =
     '<li class="hidden-row"><span class="dot">?</span><span>' +
     plural(rows, "check") + ', ' + core + ' of them required. You see them after your first submission.' +
     '</span></li>';
@@ -40,14 +40,14 @@ function hiddenRubric(rows: number, core: number, traps: number): void {
 }
 
 /** What the current diagram passes, as the player draws it. */
-export function paintRubric(): void {
+export function paintChecks(): void {
   if (!live.st) return;
   const res = scoreAll(live.st, live.gr, null);
   if (!revealed()) {
-    hiddenRubric(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
+    hiddenChecks(res.rows.length, res.rows.filter((r) => r.core).length, res.traps.length);
     return;
   }
-  byId("rubric").innerHTML = res.rows.map(function (r) {
+  byId("checks").innerHTML = res.rows.map(function (r) {
     return '<li class="' + (r.pass ? "met " : "") + (r.core ? "core" : "") + '">' +
       '<span class="dot">' + (r.pass ? "✓" : "") + '</span>' +
       '<span>' + esc(r.label) + (r.near ? '<span class="near">' + esc(r.near) + '</span>' : "") +
@@ -61,7 +61,7 @@ export function paintRubric(): void {
   byId("tally").textContent =
     Math.round(res.structure * 100) + "% structure" +
     (res.coreOk ? "" : " · a required row still missing");
-  glossify(byId("rubric"));
+  glossify(byId("checks"));
   glossify(byId("traps"));
 }
 

@@ -5,7 +5,7 @@ import {byId, clone, esc, maybe, plural} from "../dom.ts";
 import {stageResult} from "../progress.ts";
 import {save, state} from "../state.ts";
 import {paintCanvas} from "./render.ts";
-import {paintRubric} from "./rubric.ts";
+import {paintChecks} from "./checks.ts";
 
 export interface Clip {
   type: BlockType;
@@ -142,7 +142,7 @@ export function sync(): void {
   state.drafts[draftKey()] = clone(live.gr);
   save();
   paintCanvas();
-  paintRubric();
+  paintChecks();
   syncSubmit();
   byId("counts").textContent =
     plural(live.gr.blocks.length, "block") + " · " + plural(live.gr.edges.length, "link");

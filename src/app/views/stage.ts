@@ -6,7 +6,7 @@ import {stageResult} from "../progress.ts";
 import {save, state} from "../state.ts";
 import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
 import {onKey} from "../studio/keys.ts";
-import {paintHints} from "../studio/rubric.ts";
+import {paintHints} from "../studio/checks.ts";
 import {draftKey, histReset, live, startGraph, sync, syncSubmit} from "../studio/session.ts";
 import {changedNote, conceptHTML, numbersHTML} from "./brief.ts";
 import {viewPrep} from "./prep.ts";
@@ -26,7 +26,7 @@ function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string 
     '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") +
     '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p>' +
     '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
-    '<ul class="checks" id="rubric"></ul>' +
+    '<ul class="checks" id="checks"></ul>' +
     '<p class="grp">Traps</p><ul class="checks" id="traps"></ul>' +
     (hints
       ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px">' +

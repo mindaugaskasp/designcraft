@@ -10,7 +10,7 @@ import {glossify} from "../gloss.ts";
 import {save, state} from "../state.ts";
 import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
 import {onKey} from "../studio/keys.ts";
-import {paintRubric} from "../studio/rubric.ts";
+import {paintChecks} from "../studio/checks.ts";
 import {draftKey, histReset, live, startGraph, sync} from "../studio/session.ts";
 import {numbersHTML} from "./brief.ts";
 
@@ -87,7 +87,7 @@ function submitDraw(p: PickSet): void {
   r.drawOk = r.drawOk || res.diagramOk;
   if (live.ch) state.seen[live.ch.id + ":0"] = 1;
   save();
-  paintRubric();
+  paintChecks();
   showDrawResult(p, res);
   const el = maybe("result");
   if (el && el.scrollIntoView) el.scrollIntoView({behavior: "smooth", block: "nearest"});
@@ -102,7 +102,7 @@ function briefHTML(p: PickSet, ch: Challenge, st: Stage): string {
     numbersHTML(ch, 0) +
     '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p>' +
     '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
-    '<ul class="checks" id="rubric"></ul>' +
+    '<ul class="checks" id="checks"></ul>' +
     '<p class="grp">Traps</p><ul class="checks" id="traps"></ul>' +
   '</div>';
 }

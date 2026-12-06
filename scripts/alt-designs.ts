@@ -1,7 +1,7 @@
 /* Designs that are not the reference answer.
  *
  * Half of them are defensible and must pass; half are wiring nonsense and must
- * not. They exist because a rubric that only accepts the reference drawing is a
+ * not. They exist because a grader that only accepts the reference drawing is a
  * memory test, and one that accepts anything is no test at all. */
 
 import type {BlockType, Node, Edge, Wiring} from "../src/model/types.ts";
