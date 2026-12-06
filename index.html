@@ -2728,7 +2728,7 @@ footer.foot a {
       { name: "Read/write asymmetry", text: "Thirty writes a day, forty thousand reads, and only nine hundred different links. The ratio decides the design, not the volume.", link: { label: "Azure: Caching guidance", href: MSB + "caching" } },
       { name: "Cache-aside", text: "The service checks the cache, falls back to the database on a miss, and writes the result back.", link: { label: "Azure patterns: Cache-Aside", href: MS + "cache-aside" } },
       { name: "Scope control", text: "Ten requests a second needs no broker and no shard key. You pay to run every block you draw.", link: { label: "Google SRE: Simplicity", href: SRE + "simplicity/" } },
-      { name: "Load balancers and reverse proxies", text: "A balancer spreads requests over several instances and takes a failed one out of rotation. A reverse proxy is one front door that can also terminate TLS, cache and rate-limit.", link: { label: "Azure patterns: Gateway Routing", href: MS + "gateway-routing" } }
+      { name: "Load balancers and reverse proxies", text: "A balancer spreads requests over several instances and takes a failed one out of rotation. A reverse proxy is one front door that can also terminate TLS, cache and rate-limit. The same nginx usually does both, so this canvas has one block for them.", link: { label: "Azure patterns: Gateway Routing", href: MS + "gateway-routing" } }
     ],
     seed: { blocks: [{ id: "b1", type: "client", x: 52, y: 190 }], edges: [] },
     stages: [
@@ -3010,9 +3010,9 @@ footer.foot a {
   // src/content/junior/availability.ts
   var availability = {
     id: "availability",
-    title: "One server is not enough",
+    title: "When a machine goes away",
     tags: ["availability", "stateless", "failover"],
-    blurb: "One server is right for an internal tool. It stops being right with 9,000 people signed in.",
+    blurb: "Twenty people in one office never noticed a restart. Nine thousand signed-in users do.",
     concepts: [
       { name: "Stateless services", text: "A request must not depend on which instance handled the last one. Session state moves to a store every instance can read.", link: { label: "Twelve-Factor: Processes", href: "https://12factor.net/processes" } },
       { name: "Redundancy and health checks", text: "Two instances behind a balancer turn an instance failure into a health check removal instead of an outage.", link: { label: "Azure patterns: Health Endpoint Monitoring", href: MS + "health-endpoint-monitoring" } },
@@ -8737,6 +8737,87 @@ footer.foot a {
     apis
   ];
 
+  // src/model/blocks.ts
+  var TYPES = {
+    client: { name: "Client", fam: "client", hint: "Browser or caller" },
+    cdn: { name: "CDN", fam: "edge", hint: "Edge cache for static bytes" },
+    lb: { name: "Load balancer", fam: "edge", hint: "One front door: spreads requests, and can terminate TLS or cache" },
+    service: { name: "Service", fam: "edge", hint: "Your application" },
+    worker: { name: "Worker", fam: "edge", hint: "Consumes jobs" },
+    gateway: { name: "Gateway", fam: "edge", hint: "One front door, calls several services" },
+    conn: { name: "Socket server", fam: "edge", hint: "Holds the open connections and pushes messages to them" },
+    cache: { name: "Cache", fam: "data", hint: "Redis or Memcached" },
+    db: { name: "Database", fam: "data", hint: "Primary, takes writes" },
+    replica: { name: "Read replica", fam: "data", hint: "Follower, reads only" },
+    standby: { name: "Failover replica", fam: "data", hint: "Follows the primary and waits to take over. No reads." },
+    objstore: { name: "Object store", fam: "data", hint: "S3 or equivalent" },
+    index: { name: "Search index", fam: "data", hint: "A copy of the data built for searching" },
+    queue: { name: "Queue", fam: "msg", hint: "SQS, Kafka, jobs table" },
+    dlq: { name: "Dead-letter queue", fam: "msg", hint: "DLQ: where failed jobs land" },
+    exchange: { name: "Exchange", fam: "msg", hint: "Routes one message to the queues bound to it" },
+    external: { name: "External API", fam: "ext", hint: "A third party" }
+  };
+  var TYPE_GROUPS = [
+    { name: "The way in", types: ["client", "cdn", "lb", "gateway"] },
+    { name: "Your code", types: ["service", "worker", "conn"] },
+    { name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"] },
+    { name: "Work for later", types: ["exchange", "queue", "dlq"] },
+    { name: "Outside", types: ["external"] }
+  ];
+  var LINK_LABELS = [
+    "",
+    "reads",
+    "writes",
+    "invalidate",
+    "enqueue",
+    "consumes",
+    "replicates",
+    "uploads",
+    "serves",
+    "presigned URL",
+    "sends",
+    "on failure",
+    "429 + Retry-After",
+    "returns",
+    "subscribes",
+    "pushes",
+    "polls",
+    "job status",
+    "health check",
+    "fan-out",
+    "batched"
+  ];
+  var SHAPE = {
+    client: ["([", "])"],
+    cdn: ["{{", "}}"],
+    lb: ["[", "]"],
+    service: ["[", "]"],
+    worker: ["[", "]"],
+    gateway: ["{{", "}}"],
+    cache: ["[(", ")]"],
+    db: ["[(", ")]"],
+    replica: ["[(", ")]"],
+    standby: ["[(", ")]"],
+    objstore: ["[(", ")]"],
+    index: ["[(", ")]"],
+    queue: ["[[", "]]"],
+    dlq: ["[[", "]]"],
+    exchange: ["{{", "}}"],
+    external: ["[", "]"],
+    conn: ["[", "]"]
+  };
+  var SHAPE_CLASS = {
+    "([": "stadium",
+    "{{": "hex",
+    "[(": "cyl",
+    "[[": "sub",
+    "[": "rect"
+  };
+  function shapeOf(type) {
+    const sh = SHAPE[type] || ["[", "]"];
+    return SHAPE_CLASS[sh[0]] || "rect";
+  }
+
   // src/app/state.ts
   var KEY = "designcraft.v2";
   function empty() {
@@ -8771,6 +8852,25 @@ footer.foot a {
     state.flags = data.flags || { sized: false };
     state.notes = data.notes || {};
     state.flow = data.flow;
+    pruneSaved();
+  }
+  function prune(gr) {
+    if (!gr || !gr.blocks) return;
+    const gone = {};
+    gr.blocks = gr.blocks.filter(function(b) {
+      if (TYPES[b.type]) return true;
+      gone[b.id] = 1;
+      return false;
+    });
+    if (!Object.keys(gone).length) return;
+    gr.edges = (gr.edges || []).filter((e) => !gone[e.from] && !gone[e.to]);
+  }
+  function pruneSaved() {
+    Object.keys(state.drafts).forEach((k) => prune(state.drafts[k]));
+    Object.keys(state.results).forEach(function(id) {
+      const stages = state.results[id].stages || {};
+      Object.keys(stages).forEach((si) => prune(stages[Number(si)].graph));
+    });
   }
   function save() {
     try {
@@ -8882,89 +8982,6 @@ footer.foot a {
     const into = L.next ? state.xp - L.cur.xp : span;
     const pct = Math.max(0, Math.min(100, Math.round(into / span * 100)));
     byId("rank").innerHTML = '<span class="rank-name">' + L.cur.name + '</span><span class="rank-meter"><i style="width:' + pct + '%"></i></span><span class="rank-xp">' + state.xp + (L.next ? " / " + L.next.xp : "") + " XP</span>";
-  }
-
-  // src/model/blocks.ts
-  var TYPES = {
-    client: { name: "Client", fam: "client", hint: "Browser or caller" },
-    cdn: { name: "CDN", fam: "edge", hint: "Edge cache for static bytes" },
-    lb: { name: "Load balancer", fam: "edge", hint: "Spreads requests" },
-    proxy: { name: "Reverse proxy", fam: "edge", hint: "Nginx in front of your service" },
-    service: { name: "Service", fam: "edge", hint: "Your application" },
-    worker: { name: "Worker", fam: "edge", hint: "Consumes jobs" },
-    gateway: { name: "Gateway", fam: "edge", hint: "One front door, calls several services" },
-    conn: { name: "Socket server", fam: "edge", hint: "Holds the open connections and pushes messages to them" },
-    cache: { name: "Cache", fam: "data", hint: "Redis or Memcached" },
-    db: { name: "Database", fam: "data", hint: "Primary, takes writes" },
-    replica: { name: "Read replica", fam: "data", hint: "Follower, reads only" },
-    standby: { name: "Failover replica", fam: "data", hint: "Follows the primary and waits to take over. No reads." },
-    objstore: { name: "Object store", fam: "data", hint: "S3 or equivalent" },
-    index: { name: "Search index", fam: "data", hint: "A copy of the data built for searching" },
-    queue: { name: "Queue", fam: "msg", hint: "SQS, Kafka, jobs table" },
-    dlq: { name: "Dead-letter queue", fam: "msg", hint: "DLQ: where failed jobs land" },
-    exchange: { name: "Exchange", fam: "msg", hint: "Routes one message to the queues bound to it" },
-    external: { name: "External API", fam: "ext", hint: "A third party" }
-  };
-  var TYPE_GROUPS = [
-    { name: "The way in", types: ["client", "cdn", "lb", "proxy", "gateway"] },
-    { name: "Your code", types: ["service", "worker", "conn"] },
-    { name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"] },
-    { name: "Work for later", types: ["exchange", "queue", "dlq"] },
-    { name: "Outside", types: ["external"] }
-  ];
-  var LINK_LABELS = [
-    "",
-    "reads",
-    "writes",
-    "invalidate",
-    "enqueue",
-    "consumes",
-    "replicates",
-    "uploads",
-    "serves",
-    "presigned URL",
-    "sends",
-    "on failure",
-    "429 + Retry-After",
-    "returns",
-    "subscribes",
-    "pushes",
-    "polls",
-    "job status",
-    "health check",
-    "fan-out",
-    "batched"
-  ];
-  var SHAPE = {
-    client: ["([", "])"],
-    cdn: ["{{", "}}"],
-    lb: ["[", "]"],
-    service: ["[", "]"],
-    worker: ["[", "]"],
-    gateway: ["{{", "}}"],
-    proxy: ["{{", "}}"],
-    cache: ["[(", ")]"],
-    db: ["[(", ")]"],
-    replica: ["[(", ")]"],
-    standby: ["[(", ")]"],
-    objstore: ["[(", ")]"],
-    index: ["[(", ")]"],
-    queue: ["[[", "]]"],
-    dlq: ["[[", "]]"],
-    exchange: ["{{", "}}"],
-    external: ["[", "]"],
-    conn: ["[", "]"]
-  };
-  var SHAPE_CLASS = {
-    "([": "stadium",
-    "{{": "hex",
-    "[(": "cyl",
-    "[[": "sub",
-    "[": "rect"
-  };
-  function shapeOf(type) {
-    const sh = SHAPE[type] || ["[", "]"];
-    return SHAPE_CLASS[sh[0]] || "rect";
   }
 
   // src/app/studio/geometry.ts

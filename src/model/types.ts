@@ -2,7 +2,7 @@
  * exercise is, and what is kept in the browser between visits. */
 
 export type BlockType =
-  | "client" | "cdn" | "lb" | "proxy" | "gateway"
+  | "client" | "cdn" | "lb" | "gateway"
   | "service" | "worker" | "conn"
   | "db" | "replica" | "standby" | "cache" | "objstore" | "index"
   | "exchange" | "queue" | "dlq"

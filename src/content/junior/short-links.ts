@@ -8,7 +8,7 @@ export const shortLinks: Challenge = {
     {name:"Read/write asymmetry",text:"Thirty writes a day, forty thousand reads, and only nine hundred different links. The ratio decides the design, not the volume.",link:{label:"Azure: Caching guidance",href:MSB+"caching"}},
     {name:"Cache-aside",text:"The service checks the cache, falls back to the database on a miss, and writes the result back.",link:{label:"Azure patterns: Cache-Aside",href:MS+"cache-aside"}},
     {name:"Scope control",text:"Ten requests a second needs no broker and no shard key. You pay to run every block you draw.",link:{label:"Google SRE: Simplicity",href:SRE+"simplicity/"}},
-    {name:"Load balancers and reverse proxies",text:"A balancer spreads requests over several instances and takes a failed one out of rotation. A reverse proxy is one front door that can also terminate TLS, cache and rate-limit.",link:{label:"Azure patterns: Gateway Routing",href:MS+"gateway-routing"}}
+    {name:"Load balancers and reverse proxies",text:"A balancer spreads requests over several instances and takes a failed one out of rotation. A reverse proxy is one front door that can also terminate TLS, cache and rate-limit. The same nginx usually does both, so this canvas has one block for them.",link:{label:"Azure patterns: Gateway Routing",href:MS+"gateway-routing"}}
   ],
   seed:{blocks:[{id:"b1",type:"client",x:52,y:190}],edges:[]},
   stages:[

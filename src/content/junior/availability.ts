@@ -2,8 +2,8 @@ import type {Challenge} from "../../model/types.ts";
 import {MS, PG, SRE} from "../links.ts";
 
 export const availability: Challenge = {
-  id:"availability",title:"One server is not enough",tags:["availability","stateless","failover"],
-  blurb:"One server is right for an internal tool. It stops being right with 9,000 people signed in.",
+  id:"availability",title:"When a machine goes away",tags:["availability","stateless","failover"],
+  blurb:"Twenty people in one office never noticed a restart. Nine thousand signed-in users do.",
   concepts:[
     {name:"Stateless services",text:"A request must not depend on which instance handled the last one. Session state moves to a store every instance can read.",link:{label:"Twelve-Factor: Processes",href:"https://12factor.net/processes"}},
     {name:"Redundancy and health checks",text:"Two instances behind a balancer turn an instance failure into a health check removal instead of an outage.",link:{label:"Azure patterns: Health Endpoint Monitoring",href:MS+"health-endpoint-monitoring"}},

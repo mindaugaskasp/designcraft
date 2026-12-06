@@ -13,8 +13,7 @@ export interface BlockKind {
 export const TYPES: Record<BlockType, BlockKind> = {
   client:  {name: "Client",           fam: "client", hint: "Browser or caller"},
   cdn:     {name: "CDN",              fam: "edge",   hint: "Edge cache for static bytes"},
-  lb:      {name: "Load balancer",    fam: "edge",   hint: "Spreads requests"},
-  proxy:   {name: "Reverse proxy",    fam: "edge",   hint: "Nginx in front of your service"},
+  lb:      {name: "Load balancer",    fam: "edge",   hint: "One front door: spreads requests, and can terminate TLS or cache"},
   service: {name: "Service",          fam: "edge",   hint: "Your application"},
   worker:  {name: "Worker",           fam: "edge",   hint: "Consumes jobs"},
   gateway: {name: "Gateway",          fam: "edge",   hint: "One front door, calls several services"},
@@ -33,7 +32,7 @@ export const TYPES: Record<BlockType, BlockKind> = {
 
 /* How the palette is laid out: the order a system is usually read in. */
 export const TYPE_GROUPS: {name: string; types: BlockType[]}[] = [
-  {name: "The way in", types: ["client", "cdn", "lb", "proxy", "gateway"]},
+  {name: "The way in", types: ["client", "cdn", "lb", "gateway"]},
   {name: "Your code", types: ["service", "worker", "conn"]},
   {name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"]},
   {name: "Work for later", types: ["exchange", "queue", "dlq"]},
@@ -51,7 +50,7 @@ export type ShapeName = "stadium" | "hex" | "cyl" | "sub" | "rect";
 /* The Mermaid brackets each block exports as. */
 export const SHAPE: Record<BlockType, [string, string]> = {
   client: ["([", "])"], cdn: ["{{", "}}"], lb: ["[", "]"], service: ["[", "]"], worker: ["[", "]"],
-  gateway: ["{{", "}}"], proxy: ["{{", "}}"],
+  gateway: ["{{", "}}"],
   cache: ["[(", ")]"], db: ["[(", ")]"], replica: ["[(", ")]"], standby: ["[(", ")]"],
   objstore: ["[(", ")]"], index: ["[(", ")]"],
   queue: ["[[", "]]"], dlq: ["[[", "]]"], exchange: ["{{", "}}"], external: ["[", "]"], conn: ["[", "]"],
