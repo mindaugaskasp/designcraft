@@ -2255,6 +2255,56 @@ footer.foot a {
 .fq summary::-webkit-details-marker {
   display: none;
 }
+.deep > summary,
+.fold > summary {
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.deep > summary::-webkit-details-marker,
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.deep > summary::after,
+.fold > summary::after {
+  content: "+";
+  float: right;
+  font-size: 13px;
+  line-height: .9;
+}
+.deep[open] > summary::after,
+.fold[open] > summary::after {
+  content: "−";
+}
+.deep > summary:hover,
+.fold > summary:hover {
+  color: var(--ink-soft);
+}
+.deep > summary em,
+.fold > summary em {
+  font-style: normal;
+  color: var(--signal);
+  margin-left: 8px;
+}
+.deep > summary {
+  padding: 14px 20px;
+}
+.deep[open] > summary {
+  border-bottom: 1px solid var(--line-soft);
+}
+.deep-body {
+  padding: 16px 20px 20px;
+}
+.fold > summary {
+  margin: 20px 0 8px;
+}
+.fold[open] > summary {
+  margin-bottom: 10px;
+}
 .fq summary::after {
   content: "+";
   float: right;
@@ -15931,7 +15981,7 @@ footer.foot a {
   function hiddenChecks(rows, core, traps) {
     byId("checks").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(rows, "check") + ", " + core + " of them required. You see them after your first submission.</span></li>";
     byId("traps").innerHTML = '<li class="hidden-row"><span class="dot">?</span><span>' + plural(traps, "thing") + " this stage is watching you not to do.</span></li>";
-    byId("tally").textContent = "hidden until you submit";
+    byId("tally").textContent = "after you submit";
   }
   function paintChecks() {
     if (!live.st) return;
@@ -15946,7 +15996,7 @@ footer.foot a {
     byId("traps").innerHTML = res.traps.map(function(t) {
       return '<li class="avoid ' + (t.pass ? "met" : "broke") + '"><span class="dot">' + (t.pass ? "✓" : "×") + "</span><span>" + esc(t.label) + (t.detail ? '<span class="near">' + esc(t.detail) + "</span>" : "") + "</span></li>";
     }).join("");
-    byId("tally").textContent = Math.round(res.structure * 100) + "% structure" + (res.coreOk ? "" : " · a required row still missing");
+    byId("tally").textContent = Math.round(res.structure * 100) + "%" + (res.coreOk ? "" : " · a required row missing");
     glossify(byId("checks"));
     glossify(byId("traps"));
   }
@@ -17177,8 +17227,8 @@ footer.foot a {
     commit(res);
     paintHints();
     showResult(res, lastDelta, false);
-    const r = maybe("result");
-    if (r && r.scrollIntoView) r.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const to = maybe(deepOpen() && !res.answered ? "deep" : "result");
+    if (to && to.scrollIntoView) to.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function questionHTML(q, qi, showWhy) {
     return '<div class="q"><h4>' + esc(q.q) + "</h4>" + q.options.map(function(o, oi) {
@@ -17200,26 +17250,28 @@ footer.foot a {
       const r = live.ch ? state.results[live.ch.id] : null;
       if (r && r.stages && r.stages[live.si]) r.stages[live.si].answers = live.answers.slice();
       save();
-      const note = box.querySelector("p.lbl:last-of-type");
+      const tag = box.querySelector("summary em");
       const n = live.answers.filter((a) => a == null).length;
-      if (note && /unanswered/.test(note.textContent || "")) {
-        note.textContent = n ? n + " unanswered." : "All answered. Submit when the diagram is ready.";
-      }
+      if (tag) tag.textContent = n ? n + " left" : "all answered";
     });
   }
   function paintReview() {
     const st = live.st;
     const box = maybe("deep");
     if (!box || !st) return;
-    const head = '<p class="grp" style="margin-top:0">Deep dive · ' + Math.round((st.judgeWeight || DEFAULT_JUDGE_WEIGHT) * 100) + "% of the score</p>";
+    const pct = Math.round((st.judgeWeight || DEFAULT_JUDGE_WEIGHT) * 100);
     if (!deepOpen()) {
-      box.innerHTML = head + '<p class="lbl" style="margin:-6px 0 0">Opens once a submitted diagram meets the requirements.</p>';
+      box.open = false;
+      box.innerHTML = "<summary>Deep dive · " + pct + '% of the score</summary><div class="deep-body"><p class="lbl" style="margin:0">Opens once a submitted diagram meets the requirements.</p></div>';
       return;
     }
     const all = live.answers.every((a) => a != null);
-    const showWhy = revealed() && all;
     const left = live.answers.filter((a) => a == null).length;
-    box.innerHTML = head + '<p class="lbl" style="margin:-6px 0 14px">The last step of this stage. Submit again once these are answered.</p>' + st.review.map((q, qi) => questionHTML(q, qi, showWhy)).join("") + (all ? "" : '<p class="lbl">' + left + " unanswered.</p>");
+    if (box.dataset.armed !== "1") {
+      box.open = true;
+      box.dataset.armed = "1";
+    }
+    box.innerHTML = "<summary>Deep dive · answer why this approach works · " + pct + "% of the score" + (all ? "" : "<em>" + left + " left</em>") + '</summary><div class="deep-body">' + st.review.map((q, qi) => questionHTML(q, qi, revealed() && all)).join("") + (all ? "" : '<p class="lbl">Submit again once these are answered.</p>') + "</div>";
     bindAnswers(box);
     glossify(box);
   }
@@ -17237,10 +17289,10 @@ footer.foot a {
     (_a = qs(".brief .req")) == null ? void 0 : _a.classList.add("req-new");
   }
   function briefHTML2(ch, si, st, hints) {
-    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + contextHTML(st) + requirementsHTML(ch, si, st) + '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") + '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
+    return '<div class="brief card pad"><p class="lbl">Stage ' + (si + 1) + " of " + ch.stages.length + " · " + esc(st.name) + "</p><h1>" + esc(ch.title) + "</h1>" + contextHTML(st) + requirementsHTML(ch, si, st) + '<details class="fold"><summary>Concepts</summary>' + ch.concepts.map(conceptHTML).join("") + '</details><p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p><details class="fold"><summary>Graded on <em id="tally"></em></summary><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></details>' + (hints ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px"><div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>' : "") + "</div>";
   }
   function studioHTML(st) {
-    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="card pad" id="deep"></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">Start over</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><div id="result"></div></div>';
+    return '<div class="studio">' + canvasHTML() + '<div class="card pad notes"><div class="notes-top"><span class="lbl">Your notes</span><span class="nhint">Kept in this browser. Nothing here is graded.</span></div><textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div><div class="actions"><button class="btn" type="button" id="submit">Submit design</button><button class="btn ghost" type="button" id="resetCode">Start over</button><span class="spacer"></span><span class="lbl">' + st.xp + ' XP at three stars</span></div><details class="card deep" id="deep"></details><div id="result"></div></div>';
   }
   function loadStage(ch, si) {
     live.ch = ch;

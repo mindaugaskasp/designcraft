@@ -602,6 +602,21 @@ footer.foot a{color:var(--blueprint)}
 .fq summary{cursor:pointer;padding:13px 15px;font-family:var(--font-display);font-size:14.5px;font-weight:600;
   list-style:none}
 .fq summary::-webkit-details-marker{display:none}
+/* Sections that shut to a single line: the deep dive under the submit row, the
+ * concepts and the check list in the brief. */
+.deep>summary,.fold>summary{cursor:pointer;list-style:none;font-family:var(--font-mono);
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)}
+.deep>summary::-webkit-details-marker,.fold>summary::-webkit-details-marker{display:none}
+.deep>summary::after,.fold>summary::after{content:"+";float:right;font-size:13px;line-height:.9}
+.deep[open]>summary::after,.fold[open]>summary::after{content:"\2212"}
+.deep>summary:hover,.fold>summary:hover{color:var(--ink-soft)}
+.deep>summary em,.fold>summary em{font-style:normal;color:var(--signal);margin-left:8px}
+.deep>summary{padding:14px 20px}
+.deep[open]>summary{border-bottom:1px solid var(--line-soft)}
+.deep-body{padding:16px 20px 20px}
+.fold>summary{margin:20px 0 8px}
+.fold[open]>summary{margin-bottom:10px}
+
 .fq summary::after{content:"+";float:right;color:var(--ink-faint);font-weight:400}
 .fq[open] summary::after{content:"\2212"}
 .fq p{margin:0;padding:0 15px 15px;font-size:13.5px;line-height:1.65;color:var(--ink-soft);max-width:72ch}

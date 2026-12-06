@@ -189,8 +189,10 @@ export function submit(): void {
   commit(res);
   paintHints();
   showResult(res, lastDelta, false);
-  const r = maybe("result");
-  if (r && r.scrollIntoView) r.scrollIntoView({behavior: "smooth", block: "nearest"});
+  /* The deep dive is the next thing to do the moment it opens, so go there
+   * rather than to the verdict whose headline the player has already read. */
+  const to = maybe(deepOpen() && !res.answered ? "deep" : "result");
+  if (to && to.scrollIntoView) to.scrollIntoView({behavior: "smooth", block: "nearest"});
 }
 
 /* ---------- the deep dive ---------- */
@@ -219,34 +221,39 @@ function bindAnswers(box: HTMLElement): void {
     const r = live.ch ? state.results[live.ch.id] : null;
     if (r && r.stages && r.stages[live.si]) r.stages[live.si].answers = live.answers.slice();
     save();
-    const note = box.querySelector("p.lbl:last-of-type");
+    const tag = box.querySelector("summary em");
     const n = live.answers.filter((a) => a == null).length;
-    if (note && /unanswered/.test(note.textContent || "")) {
-      note.textContent = n ? n + " unanswered." : "All answered. Submit when the diagram is ready.";
-    }
+    if (tag) tag.textContent = n ? n + " left" : "all answered";
   });
 }
 
 /** The questions under the canvas: the judgement half of the grade. */
 export function paintReview(): void {
   const st = live.st;
-  const box = maybe("deep");
+  const box = maybe<HTMLDetailsElement>("deep");
   if (!box || !st) return;
-  const head = '<p class="grp" style="margin-top:0">Deep dive · ' +
-    Math.round((st.judgeWeight || DEFAULT_JUDGE_WEIGHT) * 100) + '% of the score</p>';
+  const pct = Math.round((st.judgeWeight || DEFAULT_JUDGE_WEIGHT) * 100);
   if (!deepOpen()) {
-    box.innerHTML = head +
-      '<p class="lbl" style="margin:-6px 0 0">Opens once a submitted diagram meets the requirements.</p>';
+    box.open = false;
+    box.innerHTML = '<summary>Deep dive \u00b7 ' + pct + '% of the score</summary>' +
+      '<div class="deep-body"><p class="lbl" style="margin:0">' +
+      'Opens once a submitted diagram meets the requirements.</p></div>';
     return;
   }
   const all = live.answers.every((a) => a != null);
-  const showWhy = revealed() && all;
   const left = live.answers.filter((a) => a == null).length;
-  box.innerHTML = head +
-    '<p class="lbl" style="margin:-6px 0 14px">The last step of this stage. ' +
-    'Submit again once these are answered.</p>' +
-    st.review.map((q, qi) => questionHTML(q, qi, showWhy)).join("") +
-    (all ? "" : '<p class="lbl">' + left + ' unanswered.</p>');
+  /* Opened for the player the first time it is available, and theirs after. */
+  if (box.dataset.armed !== "1") {
+    box.open = true;
+    box.dataset.armed = "1";
+  }
+  box.innerHTML =
+    '<summary>Deep dive \u00b7 answer why this approach works \u00b7 ' + pct + '% of the score' +
+    (all ? "" : '<em>' + left + ' left</em>') + '</summary>' +
+    '<div class="deep-body">' +
+    st.review.map((q, qi) => questionHTML(q, qi, revealed() && all)).join("") +
+    (all ? "" : '<p class="lbl">Submit again once these are answered.</p>') +
+    '</div>';
 
   bindAnswers(box);
   glossify(box);

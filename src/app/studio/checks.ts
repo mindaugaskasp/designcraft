@@ -36,7 +36,7 @@ function hiddenChecks(rows: number, core: number, traps: number): void {
   byId("traps").innerHTML =
     '<li class="hidden-row"><span class="dot">?</span><span>' +
     plural(traps, "thing") + ' this stage is watching you not to do.</span></li>';
-  byId("tally").textContent = "hidden until you submit";
+  byId("tally").textContent = "after you submit";
 }
 
 /** What the current diagram passes, as the player draws it. */
@@ -58,9 +58,8 @@ export function paintChecks(): void {
       '<span class="dot">' + (t.pass ? "✓" : "×") + '</span><span>' + esc(t.label) +
       (t.detail ? '<span class="near">' + esc(t.detail) + '</span>' : "") + '</span></li>';
   }).join("");
-  byId("tally").textContent =
-    Math.round(res.structure * 100) + "% structure" +
-    (res.coreOk ? "" : " · a required row still missing");
+  byId("tally").textContent = Math.round(res.structure * 100) + "%" +
+    (res.coreOk ? "" : " · a required row missing");
   glossify(byId("checks"));
   glossify(byId("traps"));
 }

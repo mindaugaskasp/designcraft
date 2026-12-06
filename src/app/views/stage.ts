@@ -45,11 +45,12 @@ function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string 
     '<h1>' + esc(ch.title) + '</h1>' +
     contextHTML(st) +
     requirementsHTML(ch, si, st) +
-    '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") +
+    '<details class="fold"><summary>Concepts</summary>' +
+      ch.concepts.map(conceptHTML).join("") + '</details>' +
     '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p>' +
-    '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
-    '<ul class="checks" id="checks"></ul>' +
-    '<p class="grp">Traps</p><ul class="checks" id="traps"></ul>' +
+    '<details class="fold"><summary>Graded on <em id="tally"></em></summary>' +
+      '<ul class="checks" id="checks"></ul>' +
+      '<p class="grp">Traps</p><ul class="checks" id="traps"></ul></details>' +
     (hints
       ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px">' +
         '<div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>'
@@ -65,13 +66,13 @@ function studioHTML(st: Stage): string {
       '<div class="notes-top"><span class="lbl">Your notes</span>' +
         '<span class="nhint">Kept in this browser. Nothing here is graded.</span></div>' +
       '<textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div>' +
-    '<div class="card pad" id="deep"></div>' +
     '<div class="actions">' +
       '<button class="btn" type="button" id="submit">Submit design</button>' +
       '<button class="btn ghost" type="button" id="resetCode">Start over</button>' +
       '<span class="spacer"></span>' +
       '<span class="lbl">' + st.xp + ' XP at three stars</span>' +
     '</div>' +
+    '<details class="card deep" id="deep"></details>' +
     '<div id="result"></div>' +
   '</div>';
 }
