@@ -8747,6 +8747,1264 @@ footer.foot a {
     ]
   };
 
+  // src/content/picks/restapi.ts
+  var HAL = "https://datatracker.ietf.org/doc/html/draft-kelly-json-hal";
+  var RMM = "https://martinfowler.com/articles/richardsonMaturityModel.html";
+  var restapi = {
+    id: "restapi",
+    title: "What a good REST API looks like",
+    blurb: "Links in the payload, pages in the list, and the question nobody asks: does this endpoint have to be REST at all?",
+    mins: 9,
+    read: [
+      {
+        t: "HTTP Semantics (RFC 9110)",
+        src: "IETF",
+        href: "https://www.rfc-editor.org/rfc/rfc9110.html",
+        why: "The actual rules. What safe and idempotent mean, and which status code means what."
+      },
+      {
+        t: "JSON Hypertext Application Language",
+        src: "Kelly",
+        href: HAL,
+        why: "HAL in full: _links, _embedded, and how short the spec really is."
+      },
+      {
+        t: "Richardson Maturity Model",
+        src: "Fowler",
+        href: RMM,
+        why: "The four levels, and why most working APIs stop at level two on purpose."
+      },
+      {
+        t: "API design best practices",
+        src: "Microsoft",
+        href: MSB + "api-design",
+        why: "Naming, filtering, paging and versioning, with the trade-off written next to each."
+      },
+      {
+        t: "Web Linking (RFC 8288)",
+        src: "IETF",
+        href: "https://www.rfc-editor.org/rfc/rfc8288.html",
+        why: "The Link header: hypermedia without changing the body format."
+      },
+      {
+        t: "Pagination",
+        src: "Stripe",
+        href: "https://docs.stripe.com/api/pagination",
+        why: "A cursor API in production, including what they refuse to offer."
+      }
+    ],
+    questions: [
+      {
+        q: "HAL adds a _links object to every response. What do you get for it?",
+        options: [
+          {
+            t: "The caller follows a URL you gave it instead of building one from a rule you wrote in a document.",
+            ok: true,
+            why: "That is the whole trade. You can move a resource without a client release, because no client hardcoded its address."
+          },
+          {
+            t: "Smaller responses, because ids are replaced by links.",
+            why: "Responses get bigger. Every link is a string you did not send before."
+          },
+          {
+            t: "A schema, so clients know which fields exist.",
+            why: "HAL says nothing about your fields. It is about addresses, not shapes."
+          }
+        ]
+      },
+      {
+        q: "Your API is HAL from end to end and every client still hardcodes /orders/{id}. What went wrong?",
+        options: [
+          {
+            t: "Nothing in the format makes a client follow links, and most client code is easier to write without doing so.",
+            ok: true,
+            why: "Hypermedia is a contract both sides have to keep. Serving links nobody follows is cost with no benefit."
+          },
+          {
+            t: "The links were relative rather than absolute.",
+            why: "Either works. The clients were not reading them at all."
+          },
+          {
+            t: "HAL needs a media type of application/hal+json to take effect.",
+            why: "Worth setting, and it changes nothing about whether a client follows the links."
+          }
+        ]
+      },
+      {
+        q: "Which of these is the strongest argument for putting HAL in a new internal API?",
+        options: [
+          {
+            t: "Nothing here. Few callers, one deploy pipeline, and you can change their URLs with them.",
+            ok: true,
+            why: "Hypermedia pays off where you cannot deploy the callers. Internally you usually can, so it is paperwork."
+          },
+          {
+            t: "It is the only way to express a relation between two resources.",
+            why: "An id in the body expresses it. The link only saves the caller building a URL."
+          },
+          {
+            t: "It makes the API RESTful, and REST is the standard.",
+            why: "Level three is a label, not a result. Pick it when the clients are out of your reach."
+          }
+        ]
+      },
+      {
+        q: "GET /orders returns every order a customer has. When does pagination stop being optional?",
+        options: [
+          {
+            t: "As soon as the list is unbounded in the caller's data, not yours. One customer with 40,000 orders is the whole answer.",
+            ok: true,
+            why: "The question is not today's average. It is whether anything stops the list growing, and here nothing does."
+          },
+          {
+            t: "When the response goes over a megabyte.",
+            why: "A number worth watching, but you would be fixing it after a customer found it."
+          },
+          {
+            t: "When the database query gets slow enough to notice.",
+            why: "The response is usually what falls over first: the serialising, the memory and the client parsing it."
+          }
+        ]
+      },
+      {
+        q: "GET /countries returns 195 rows and never more. Pagination?",
+        options: [
+          {
+            t: "Leave it out. The list is bounded by something outside your system, so there is no growth to defend against.",
+            ok: true,
+            why: "Paging a fixed small list costs every caller a loop and buys nothing."
+          },
+          {
+            t: "Add it anyway, so every list endpoint looks the same.",
+            why: "Consistency is worth something, and not worth a page token on a list that cannot grow."
+          },
+          {
+            t: "Add it, because you may add regions and cities to the same endpoint later.",
+            why: "If that happens it is a different resource, with its own decision."
+          }
+        ]
+      },
+      {
+        q: "Offset paging is one line of SQL. Why do large APIs use cursors instead?",
+        options: [
+          {
+            t: "Rows inserted while the caller pages make offsets skip and repeat items, and deep offsets get slower the further in you go.",
+            ok: true,
+            why: "Both problems come from counting from the start of a moving list. A cursor points at a row, so neither happens."
+          },
+          {
+            t: "Cursors let the caller jump to page 400 directly.",
+            why: "The opposite. Offsets can jump; cursors only go forward from where you are."
+          },
+          {
+            t: "Offsets leak how many rows exist.",
+            why: "A total count leaks that, and plenty of cursor APIs still return one."
+          }
+        ]
+      },
+      {
+        q: "You need an endpoint that accepts a video for transcoding. It takes nine minutes. Does it have to be REST?",
+        options: [
+          {
+            t: "Accept the work, answer 202 with a job resource the caller can poll, and it is REST without pretending the work finished.",
+            ok: true,
+            why: "The job is the resource. POST /transcodes returns one, GET /transcodes/{id} reads its state. No part of that is a stretch."
+          },
+          {
+            t: "No. Submitting work is a message, so put it on a queue and give callers a client library.",
+            why: "Reasonable for your own services. For outside callers an HTTP endpoint is the only thing everyone can already use."
+          },
+          {
+            t: "Yes, and it should hold the connection until the transcode is done so the caller gets the result.",
+            why: "Nine minutes on an open HTTP connection meets a proxy timeout, a mobile network change, or both."
+          }
+        ]
+      },
+      {
+        q: "When is a job-queueing endpoint genuinely better off not being HTTP at all?",
+        options: [
+          {
+            t: "When the callers are your own services, inside your network, and you want back pressure and retries handled for you.",
+            ok: true,
+            why: "A broker gives you buffering, redelivery and a dead-letter path. An HTTP endpoint makes each caller build those."
+          },
+          {
+            t: "When the volume is high. HTTP cannot carry tens of thousands of messages a second.",
+            why: "It can. What it does not carry is the buffer when the consumer is slower than the producer."
+          },
+          {
+            t: "When the payload is binary.",
+            why: "HTTP moves binary all day. The format is not the deciding factor."
+          }
+        ]
+      },
+      {
+        q: "Why did REST win over SOAP for public APIs?",
+        options: [
+          {
+            t: "You can call it with a URL and a browser, and the whole web of caches, proxies and logs already understands it.",
+            ok: true,
+            why: "SOAP tunnels everything through POST to one endpoint, so none of that infrastructure can help. REST is cheaper to adopt on day one."
+          },
+          {
+            t: "SOAP is slower, because XML parses more slowly than JSON.",
+            why: "A small difference, and not what kept people away. The toolchain was."
+          },
+          {
+            t: "SOAP has no way to describe errors.",
+            why: "It has faults, and they are more structured than most REST error bodies."
+          }
+        ]
+      },
+      {
+        q: "When would you still reach for SOAP, or something like it, today?",
+        options: [
+          {
+            t: "When you are the one joining somebody else's world: banking, insurance, health, government, where the WSDL and the signed envelope are the contract.",
+            ok: true,
+            why: "The honest answer is usually that the other side already runs it. The signing and the generated client are what you get in exchange."
+          },
+          {
+            t: "When you need transactions across several services.",
+            why: "WS-AtomicTransaction exists and almost nobody runs it. Distributed transactions failed on their own merits."
+          },
+          {
+            t: "When the payload is complex enough that JSON gets unwieldy.",
+            why: "Nesting is fine in both. Schema and tooling are the real difference."
+          }
+        ]
+      },
+      {
+        q: "A caller sends the same POST /payments twice because the first answer was lost. What makes that safe?",
+        options: [
+          {
+            t: "The caller sends a key it chose, and you store it with the payment, so the second request returns the first result.",
+            ok: true,
+            why: "POST is not idempotent by itself. The key is what you add to make a retry harmless."
+          },
+          {
+            t: "Use PUT instead. PUT is idempotent.",
+            why: "PUT is idempotent when the caller names the resource. If you are generating the payment id, PUT does not fit."
+          },
+          {
+            t: "Return 409 on the second one so the caller knows it already happened.",
+            why: "The caller cannot tell a duplicate from a real clash, and the retry was not their mistake."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/containers.ts
+  var K8S = "https://kubernetes.io/docs/concepts/";
+  var containers = {
+    id: "containers",
+    title: "Docker, and whether you need Kubernetes",
+    blurb: "A container is a process with its own view of the filesystem. Everything after that is a question about how many machines you have.",
+    mins: 8,
+    read: [
+      {
+        t: "What is Docker",
+        src: "Docker",
+        href: "https://docs.docker.com/get-started/docker-overview/",
+        why: "Images, containers and the daemon, in the project's own words."
+      },
+      {
+        t: "namespaces(7)",
+        src: "man7",
+        href: "https://man7.org/linux/man-pages/man7/namespaces.7.html",
+        why: "The kernel feature a container actually is. Shorter than you expect."
+      },
+      {
+        t: "Pods",
+        src: "Kubernetes",
+        href: K8S + "workloads/pods/",
+        why: "Why the unit is a pod and not a container, and what the two share."
+      },
+      {
+        t: "Nodes",
+        src: "Kubernetes",
+        href: K8S + "architecture/nodes/",
+        why: "What a node is, what runs on it, and what happens when one disappears."
+      }
+    ],
+    questions: [
+      {
+        q: "What is a container, underneath the tooling?",
+        options: [
+          {
+            t: "An ordinary process on the host kernel, given its own view of the filesystem, network and process list.",
+            ok: true,
+            why: "Namespaces give it the private view, cgroups cap what it may use. There is no second kernel and no emulated machine."
+          },
+          {
+            t: "A small virtual machine with its own kernel, started from an image.",
+            why: "That is a VM. It boots a kernel and costs seconds and hundreds of megabytes; a container starts like a process."
+          },
+          {
+            t: "A packaging format, unpacked into a directory and run with a wrapper script.",
+            why: "The image is close to that. The isolation while it runs is the part a tarball does not give you."
+          }
+        ]
+      },
+      {
+        q: "What problem did Docker actually solve?",
+        options: [
+          {
+            t: "The build output now carries its own dependencies, so what you tested is what runs, on your laptop and in production.",
+            ok: true,
+            why: "Before it, the artifact was a jar or a directory and the environment was configured separately, by hand or by Chef. The gap between them was where the night went."
+          },
+          {
+            t: "Isolation between processes on one machine.",
+            why: "The kernel already had namespaces and cgroups. Docker made them usable, it did not invent them."
+          },
+          {
+            t: "Running many applications on one server without them fighting over ports.",
+            why: "A real convenience, and a long way short of why it spread."
+          }
+        ]
+      },
+      {
+        q: "Container, pod, node. How do they sit?",
+        options: [
+          {
+            t: "A node is a machine. It runs pods. A pod is one or more containers that share a network address and can share a disk.",
+            ok: true,
+            why: "The pod exists so a sidecar — a log shipper, a proxy — can reach the main container on localhost and live and die with it."
+          },
+          {
+            t: "A node is a machine, a pod is the Kubernetes word for a container, and a container is the image running.",
+            why: "A pod usually holds one container, which makes this look right until the day you add a sidecar."
+          },
+          {
+            t: "A pod is a group of nodes that a container can be scheduled onto.",
+            why: "The nesting is the other way round: nodes hold pods, pods hold containers."
+          }
+        ]
+      },
+      {
+        q: "What problem does Kubernetes solve that Docker does not?",
+        options: [
+          {
+            t: "Keeping a stated number of copies running across many machines when some of them fail, and giving them a stable address while they move.",
+            ok: true,
+            why: "You tell it what should be true; it keeps making that true. That is a different job from starting a container."
+          },
+          {
+            t: "Building and distributing images.",
+            why: "It pulls images. Building and storing them is a registry and a build system."
+          },
+          {
+            t: "Isolating applications from each other more strongly.",
+            why: "Same kernel, same namespaces. The isolation story is the one Docker already had."
+          }
+        ]
+      },
+      {
+        q: "One application, one database, forty requests a second, two engineers. Kubernetes?",
+        options: [
+          {
+            t: "No. A couple of machines running containers, or a managed platform, will carry this for years.",
+            ok: true,
+            why: "The cluster is a second system to run. At this size it needs more attention than the thing it is hosting."
+          },
+          {
+            t: "Yes, so that growth does not mean a migration later.",
+            why: "A migration you may never need, paid for in full today."
+          },
+          {
+            t: "Yes, because rolling deploys and health checks are worth having at any size.",
+            why: "Worth having, and available from a load balancer and a deploy script, or from your platform."
+          }
+        ]
+      },
+      {
+        q: "What makes a team genuinely better off on Kubernetes?",
+        options: [
+          {
+            t: "Many services, several teams shipping on their own schedule, and enough machines that placing work on them by hand has become somebody's job.",
+            ok: true,
+            why: "It is a bin-packing and a self-service problem. Both only exist once there is more than one team and more than a handful of machines."
+          },
+          {
+            t: "A need for autoscaling under spiky traffic.",
+            why: "Your cloud's own scaling groups do that, and they do not come with a control plane to run."
+          },
+          {
+            t: "A requirement to run the same thing in several clouds.",
+            why: "Portable in theory. In practice the storage, the load balancers and the identity are still per cloud."
+          }
+        ]
+      },
+      {
+        q: "The team is sold on containers but not on a cluster. What is the sensible middle?",
+        options: [
+          {
+            t: "A managed container runner: you hand it an image and a count, it runs them. Cloud Run, ECS, Fly, a PaaS.",
+            ok: true,
+            why: "You keep the image as the deploy artifact and give up the scheduler, which is the part that needs an owner."
+          },
+          {
+            t: "Docker Compose on one large machine, with a second one ready as a spare.",
+            why: "Fine until that machine reboots. Workable, but you are now the failover."
+          },
+          {
+            t: "A single-node Kubernetes cluster, so the move to many nodes is easy later.",
+            why: "You pay all the complexity and get none of the scheduling, which was the reason for it."
+          }
+        ]
+      },
+      {
+        q: "Your pods keep being killed and restarted under load. What is the likeliest cause?",
+        options: [
+          {
+            t: "The memory limit on the container is below what it uses at peak, so the kernel kills it.",
+            ok: true,
+            why: "A CPU limit throttles; a memory limit kills. The restart loop that follows is the usual first lesson in setting limits."
+          },
+          {
+            t: "The node ran out of CPU and the scheduler moved them.",
+            why: "CPU pressure makes things slow, not dead. Eviction for CPU is not a thing."
+          },
+          {
+            t: "The readiness probe failed, so Kubernetes restarted them.",
+            why: "A failed readiness probe takes a pod out of the load balancer. It is the liveness probe that restarts it."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/breaches.ts
+  var GH = "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning";
+  var breaches = {
+    id: "breaches",
+    title: "How systems actually get broken into",
+    blurb: "Almost none of it is clever. A convincing email, a key in a repository, and a password reused somewhere else.",
+    mins: 9,
+    read: [
+      {
+        t: "OWASP Top Ten",
+        src: "OWASP",
+        href: "https://owasp.org/www-project-top-ten/",
+        why: "The ten categories that cover most of what goes wrong in web applications, with what to do about each."
+      },
+      {
+        t: "Recognise and report phishing",
+        src: "CISA",
+        href: "https://www.cisa.gov/secure-our-world/recognize-and-report-phishing",
+        why: "What the messages look like now, written for people rather than for security teams."
+      },
+      {
+        t: "Computer Security Incident Handling Guide",
+        src: "NIST",
+        href: "https://csrc.nist.gov/pubs/sp/800/61/r2/final",
+        why: "The order the steps go in when something has already happened. Long, but the first thirty pages pay for themselves."
+      },
+      {
+        t: "About secret scanning",
+        src: "GitHub",
+        href: GH,
+        why: "What a committed key looks like to a scanner, and how fast one gets found."
+      }
+    ],
+    questions: [
+      {
+        q: "What makes phishing work on people who know what phishing is?",
+        options: [
+          {
+            t: "It arrives in the middle of something real: a thread you were in, a vendor you do pay, a deadline you do have.",
+            ok: true,
+            why: "Context, not credulity. The successful ones are the ones that fit the day the target was already having."
+          },
+          {
+            t: "The sending address is forged well enough to be unverifiable.",
+            why: "Often the address is plainly wrong, and nobody looked, because the message fitted."
+          },
+          {
+            t: "The page it links to is a pixel-perfect copy of the real one.",
+            why: "It usually is a copy, and people who would have spotted it still did not look, for the same reason."
+          }
+        ]
+      },
+      {
+        q: "A finance clerk types the company password into a convincing page. Which control would actually have stopped the login?",
+        options: [
+          {
+            t: "A hardware key or passkey, because it refuses to sign in to a domain it was not registered for.",
+            ok: true,
+            why: "The phishing site cannot get the one thing it needs. This is the single biggest step most teams can take, and it is a settings change."
+          },
+          {
+            t: "A longer password with a rotation policy.",
+            why: "Length does nothing once the password has been typed into the attacker's form."
+          },
+          {
+            t: "A code from an authenticator app.",
+            why: "Better than nothing, and the same page asks for it and replays it within the minute."
+          }
+        ]
+      },
+      {
+        q: "A .env with the production database password was committed to a public repository and deleted twenty minutes later. What is true?",
+        options: [
+          {
+            t: "Treat the credential as public. Scanners find pushes in seconds, and the commit survives in forks, caches and clones.",
+            ok: true,
+            why: "Deleting the file changes the current tree and nothing else. Rotation is the only thing that ends it."
+          },
+          {
+            t: "The risk is low if the repository was private for most of that time and the file is gone.",
+            why: "Twenty minutes is a long time against an automated scanner, and history is not the current tree."
+          },
+          {
+            t: "Rewriting the history with a force push removes it.",
+            why: "From your copy. Not from anyone who already pulled, and not from the platform's own caches."
+          }
+        ]
+      },
+      {
+        q: "Besides a leaked key, which of these turns up most often as the way in?",
+        options: [
+          {
+            t: "A password reused from a site that was itself breached, on an account with no second factor.",
+            ok: true,
+            why: "Credential stuffing is cheap and constant. The breach that cost you happened somewhere else, years ago."
+          },
+          {
+            t: "An unpatched flaw in the web framework.",
+            why: "It happens, and it is a smaller share than reused credentials and phishing together."
+          },
+          {
+            t: "SQL injection in a hand-written query.",
+            why: "Still around, mostly in older code. Parameterised queries made it rarer than it was."
+          }
+        ]
+      },
+      {
+        q: "An admin account on your CRM is sending invoices to customers with changed bank details. What is the first move?",
+        options: [
+          {
+            t: "Cut the access: revoke that account's sessions and keys, before you start working out how they got in.",
+            ok: true,
+            why: "Containment comes before investigation. Every minute spent reading logs first is a minute they are still inside."
+          },
+          {
+            t: "Export the logs and work out the entry point, so you do not lock out the wrong person.",
+            why: "Evidence matters and it keeps. Access does not: you can restore an account, you cannot unsend an invoice."
+          },
+          {
+            t: "Change every user's password and force everyone to sign in again.",
+            why: "Worth doing soon. Done first, it warns the attacker while they still hold a valid session token."
+          }
+        ]
+      },
+      {
+        q: "You reset the compromised password and the attacker is still active an hour later. Why?",
+        options: [
+          {
+            t: "A password change does not end the sessions, tokens, API keys, app passwords or mail rules created while they were in.",
+            ok: true,
+            why: "This is the step most teams miss. The password was the door; everything they made afterwards is a second door."
+          },
+          {
+            t: "They have a second compromised account you have not found.",
+            why: "Possible, and the usual answer is simpler: the first account's tokens still work."
+          },
+          {
+            t: "The change has not propagated to every server yet.",
+            why: "Not how session stores work. The old session is valid because nothing invalidated it."
+          }
+        ]
+      },
+      {
+        q: "The site is clean again. What makes the difference between a fix and a repeat?",
+        options: [
+          {
+            t: "Rotating every credential that machine could reach, and then working out what it could reach that you did not expect.",
+            ok: true,
+            why: "A compromised host is a set of credentials, not a set of files. The second half of that sentence is where the next incident comes from."
+          },
+          {
+            t: "Restoring from the last known good backup and patching the flaw you found.",
+            why: "Necessary, and it leaves the keys the attacker copied still valid."
+          },
+          {
+            t: "Putting a web application firewall in front of it.",
+            why: "It buys time against scanners. It does nothing about a valid key someone already holds."
+          }
+        ]
+      },
+      {
+        q: "A customer asks what data was taken. You have no idea. What does that tell you about the design?",
+        options: [
+          {
+            t: "There was no record of who read what, so the honest answer has to assume everything that account could reach.",
+            ok: true,
+            why: "Access logging is the thing nobody adds until the day they need it, and it cannot be added retroactively."
+          },
+          {
+            t: "The backups were not frequent enough to compare against.",
+            why: "Backups show changes, not reads, and most of the loss here is reads."
+          },
+          {
+            t: "The database should have been encrypted.",
+            why: "Encryption at rest protects a stolen disk. An attacker using your application's own credentials reads plaintext."
+          }
+        ]
+      },
+      {
+        q: "Which habit does most to shrink the next incident, before any of it happens?",
+        options: [
+          {
+            t: "Giving each component only the access it uses, so a stolen credential opens one room rather than the building.",
+            ok: true,
+            why: "You cannot stop every entry. You can decide in advance how far each one gets."
+          },
+          {
+            t: "Scanning dependencies for known vulnerabilities on every build.",
+            why: "Worth doing. It narrows one route in, and does nothing about the blast radius of the others."
+          },
+          {
+            t: "Requiring a security review before every release.",
+            why: "It catches some things and slows everything. The access boundaries keep working while nobody is looking."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/replication.ts
+  var replication = {
+    id: "replication",
+    title: "Replication, and the log underneath it",
+    blurb: "A replica does not re-run your queries. It replays a log of what the primary already decided.",
+    mins: 10,
+    read: [
+      {
+        t: "Write-Ahead Logging",
+        src: "PostgreSQL",
+        href: PG + "wal-intro.html",
+        why: "The log every durable database keeps, and why it exists before replication is mentioned."
+      },
+      {
+        t: "Logical replication",
+        src: "PostgreSQL",
+        href: PG + "logical-replication.html",
+        why: "Shipping rows rather than disk pages, and what that makes possible."
+      },
+      {
+        t: "Debezium architecture",
+        src: "Debezium",
+        href: "https://debezium.io/documentation/reference/stable/architecture.html",
+        why: "The same log, read by something that is not a database, to feed caches, search and other services."
+      },
+      {
+        t: "Replication",
+        src: "Kleppmann",
+        href: "https://dataintensive.net/",
+        why: "Chapter 5 is the long version of every question in this set."
+      }
+    ],
+    questions: [
+      {
+        q: "The primary applies an UPDATE that touches 400 rows. What reaches the replica?",
+        options: [
+          {
+            t: "Entries from the log the primary already wrote for durability, describing the change it made.",
+            ok: true,
+            why: "The log exists first, so the database can survive a crash. Replication is a second reader of it, which is why it costs so little to turn on."
+          },
+          {
+            t: "The SQL statement, which the replica runs against its own copy.",
+            why: "Some systems can do this and most moved away from it, because NOW(), random ids and non-deterministic functions drift apart."
+          },
+          {
+            t: "A periodic diff of the changed pages.",
+            why: "Nothing has to diff anything. The record of what changed was written as it happened."
+          }
+        ]
+      },
+      {
+        q: "Statement-based and row-based logging. What is the practical difference?",
+        options: [
+          {
+            t: "A statement is small but has to mean the same thing twice; a row image is bigger and leaves nothing to interpret.",
+            ok: true,
+            why: "Row-based is the default now because correctness beat bandwidth. One UPDATE touching a million rows is where you feel the cost."
+          },
+          {
+            t: "Row-based keeps the schema in step, statement-based does not.",
+            why: "Neither carries your schema. A mismatched schema breaks both, in different ways."
+          },
+          {
+            t: "Statement-based supports more storage engines.",
+            why: "Not the distinction. The deciding factor is whether re-execution gives the same answer."
+          }
+        ]
+      },
+      {
+        q: "Your replication is asynchronous. The primary's disk dies. What have you lost?",
+        options: [
+          {
+            t: "Everything committed on the primary that had not reached a replica yet, with no way to list it.",
+            ok: true,
+            why: "Asynchronous means the commit was confirmed to the client before anyone else had it. That window is your data loss, and it is usually measured in seconds."
+          },
+          {
+            t: "Nothing, if a replica is promoted quickly enough.",
+            why: "Speed of promotion limits downtime. It does not recover writes that never left the dead machine."
+          },
+          {
+            t: "Only writes from the last checkpoint.",
+            why: "Checkpoints are about the primary's own recovery. The replica is behind by whatever the network and its own apply rate left behind."
+          }
+        ]
+      },
+      {
+        q: "Semi-synchronous replication waits for one replica to acknowledge. What did you buy, and what did you pay?",
+        options: [
+          {
+            t: "A commit is on two machines before the client hears yes, and every write now waits for the slower of the two.",
+            ok: true,
+            why: "You moved the loss window to near zero and tied your write latency, and your availability, to the replica."
+          },
+          {
+            t: "The replica is now guaranteed to be up to date for reads.",
+            why: "It has received the log. Applying it is a separate step, so reads can still be behind."
+          },
+          {
+            t: "Failover becomes automatic.",
+            why: "Unrelated. Deciding to promote is a separate mechanism with its own split-brain problems."
+          }
+        ]
+      },
+      {
+        q: "A user saves their profile and the next page shows the old name. What happened?",
+        options: [
+          {
+            t: "The write went to the primary, the read went to a replica that had not applied it yet.",
+            ok: true,
+            why: "Read-after-write is the first thing replica reads break. The usual fix is to send that user's reads to the primary for a short window."
+          },
+          {
+            t: "The cache was not invalidated.",
+            why: "A cache would do this too. With a replica in the picture, the lag is the simpler explanation and needs no cache to exist."
+          },
+          {
+            t: "The write did not commit.",
+            why: "Then the primary would show the old name too."
+          }
+        ]
+      },
+      {
+        q: "One replica is twenty minutes behind and the others are fine. What is the likely cause?",
+        options: [
+          {
+            t: "It is applying the log in a single stream and one long transaction, or one slow disk, is holding the whole queue.",
+            ok: true,
+            why: "Replay is far more serial than the primary's own work. One heavy statement on the primary becomes one heavy statement at a time on the replica."
+          },
+          {
+            t: "The network between them is saturated.",
+            why: "Worth checking, and it would normally show as a receive backlog rather than an apply backlog."
+          },
+          {
+            t: "It is serving too many read queries.",
+            why: "Reads compete for CPU and I/O, and rarely on their own produce twenty minutes."
+          }
+        ]
+      },
+      {
+        q: "Physical replication copies disk pages. Logical replication sends rows. What does the second one let you do?",
+        options: [
+          {
+            t: "Replicate between different major versions, send only some tables, and feed things that are not that database.",
+            ok: true,
+            why: "Pages are tied to the exact on-disk format. Rows are not, which is how upgrades with minutes of downtime and change-data-capture both work."
+          },
+          {
+            t: "Replicate without the primary keeping a log.",
+            why: "The log is still the source. Logical replication decodes it."
+          },
+          {
+            t: "Guarantee the replica stays in step under load.",
+            why: "Decoding adds work. It is usually the one that falls behind first."
+          }
+        ]
+      },
+      {
+        q: "You want your search index updated when an order changes. Why read the database log rather than write to both?",
+        options: [
+          {
+            t: "The log already holds every committed change, in order, including the ones your code did not know it was making.",
+            ok: true,
+            why: "Writing to both leaves two systems that can disagree whenever the second write fails. Reading the log means there is one source and the index is derived from it."
+          },
+          {
+            t: "It is faster than an extra write in the request.",
+            why: "It is, and the reason to choose it is correctness, not latency."
+          },
+          {
+            t: "It avoids needing a queue.",
+            why: "There is still a stream between them, and it behaves like a queue."
+          }
+        ]
+      },
+      {
+        q: "Someone argues the nightly backup can be dropped because there are three replicas. What is wrong with that?",
+        options: [
+          {
+            t: "A replica copies your mistakes in seconds. A DROP TABLE is on all three before anyone notices.",
+            ok: true,
+            why: "Replicas protect against a machine dying. Backups protect against a change you wish you had not made, which is the more common disaster."
+          },
+          {
+            t: "Replicas are not consistent enough to restore from.",
+            why: "They are, as of some point in time. That is not the problem with this plan."
+          },
+          {
+            t: "Backups compress better and cost less.",
+            why: "True and beside the point."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/indexes.ts
+  var indexes = {
+    id: "indexes",
+    title: "Indexes, B-trees, and when they stop helping",
+    blurb: "A B-tree turns a scan of a hundred million rows into four page reads. It also makes every write do more work.",
+    mins: 10,
+    read: [
+      {
+        t: "Index types",
+        src: "PostgreSQL",
+        href: PG + "indexes-types.html",
+        why: "B-tree, hash, GiST, GIN and BRIN, each with the queries it is for."
+      },
+      {
+        t: "Use The Index, Luke",
+        src: "Winand",
+        href: "https://use-the-index-luke.com/",
+        why: "The free book on this. Start with the chapter on the leftmost prefix."
+      },
+      {
+        t: "Database Internals",
+        src: "Petrov",
+        href: "https://www.databass.dev/",
+        why: "What the pages look like on disk, and why B-trees and LSM trees make opposite trades."
+      },
+      {
+        t: "MVCC introduction",
+        src: "PostgreSQL",
+        href: PG + "mvcc-intro.html",
+        why: "Why an UPDATE can leave old row versions behind, and what that costs every index on the table."
+      }
+    ],
+    questions: [
+      {
+        q: "A table has 100 million rows and a B-tree index on email. Roughly how many page reads to find one address?",
+        options: [
+          {
+            t: "About four. Each page holds hundreds of keys, so the tree is only a few levels deep.",
+            ok: true,
+            why: "The branching factor is what makes it work. Depth grows like the logarithm of the rows in a base of several hundred, so it barely grows at all."
+          },
+          {
+            t: "About twenty-seven, one per level of a binary tree.",
+            why: "That is a binary tree. A B-tree node is a whole disk page with many keys in it, which is the entire point."
+          },
+          {
+            t: "One, because the index maps the value straight to a location.",
+            why: "That is a hash index. A B-tree is ordered, and the ordering is what you get in exchange for the extra reads."
+          }
+        ]
+      },
+      {
+        q: "What does adding an index cost?",
+        options: [
+          {
+            t: "Every insert, update and delete of an indexed column now maintains a second structure, and the table takes more disk.",
+            ok: true,
+            why: "Six indexes on a hot table means six trees to keep in order on every write. It is the cost people forget because reads got faster."
+          },
+          {
+            t: "Reads of unindexed columns get slower.",
+            why: "They are unaffected. The planner either uses an index or it does not."
+          },
+          {
+            t: "Only disk. The write cost is absorbed by the write-ahead log.",
+            why: "The log makes it durable, not free. The index pages have to be found, changed and written too."
+          }
+        ]
+      },
+      {
+        q: "You have an index on (customer_id, created_at). Which query does it fail to help?",
+        options: [
+          {
+            t: "WHERE created_at > '2026-01-01', with no customer named.",
+            ok: true,
+            why: "The tree is sorted by customer first. Without that column you have no place to start, so the index is a whole second table to scan."
+          },
+          {
+            t: "WHERE customer_id = 7 ORDER BY created_at DESC.",
+            why: "This is the case the index was built for: find the customer, then walk their rows in order."
+          },
+          {
+            t: "WHERE customer_id = 7.",
+            why: "The leftmost column alone is fine. The rest of the key just sits there unused."
+          }
+        ]
+      },
+      {
+        q: "There is an index on status, and the planner ignores it for WHERE status = 'active'. Why?",
+        options: [
+          {
+            t: "Most rows are active, so following the index and then fetching each row costs more than reading the table straight through.",
+            ok: true,
+            why: "An index is a detour that pays off when it eliminates most of the table. Past roughly a tenth of the rows, sequential reading wins."
+          },
+          {
+            t: "Text columns cannot use a B-tree efficiently.",
+            why: "They can. Ordering strings is ordinary work for a B-tree."
+          },
+          {
+            t: "The statistics are stale and need refreshing.",
+            why: "Worth checking, and here the planner is probably right."
+          }
+        ]
+      },
+      {
+        q: "SELECT total FROM orders WHERE customer_id = 7 is slow even with an index on customer_id. What would fix it?",
+        options: [
+          {
+            t: "Put total into the index as well, so the answer is read from the index without touching the table.",
+            ok: true,
+            why: "An index-only scan skips the random fetch per matching row, which is where the time went when a customer has thousands."
+          },
+          {
+            t: "Add a second index on total.",
+            why: "Nothing in the query filters on total, so that index has no way in."
+          },
+          {
+            t: "Increase the cache size so the table pages stay in memory.",
+            why: "It helps, and it treats the symptom. The row fetches are still happening."
+          }
+        ]
+      },
+      {
+        q: "Searching product descriptions with LIKE '%chair%' does not use the B-tree on that column. What is the reason?",
+        options: [
+          {
+            t: "The tree is ordered by the start of the string, and a leading wildcard gives it no prefix to seek to.",
+            ok: true,
+            why: "Ordering is the whole mechanism. 'chair%' works; '%chair' has nowhere to begin."
+          },
+          {
+            t: "LIKE is not an indexable operator.",
+            why: "It is, for anchored patterns. The wildcard position is what matters."
+          },
+          {
+            t: "Text columns need a separate full-text column type.",
+            why: "For real search, yes, and the reason is the same one: a different structure, not a different type."
+          }
+        ]
+      },
+      {
+        q: "When is a B-tree the wrong structure?",
+        options: [
+          {
+            t: "When you want the words inside a document, not the document's order. That is an inverted index, which maps each word to the rows containing it.",
+            ok: true,
+            why: "Full-text search, tags and arrays all need the same thing: a key per value inside the column, which an ordered tree on the whole column does not give you."
+          },
+          {
+            t: "When the table is very large. B-trees degrade past a few hundred million rows.",
+            why: "Depth grows logarithmically. A billion rows is one more level than a hundred million."
+          },
+          {
+            t: "When the column is a timestamp, because the values keep moving.",
+            why: "Appending at the right-hand edge is the easiest case a B-tree has."
+          }
+        ]
+      },
+      {
+        q: "An ingest table takes 40,000 inserts a second and read latency does not matter much. What does an LSM tree do differently?",
+        options: [
+          {
+            t: "It buffers writes in memory and writes sorted files out in batches, so writing is sequential and reads may have to check several files.",
+            ok: true,
+            why: "The trade is reversed: cheap writes, more expensive reads, plus compaction running in the background to keep the file count down."
+          },
+          {
+            t: "It keeps the same structure but skips the write-ahead log.",
+            why: "There is still a log. The difference is the shape of what gets written to disk."
+          },
+          {
+            t: "It indexes on insert order, so lookups by key are unsupported.",
+            why: "Lookups by key are the normal access path. They just may touch more than one file."
+          }
+        ]
+      },
+      {
+        q: "Only 0.2% of your 80 million orders have status = 'disputed', and that is the only status you query by. What is the cheapest index?",
+        options: [
+          {
+            t: "A partial index covering only the disputed rows, so the tree holds 160,000 entries rather than 80 million.",
+            ok: true,
+            why: "Smaller tree, less write cost on the 99.8% of rows that will not match, and it stays in memory."
+          },
+          {
+            t: "A plain B-tree on status.",
+            why: "It works, and you maintain an entry for every row to serve a query that wants a fraction of them."
+          },
+          {
+            t: "A hash index on status.",
+            why: "Equality lookups are its case, and you still index all 80 million rows."
+          }
+        ]
+      },
+      {
+        q: "A table has twelve indexes and bulk updates have become unbearably slow. What is the first thing to establish?",
+        options: [
+          {
+            t: "Which of the twelve are actually used by a query, because the database records that and teams rarely look.",
+            ok: true,
+            why: "Unused indexes are pure cost. Dropping them is usually the largest single write-performance win available, and it is reversible."
+          },
+          {
+            t: "Whether the updates can be batched into fewer transactions.",
+            why: "Helps with lock time. It does not reduce the per-row index maintenance."
+          },
+          {
+            t: "Whether the hardware can take faster disks.",
+            why: "Buying your way out before you know which of the twelve earn their keep."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/bigtables.ts
+  var bigtables = {
+    id: "bigtables",
+    title: "Changing a table with a hundred million rows",
+    blurb: "The migration runs in two seconds on your laptop. In production it holds a lock behind a report that started an hour ago.",
+    mins: 11,
+    read: [
+      {
+        t: "ALTER TABLE",
+        src: "PostgreSQL",
+        href: PG + "sql-altertable.html",
+        why: "Which changes rewrite the table and which only touch the catalogue. The notes at the bottom are the useful part."
+      },
+      {
+        t: "gh-ost",
+        src: "GitHub",
+        href: "https://github.com/github/gh-ost",
+        why: "How an online schema change is actually done: shadow table, backfill, cut over."
+      },
+      {
+        t: "pt-online-schema-change",
+        src: "Percona",
+        href: "https://docs.percona.com/percona-toolkit/pt-online-schema-change.html",
+        why: "The older approach, with triggers, and the failure modes that sent GitHub looking for another one."
+      },
+      {
+        t: "strong_migrations",
+        src: "ankane",
+        href: "https://github.com/ankane/strong_migrations",
+        why: "A list of the dangerous statements with the safe rewrite next to each. Read it as a checklist."
+      }
+    ],
+    questions: [
+      {
+        q: "UPDATE orders SET region = 'eu' WHERE region IS NULL touches 60 million rows in one statement. What goes wrong first?",
+        options: [
+          {
+            t: "One transaction holds locks and piles up undo for as long as it runs, and a rollback near the end costs as much again.",
+            ok: true,
+            why: "It is the length of the transaction that hurts, not the row count. Everything else in the database has to live alongside it the whole time."
+          },
+          {
+            t: "The statement runs out of memory building the result set.",
+            why: "An UPDATE streams. Memory is rarely the wall here."
+          },
+          {
+            t: "The replicas reject a statement that large.",
+            why: "They accept it and then apply it one transaction at a time, which is its own problem but not the first one."
+          }
+        ]
+      },
+      {
+        q: "So you batch it. What makes a batch loop safe rather than merely slower?",
+        options: [
+          {
+            t: "Walk the primary key in ranges, commit each batch, and pause between them so replicas and vacuum can keep up.",
+            ok: true,
+            why: "Keyed ranges stay cheap as you go. The pause is what stops the backfill becoming an outage by starving everything else."
+          },
+          {
+            t: "Use LIMIT with an increasing OFFSET, committing every ten thousand rows.",
+            why: "Each batch rescans everything before it, so batch nine thousand reads ninety million rows to find ten thousand."
+          },
+          {
+            t: "Keep one transaction open and commit at the end, so the whole change is atomic.",
+            why: "That is the statement you were trying to avoid, with extra steps."
+          }
+        ]
+      },
+      {
+        q: "What do you give up by committing in batches?",
+        options: [
+          {
+            t: "Atomicity. The table spends hours half-migrated, so the application has to behave correctly in that state.",
+            ok: true,
+            why: "This is the real decision, and it is a code decision rather than a database one. Make the new column optional until the backfill finishes."
+          },
+          {
+            t: "The ability to roll back at all.",
+            why: "You can write the reverse backfill. It is work, not an impossibility."
+          },
+          {
+            t: "Consistency of the reads during the migration.",
+            why: "Each batch is still a transaction, so readers see whole batches. They just see some and not others."
+          }
+        ]
+      },
+      {
+        q: "You need a new NOT NULL column with a default on a 400 million row table. What is the trap?",
+        options: [
+          {
+            t: "On older engines, writing the default into every existing row rewrites the whole table under an exclusive lock.",
+            ok: true,
+            why: "Modern Postgres and MySQL store the default in the catalogue and skip the rewrite. Knowing which version you are on is the difference between instant and an hour."
+          },
+          {
+            t: "NOT NULL columns cannot be added to a populated table.",
+            why: "They can, with a default. The question is what it costs."
+          },
+          {
+            t: "The default has to be computed per row, so it cannot be done in one statement.",
+            why: "A constant default can. A computed one is a backfill, which is a different question."
+          }
+        ]
+      },
+      {
+        q: "Your ALTER TABLE needs the lock for two milliseconds. It hangs for forty minutes and the site goes down. Why?",
+        options: [
+          {
+            t: "It queued behind a long-running query, and every new query then queued behind it.",
+            ok: true,
+            why: "The lock queue is fair, so a waiting exclusive lock blocks the readers arriving after it. The cheap statement took the site down without ever running."
+          },
+          {
+            t: "The two millisecond estimate was wrong for a table that size.",
+            why: "For a catalogue-only change the size genuinely does not matter. The waiting did."
+          },
+          {
+            t: "Another migration was running at the same time.",
+            why: "Possible. A reporting query or an idle transaction left open is the more common culprit."
+          }
+        ]
+      },
+      {
+        q: "What is the defence against that?",
+        options: [
+          {
+            t: "Set a short lock timeout and retry, so a migration that fails to get the lock quickly gives up instead of forming a queue.",
+            ok: true,
+            why: "A few seconds, then fail and try again. It turns a site outage into a migration that needs a second run."
+          },
+          {
+            t: "Run migrations during a quiet window.",
+            why: "It reduces the chance and does not remove it. One nightly report is enough."
+          },
+          {
+            t: "Kill long-running queries before the migration starts.",
+            why: "Sometimes right, and you have to be sure of what you are killing. The timeout protects you without that judgement call."
+          }
+        ]
+      },
+      {
+        q: "You need to rename customer_name to full_name. The application is deployed continuously. What is the shape of the change?",
+        options: [
+          {
+            t: "Add the new column, write both, backfill the old rows, move reads over, stop writing the old one, drop it. Six deploys, each safe on its own.",
+            ok: true,
+            why: "Expand and contract. At no point is there a version of the code running against a schema it does not understand, which is what a rename guarantees."
+          },
+          {
+            t: "Rename it in one migration and deploy the code in the same release.",
+            why: "There is a window where old and new code both run. One of them is wrong whichever order you pick."
+          },
+          {
+            t: "Add a database view with the old name over the new column, and drop it later.",
+            why: "A reasonable shortcut for reads. Writes through the view and ORM metadata are where it usually comes apart."
+          }
+        ]
+      },
+      {
+        q: "During the dual-write window, which part is most often got wrong?",
+        options: [
+          {
+            t: "The backfill races the live writes, so rows changed during the backfill get the old value copied over the new one.",
+            ok: true,
+            why: "Backfill only where the new column is still null, and run it again afterwards to catch the stragglers."
+          },
+          {
+            t: "The new column is forgotten in one of the write paths.",
+            why: "Common, and it shows up immediately in testing. The race does not."
+          },
+          {
+            t: "The old column runs out of space.",
+            why: "Not a thing that happens here."
+          }
+        ]
+      },
+      {
+        q: "Adding an index to a live 100 million row table. What do you reach for, and what is its catch?",
+        options: [
+          {
+            t: "Build it without blocking writes, and accept that it takes longer, runs outside a transaction, and can leave an invalid index behind if it fails.",
+            ok: true,
+            why: "CREATE INDEX CONCURRENTLY, and the clean-up step nobody remembers: check it is valid afterwards, and drop and rebuild it if not."
+          },
+          {
+            t: "A plain CREATE INDEX inside the migration transaction, so it rolls back cleanly on failure.",
+            why: "It rolls back cleanly and blocks every write to the table until it finishes."
+          },
+          {
+            t: "Build it on a replica and promote that replica.",
+            why: "An expensive way round, and the index has to exist on the primary anyway."
+          }
+        ]
+      },
+      {
+        q: "The migration is written and tested. What is the last thing to check before running it on production?",
+        options: [
+          {
+            t: "Whether it belongs in the deploy at all, or should be run on its own where someone is watching it.",
+            ok: true,
+            why: "A deploy pipeline has timeouts and will abandon a backfill halfway. Long data changes are an operation, not a release step."
+          },
+          {
+            t: "That it has been run against a copy of production-sized data.",
+            why: "Do this too, and it tells you the duration rather than what happens when it is interrupted."
+          },
+          {
+            t: "That a rollback migration exists.",
+            why: "Worth having. For a half-finished backfill it is rarely the thing you actually use."
+          }
+        ]
+      }
+    ]
+  };
+
   // src/content/index.ts
   var CHALLENGES = [
     shortLinks,
@@ -8770,7 +10028,13 @@ footer.foot a {
     exchanges,
     pickdb,
     scaledata,
-    apis
+    apis,
+    restapi,
+    replication,
+    indexes,
+    bigtables,
+    containers,
+    breaches
   ];
 
   // src/model/blocks.ts

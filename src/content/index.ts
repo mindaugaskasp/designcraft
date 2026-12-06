@@ -19,6 +19,12 @@ import {exchanges} from "./picks/exchanges.ts";
 import {pickdb} from "./picks/pickdb.ts";
 import {scaledata} from "./picks/scaledata.ts";
 import {apis} from "./picks/apis.ts";
+import {restapi} from "./picks/restapi.ts";
+import {containers} from "./picks/containers.ts";
+import {breaches} from "./picks/breaches.ts";
+import {replication} from "./picks/replication.ts";
+import {indexes} from "./picks/indexes.ts";
+import {bigtables} from "./picks/bigtables.ts";
 
 /* The running order. Each exercise assumes the ones before it: a block is
  * introduced once and then reused, so queue and worker arrive in async-work,
@@ -52,4 +58,10 @@ export const PICKS: PickSet[] = [
   pickdb,
   scaledata,
   apis,
+  restapi,
+  replication,
+  indexes,
+  bigtables,
+  containers,
+  breaches,
 ];
