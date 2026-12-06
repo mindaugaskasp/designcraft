@@ -106,7 +106,7 @@ export const marketplace: Challenge = {
         test:function(g){return g.count("worker")>=2&&g.edge("worker","db","writes");},
         near:function(g){return g.count("worker")===1?"One worker builds the read model. Nothing releases an expired hold.":"";}},
       {id:"pay",w:2,label:"Checkout charges the card.",test:function(g){return g.edge("service","external","sends");}},
-      {id:"model",w:1,label:"The read model is still built and read.",
+      {id:"model",w:1,label:"The read model is still written by a worker and read by browse.",
         test:function(g){return g.edge("worker","index","writes")&&g.edge("service","index","reads");}},
       {id:"answer",w:1,label:"The buyer gets an answer.",test:function(g){return g.edge("service","client");}}
     ],
@@ -167,7 +167,7 @@ export const marketplace: Challenge = {
     allowed:["client","service","db","cache","queue","worker","index","external","dlq"],
     checks:[
       {id:"front",w:2,label:"The app still talks to a service.",test:function(g){return g.edge("client","service");}},
-      {id:"hot",w:2,label:"The hot listing is served from a cache.",
+      {id:"hot",w:2,label:"Browse reads the hot listing from a cache, and writes it there.",
         why:"Four hundred thousand reads a minute of one document is one key, and a read model sized for nine thousand a second spread over four million listings is not sized for that.",
         test:function(g){return g.edge("service","cache","reads")&&g.edge("service","cache","writes");},
         near:function(g){return g.edge("service","cache","reads")?"The cache is read and nothing fills it.":"";}},
@@ -183,7 +183,7 @@ export const marketplace: Challenge = {
         near:function(g){return g.edge("service","client")?"Something comes back from the service. Say how the buyer learns the outcome.":"";}},
       {id:"stock",w:2,label:"Stock still has its own service and its own database.",
         test:function(g){return g.count("service")>=3&&g.count("db")>=2;}},
-      {id:"model",w:1,label:"The read model is still built and read.",
+      {id:"model",w:1,label:"The read model is still written by a worker and read by browse.",
         test:function(g){return g.edge("worker","index","writes")&&g.edge("service","index","reads");}},
       {id:"dead",w:1,label:"An attempt that keeps failing leaves the queue.",
         test:function(g){return g.link("queue","dlq")||g.link("worker","dlq");}},

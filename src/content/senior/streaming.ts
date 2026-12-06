@@ -154,17 +154,17 @@ export const streaming: Challenge = {
         why:"A hundred and twenty thousand small writes a second against a row per viewer is what an in-memory store does all day and what a relational primary does instead of its job.",
         test:function(g){return g.edge("service","cache","writes");},
         near:function(g){return g.has("cache")?"The fast store is drawn and nothing writes to it.":"";}},
-      {id:"flush",w:2,label:"Something moves them into the database in batches.",
+      {id:"flush",w:2,label:"A second worker reads them and writes them to the database.",
         why:"Memory is where they land and not where they live. Somebody opening the app on a new television next month needs the position to still exist.",
         test:function(g){return g.count("worker")>=2&&g.edge("worker","cache","reads")&&g.edge("worker","db","writes");},
         near:function(g){return g.edge("worker","cache","reads")?"Something reads the positions and nothing writes them down.":"";}},
       {id:"resume",w:2,label:"Reading where you got to checks the fast store.",
         why:"The last thirty seconds exist only there. A resume that reads the database alone sends people back half a minute every time.",
         test:function(g){return g.edge("service","cache","reads");}},
-      {id:"play",w:2,label:"Playback still works: checked, signed, served from the edge.",
+      {id:"play",w:2,label:"Playback still works: entitlement read, a presigned URL back, the edge reading storage.",
         test:function(g){return g.edge("service","db","reads")&&g.edge("service","client","presigned URL")&&
           g.link("client","cdn")&&g.edge("cdn","objstore","reads");}},
-      {id:"encode",w:2,label:"Transcoding still runs behind a queue.",
+      {id:"encode",w:2,label:"Transcode jobs are still enqueued, and a worker still writes the renditions.",
         test:function(g){return g.edge("service","queue","enqueue")&&g.link("queue","worker")&&
           g.edge("worker","objstore","writes");}},
       {id:"arrive",w:1,label:"Masters still arrive from the studio.",test:function(g){return g.edge("external","objstore","uploads");}}

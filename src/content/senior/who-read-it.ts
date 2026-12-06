@@ -150,7 +150,7 @@ export const whoReadIt: Challenge = {
         test:function(g){return g.edge("client","gateway")&&g.link("gateway","cache");}},
       {id:"refuse",w:2,label:"An account over the limit is still refused.",
         test:function(g){return g.edge("gateway","client","429 + Retry-After");}},
-      {id:"log",w:2,label:"Reads are still recorded to their own store.",
+      {id:"log",w:2,label:"Reads are still enqueued, consumed, and written to their own store.",
         test:function(g){return g.edge("service","queue","enqueue")&&g.link("queue","worker")&&
           g.edge("worker","db","writes")&&g.count("db")>=2;}},
       {id:"watch",w:2,label:"Something reads the access records looking for a pattern.",

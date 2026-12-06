@@ -9777,7 +9777,7 @@ footer.foot a {
           {
             id: "take",
             w: 2,
-            label: "Checkout still writes the order down and hands it over.",
+            label: "Checkout still writes the order down and enqueues it.",
             test: function(g) {
               return g.edge("service", "db", "writes") && g.edge("service", "workflow", "enqueue");
             }
@@ -10313,7 +10313,7 @@ footer.foot a {
           {
             id: "log",
             w: 2,
-            label: "Reads are still recorded to their own store.",
+            label: "Reads are still enqueued, consumed, and written to their own store.",
             test: function(g) {
               return g.edge("service", "queue", "enqueue") && g.link("queue", "worker") && g.edge("worker", "db", "writes") && g.count("db") >= 2;
             }
@@ -10751,7 +10751,7 @@ footer.foot a {
           {
             id: "model",
             w: 1,
-            label: "The read model is still built and read.",
+            label: "The read model is still written by a worker and read by browse.",
             test: function(g) {
               return g.edge("worker", "index", "writes") && g.edge("service", "index", "reads");
             }
@@ -10877,7 +10877,7 @@ footer.foot a {
           {
             id: "hot",
             w: 2,
-            label: "The hot listing is served from a cache.",
+            label: "Browse reads the hot listing from a cache, and writes it there.",
             why: "Four hundred thousand reads a minute of one document is one key, and a read model sized for nine thousand a second spread over four million listings is not sized for that.",
             test: function(g) {
               return g.edge("service", "cache", "reads") && g.edge("service", "cache", "writes");
@@ -10929,7 +10929,7 @@ footer.foot a {
           {
             id: "model",
             w: 1,
-            label: "The read model is still built and read.",
+            label: "The read model is still written by a worker and read by browse.",
             test: function(g) {
               return g.edge("worker", "index", "writes") && g.edge("service", "index", "reads");
             }
@@ -11455,7 +11455,7 @@ footer.foot a {
           {
             id: "flush",
             w: 2,
-            label: "Something moves them into the database in batches.",
+            label: "A second worker reads them and writes them to the database.",
             why: "Memory is where they land and not where they live. Somebody opening the app on a new television next month needs the position to still exist.",
             test: function(g) {
               return g.count("worker") >= 2 && g.edge("worker", "cache", "reads") && g.edge("worker", "db", "writes");
@@ -11476,7 +11476,7 @@ footer.foot a {
           {
             id: "play",
             w: 2,
-            label: "Playback still works: checked, signed, served from the edge.",
+            label: "Playback still works: entitlement read, a presigned URL back, the edge reading storage.",
             test: function(g) {
               return g.edge("service", "db", "reads") && g.edge("service", "client", "presigned URL") && g.link("client", "cdn") && g.edge("cdn", "objstore", "reads");
             }
@@ -11484,7 +11484,7 @@ footer.foot a {
           {
             id: "encode",
             w: 2,
-            label: "Transcoding still runs behind a queue.",
+            label: "Transcode jobs are still enqueued, and a worker still writes the renditions.",
             test: function(g) {
               return g.edge("service", "queue", "enqueue") && g.link("queue", "worker") && g.edge("worker", "objstore", "writes");
             }
@@ -11880,7 +11880,7 @@ footer.foot a {
           {
             id: "local",
             w: 2,
-            label: "The page is served from the serving system's own store.",
+            label: "The serving system reads and writes its own store.",
             test: function(g) {
               return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
             }
@@ -12051,7 +12051,7 @@ footer.foot a {
           {
             id: "local",
             w: 2,
-            label: "Each still serves from its own store.",
+            label: "Each still reads and writes its own store.",
             test: function(g) {
               return g.edge("service", "db", "reads") && g.edge("service", "db", "writes");
             }

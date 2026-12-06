@@ -145,7 +145,7 @@ export const saga: Challenge = {
     constraint:"A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",
     allowed:["client","service","external","db","workflow","worker","dlq"],
     checks:[
-      {id:"take",w:2,label:"Checkout still writes the order down and hands it over.",
+      {id:"take",w:2,label:"Checkout still writes the order down and enqueues it.",
         test:function(g){return g.edge("service","db","writes")&&g.edge("service","workflow","enqueue");}},
       {id:"steps",w:2,label:"The engine still drives the steps.",test:function(g){return g.link("workflow","worker");}},
       {id:"call",w:2,label:"Steps still call the providers.",

@@ -103,7 +103,7 @@ export const twoSystems: Challenge = {
         test:function(g){return g.link("queue","worker")&&g.edge("worker","db","writes");}},
       {id:"own",w:2,label:"Each system still has its own database.",
         test:function(g){return g.count("db")>=2&&g.everyOf("db",function(id){return g.anyLink(id,"service");});}},
-      {id:"local",w:2,label:"The page is served from the serving system's own store.",
+      {id:"local",w:2,label:"The serving system reads and writes its own store.",
         test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");}},
       {id:"answer",w:1,label:"The door still answers.",test:function(g){return g.edge("gateway","client");}}
     ],
@@ -174,7 +174,7 @@ export const twoSystems: Challenge = {
         near:function(g){return g.count("worker")===1?"One worker fills one copy. The other direction needs its own.":"";}},
       {id:"own",w:2,label:"Each system still has its own database.",
         test:function(g){return g.count("db")>=2&&g.everyOf("db",function(id){return g.anyLink(id,"service");});}},
-      {id:"local",w:2,label:"Each still serves from its own store.",
+      {id:"local",w:2,label:"Each still reads and writes its own store.",
         test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");}},
       {id:"dead",w:1,label:"A change that cannot be applied leaves the stream.",
         why:"A stuck message here stops one system hearing about the other, which is the thing the rollback depends on. It has to be loud.",
