@@ -20996,6 +20996,177 @@ footer.foot a {
     return '<ul class="numbers">' + rows.join("") + "</ul>" + (dropped.length ? '<p class="dropped">No longer in play: ' + esc(dropped.join(", ")) + ".</p>" : "");
   }
 
+  // src/content/blocks-read.ts
+  var S3 = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/";
+  var SQS = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/";
+  var RABBIT = "https://www.rabbitmq.com/tutorials";
+  var BLOCK_READ = {
+    client: {
+      what: "Whoever is calling you: a browser, a phone app, another company's server. You do not control it and you cannot trust what it sends.",
+      read: [{ t: "HTTP overview", src: "MDN", href: MDN + "HTTP/Guides/Overview" }]
+    },
+    cdn: {
+      what: "Machines in cities near your readers that keep a copy of a file and answer for it. The second person to ask never reaches you. You set how long a copy is kept.",
+      real: "CloudFront, Cloudflare, Fastly, Akamai",
+      read: [
+        { t: "Content delivery networks", src: "Microsoft", href: MSB + "cdn" },
+        { t: "HTTP caching", src: "MDN", href: MDN + "HTTP/Guides/Caching" }
+      ]
+    },
+    lb: {
+      what: "One address in front of several identical instances. It spreads requests over whichever are healthy, so losing one is not an outage.",
+      real: "NGINX, HAProxy, AWS ALB",
+      read: [
+        { t: "HTTP load balancing", src: "NGINX", href: "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/" },
+        { t: "Load balancing in the datacenter", src: "Google SRE", href: SRE + "load-balancing-datacenter/" }
+      ]
+    },
+    gateway: {
+      what: "One front door that calls several services and hands back one answer, so the caller makes one request instead of nine.",
+      real: "Kong, AWS API Gateway, or a service you write",
+      read: [
+        { t: "Gateway Aggregation", src: "Microsoft", href: MS + "gateway-aggregation" },
+        { t: "Backends for Frontends", src: "Microsoft", href: MS + "backends-for-frontends" }
+      ]
+    },
+    service: {
+      what: "Your own code, running on several interchangeable instances. Keep nothing in one instance's memory that another would need.",
+      read: [{ t: "Processes", src: "12factor", href: "https://12factor.net/processes" }]
+    },
+    worker: {
+      what: "Your code again, but pulling jobs off a queue instead of answering requests. Nobody is waiting on it, so it can be slow, retry, and run many at once.",
+      read: [
+        { t: "Competing Consumers", src: "Microsoft", href: MS + "competing-consumers" },
+        { t: "Queue-Based Load Leveling", src: "Microsoft", href: MS + "queue-based-load-leveling" }
+      ]
+    },
+    conn: {
+      what: "A server that holds connections open so it can push a message the moment it happens, rather than waiting to be asked. Every open connection is memory on one box.",
+      real: "WebSockets, or server-sent events for one direction",
+      read: [
+        { t: "The WebSockets API", src: "MDN", href: MDN + "API/WebSockets_API" },
+        { t: "Server-sent events", src: "MDN", href: MDN + "API/Server-sent_events" }
+      ]
+    },
+    cache: {
+      what: "A key-value store in memory, in front of something slower. It is allowed to lose everything: whatever it drops, you fetch again.",
+      real: "Redis, Memcached",
+      read: [
+        { t: "Cache-Aside", src: "Microsoft", href: MS + "cache-aside" },
+        { t: "Key eviction", src: "Redis", href: "https://redis.io/docs/latest/develop/reference/eviction/" },
+        { t: "Caching best practices", src: "Microsoft", href: MSB + "caching" }
+      ]
+    },
+    db: {
+      what: "The copy of record. One primary takes the writes, so it is the one place a rule like “never twice” can be enforced.",
+      real: "PostgreSQL, MySQL",
+      read: [{ t: "PostgreSQL documentation", src: "PostgreSQL", href: PG }]
+    },
+    replica: {
+      what: "A follower that copies the primary and answers reads. It is always a little behind, so anything that must be current reads the primary.",
+      read: [
+        { t: "Hot standby", src: "PostgreSQL", href: PG + "hot-standby.html" },
+        { t: "CQRS", src: "Microsoft", href: MS + "cqrs" }
+      ]
+    },
+    standby: {
+      what: "A follower kept for one purpose: to be promoted when the primary is gone. It serves nobody until that day, which is what makes it ready.",
+      read: [{ t: "High availability and replication", src: "PostgreSQL", href: PG + "high-availability.html" }]
+    },
+    objstore: {
+      what: "Where the bytes of a file live. Cheap per gigabyte, addressed by key, no queries. A photo, a video, an export, a backup.",
+      real: "S3, GCS, Azure Blob Storage",
+      read: [
+        { t: "What is Amazon S3?", src: "AWS", href: S3 + "Welcome.html" },
+        { t: "Static Content Hosting", src: "Microsoft", href: MS + "static-content-hosting" }
+      ]
+    },
+    index: {
+      what: "A second copy of your data, shaped for searching rather than for truth: ranked matches, typos forgiven, fields you can filter on. It is derived, so it can always be rebuilt.",
+      real: "Elasticsearch, OpenSearch",
+      read: [
+        { t: "Elasticsearch reference", src: "Elastic", href: "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" },
+        { t: "Index Table", src: "Microsoft", href: MS + "index-table" }
+      ]
+    },
+    queue: {
+      what: "A line of messages between two bits of your system. The sender is done once the message is in; the reader takes it when it can. Each message goes to exactly one reader.",
+      real: "RabbitMQ, SQS, Kafka",
+      read: [
+        { t: "RabbitMQ tutorials", src: "RabbitMQ", href: RABBIT },
+        { t: "Amazon SQS", src: "AWS", href: SQS + "welcome.html" },
+        { t: "Kafka documentation", src: "Apache", href: "https://kafka.apache.org/documentation/" }
+      ]
+    },
+    dlq: {
+      what: "Where a message goes after it has failed too many times, so one poisonous job stops blocking the queue and a person can look at it.",
+      read: [{ t: "Dead-letter queues", src: "AWS", href: SQS + "sqs-dead-letter-queues.html" }]
+    },
+    exchange: {
+      what: "Takes one message and puts a copy on every queue bound to it, so five teams each get all of it instead of a fifth each.",
+      real: "RabbitMQ exchanges, SNS, a Kafka topic with several consumer groups",
+      read: [
+        { t: "AMQP concepts", src: "RabbitMQ", href: RABBIT + "/amqp-concepts" },
+        { t: "Publisher-Subscriber", src: "Microsoft", href: MS + "publisher-subscriber" }
+      ]
+    },
+    workflow: {
+      what: "Owns a job made of several steps, remembers which ones are done, and can wait days between them. When a step fails it knows what to undo.",
+      real: "Temporal, AWS Step Functions",
+      read: [
+        { t: "Understanding Temporal", src: "Temporal", href: "https://docs.temporal.io/evaluate/understanding-temporal" },
+        { t: "AWS Step Functions", src: "AWS", href: "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html" }
+      ]
+    },
+    external: {
+      what: "Somebody else's service. It will be slow one day and wrong another, and you cannot deploy a fix. Design for the day it misbehaves.",
+      read: [
+        { t: "Circuit Breaker", src: "Microsoft", href: MS + "circuit-breaker" },
+        { t: "Timeouts, retries and backoff with jitter", src: "AWS", href: AWS + "timeouts-retries-and-backoff-with-jitter/" }
+      ]
+    }
+  };
+
+  // src/app/views/newblocks.ts
+  function newBlocks(chId, si) {
+    const seen = {};
+    for (const c of CHALLENGES) {
+      for (let i = 0; i < c.stages.length; i++) {
+        const allowed = c.stages[i].allowed || [];
+        if (c.id === chId && i === si) return allowed.filter((t) => !seen[t]);
+        allowed.forEach(function(t) {
+          seen[t] = 1;
+        });
+      }
+    }
+    return [];
+  }
+  function unmetBlocks(allowed) {
+    const seen = {};
+    CHALLENGES.forEach(function(c) {
+      c.stages.forEach(function(s, i) {
+        if (stagePassed(c.id, i)) (s.allowed || []).forEach(function(t) {
+          seen[t] = 1;
+        });
+      });
+    });
+    return allowed.filter((t) => !seen[t]);
+  }
+  function oneHTML(t) {
+    const b = BLOCK_READ[t];
+    if (!b) return "";
+    return '<div class="nb"><p class="nbname">' + esc(TYPES[t].name) + (b.real ? "<span>" + esc(b.real) + "</span>" : "") + '</p><p class="nbwhat">' + esc(b.what) + '</p><div class="gapreads">' + b.read.map(function(r) {
+      return '<a class="gapread" href="' + esc(r.href) + '" target="_blank" rel="noopener">' + esc(r.t) + "<span>" + esc(r.src) + "</span></a>";
+    }).join("") + "</div></div>";
+  }
+  function blocksPanelHTML(fresh) {
+    if (!fresh.length) return "";
+    return '<details class="fold" open><summary>New on this canvas · ' + fresh.map((t) => esc(TYPES[t].name)).join(", ") + "</summary>" + fresh.map(oneHTML).join("") + "</details>";
+  }
+  function newBlocksHTML(chId, si) {
+    return blocksPanelHTML(newBlocks(chId, si));
+  }
+
   // src/app/views/choice-draw.ts
   var cache = {};
   function pickChallengeOf(p) {
@@ -21059,7 +21230,7 @@ footer.foot a {
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function briefHTML(p, ch, st) {
-    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="grp">Context</p><p class="goal">' + esc(st.ask) + '</p><p class="scenario">' + esc(st.scenario) + '</p><p class="grp">Requirements</p>' + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p><p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
+    return '<div class="brief card pad"><p class="lbl"><a href="#choice-' + p.id + '">← ' + esc(p.title) + "</a></p><h1>" + esc(st.name) + '</h1><p class="grp">Context</p><p class="goal">' + esc(st.ask) + '</p><p class="scenario">' + esc(st.scenario) + '</p><p class="grp">Requirements</p>' + numbersHTML(ch, 0) + '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + "</p>" + blocksPanelHTML(unmetBlocks(st.allowed || [])) + '<p class="grp">What this is graded on · <span id="tally"></span></p><ul class="checks" id="checks"></ul><p class="grp">Traps</p><ul class="checks" id="traps"></ul></div>';
   }
   function bindDrawStage(p, ch) {
     glossify(qs(".brief"));
@@ -21509,164 +21680,6 @@ footer.foot a {
     const L = levelFor(state.xp);
     view().innerHTML = '<div class="wrap"><section class="band"><div class="band-head"><h2>Progress</h2><p>Stored in this browser only.</p></div><div class="facts tiles"><div class="fact"><b>' + state.xp + '</b><span>XP</span></div><div class="fact"><b>' + esc(L.cur.name) + '</b><span>Rank</span><div class="fmeter"><div style="width:' + rankPct(L) + '%"></div></div><small>' + (L.next ? L.next.xp - state.xp + " XP to " + esc(L.next.name) : "Top rank") + '</small></div><div class="fact"><b>' + JUNIOR.filter(chPassed).length + "/" + JUNIOR.length + '</b><span>Junior done</span></div><div class="fact"><b>' + passedStages() + "/" + totalStages() + '</b><span>Stages</span></div></div><div class="ptracks">' + progressTable("Junior", JUNIOR) + progressTable("Mid", MIDS) + progressTable("Senior", SENIORS) + "</div>" + badgesHTML() + '<p style="margin-top:22px"><button class="btn ghost sm" type="button" id="reset">Clear progress</button></p></section></div>';
     bindReset();
-  }
-
-  // src/content/blocks-read.ts
-  var S3 = "https://docs.aws.amazon.com/AmazonS3/latest/userguide/";
-  var SQS = "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/";
-  var RABBIT = "https://www.rabbitmq.com/tutorials";
-  var BLOCK_READ = {
-    client: {
-      what: "Whoever is calling you: a browser, a phone app, another company's server. You do not control it and you cannot trust what it sends.",
-      read: [{ t: "HTTP overview", src: "MDN", href: MDN + "HTTP/Guides/Overview" }]
-    },
-    cdn: {
-      what: "Machines in cities near your readers that keep a copy of a file and answer for it. The second person to ask never reaches you. You set how long a copy is kept.",
-      real: "CloudFront, Cloudflare, Fastly, Akamai",
-      read: [
-        { t: "Content delivery networks", src: "Microsoft", href: MSB + "cdn" },
-        { t: "HTTP caching", src: "MDN", href: MDN + "HTTP/Guides/Caching" }
-      ]
-    },
-    lb: {
-      what: "One address in front of several identical instances. It spreads requests over whichever are healthy, so losing one is not an outage.",
-      real: "NGINX, HAProxy, AWS ALB",
-      read: [
-        { t: "HTTP load balancing", src: "NGINX", href: "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/" },
-        { t: "Load balancing in the datacenter", src: "Google SRE", href: SRE + "load-balancing-datacenter/" }
-      ]
-    },
-    gateway: {
-      what: "One front door that calls several services and hands back one answer, so the caller makes one request instead of nine.",
-      real: "Kong, AWS API Gateway, or a service you write",
-      read: [
-        { t: "Gateway Aggregation", src: "Microsoft", href: MS + "gateway-aggregation" },
-        { t: "Backends for Frontends", src: "Microsoft", href: MS + "backends-for-frontends" }
-      ]
-    },
-    service: {
-      what: "Your own code, running on several interchangeable instances. Keep nothing in one instance's memory that another would need.",
-      read: [{ t: "Processes", src: "12factor", href: "https://12factor.net/processes" }]
-    },
-    worker: {
-      what: "Your code again, but pulling jobs off a queue instead of answering requests. Nobody is waiting on it, so it can be slow, retry, and run many at once.",
-      read: [
-        { t: "Competing Consumers", src: "Microsoft", href: MS + "competing-consumers" },
-        { t: "Queue-Based Load Leveling", src: "Microsoft", href: MS + "queue-based-load-leveling" }
-      ]
-    },
-    conn: {
-      what: "A server that holds connections open so it can push a message the moment it happens, rather than waiting to be asked. Every open connection is memory on one box.",
-      real: "WebSockets, or server-sent events for one direction",
-      read: [
-        { t: "The WebSockets API", src: "MDN", href: MDN + "API/WebSockets_API" },
-        { t: "Server-sent events", src: "MDN", href: MDN + "API/Server-sent_events" }
-      ]
-    },
-    cache: {
-      what: "A key-value store in memory, in front of something slower. It is allowed to lose everything: whatever it drops, you fetch again.",
-      real: "Redis, Memcached",
-      read: [
-        { t: "Cache-Aside", src: "Microsoft", href: MS + "cache-aside" },
-        { t: "Key eviction", src: "Redis", href: "https://redis.io/docs/latest/develop/reference/eviction/" },
-        { t: "Caching best practices", src: "Microsoft", href: MSB + "caching" }
-      ]
-    },
-    db: {
-      what: "The copy of record. One primary takes the writes, so it is the one place a rule like “never twice” can be enforced.",
-      real: "PostgreSQL, MySQL",
-      read: [{ t: "PostgreSQL documentation", src: "PostgreSQL", href: PG }]
-    },
-    replica: {
-      what: "A follower that copies the primary and answers reads. It is always a little behind, so anything that must be current reads the primary.",
-      read: [
-        { t: "Hot standby", src: "PostgreSQL", href: PG + "hot-standby.html" },
-        { t: "CQRS", src: "Microsoft", href: MS + "cqrs" }
-      ]
-    },
-    standby: {
-      what: "A follower kept for one purpose: to be promoted when the primary is gone. It serves nobody until that day, which is what makes it ready.",
-      read: [{ t: "High availability and replication", src: "PostgreSQL", href: PG + "high-availability.html" }]
-    },
-    objstore: {
-      what: "Where the bytes of a file live. Cheap per gigabyte, addressed by key, no queries. A photo, a video, an export, a backup.",
-      real: "S3, GCS, Azure Blob Storage",
-      read: [
-        { t: "What is Amazon S3?", src: "AWS", href: S3 + "Welcome.html" },
-        { t: "Static Content Hosting", src: "Microsoft", href: MS + "static-content-hosting" }
-      ]
-    },
-    index: {
-      what: "A second copy of your data, shaped for searching rather than for truth: ranked matches, typos forgiven, fields you can filter on. It is derived, so it can always be rebuilt.",
-      real: "Elasticsearch, OpenSearch",
-      read: [
-        { t: "Elasticsearch reference", src: "Elastic", href: "https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html" },
-        { t: "Index Table", src: "Microsoft", href: MS + "index-table" }
-      ]
-    },
-    queue: {
-      what: "A line of messages between two bits of your system. The sender is done once the message is in; the reader takes it when it can. Each message goes to exactly one reader.",
-      real: "RabbitMQ, SQS, Kafka",
-      read: [
-        { t: "RabbitMQ tutorials", src: "RabbitMQ", href: RABBIT },
-        { t: "Amazon SQS", src: "AWS", href: SQS + "welcome.html" },
-        { t: "Kafka documentation", src: "Apache", href: "https://kafka.apache.org/documentation/" }
-      ]
-    },
-    dlq: {
-      what: "Where a message goes after it has failed too many times, so one poisonous job stops blocking the queue and a person can look at it.",
-      read: [{ t: "Dead-letter queues", src: "AWS", href: SQS + "sqs-dead-letter-queues.html" }]
-    },
-    exchange: {
-      what: "Takes one message and puts a copy on every queue bound to it, so five teams each get all of it instead of a fifth each.",
-      real: "RabbitMQ exchanges, SNS, a Kafka topic with several consumer groups",
-      read: [
-        { t: "AMQP concepts", src: "RabbitMQ", href: RABBIT + "/amqp-concepts" },
-        { t: "Publisher-Subscriber", src: "Microsoft", href: MS + "publisher-subscriber" }
-      ]
-    },
-    workflow: {
-      what: "Owns a job made of several steps, remembers which ones are done, and can wait days between them. When a step fails it knows what to undo.",
-      real: "Temporal, AWS Step Functions",
-      read: [
-        { t: "Understanding Temporal", src: "Temporal", href: "https://docs.temporal.io/evaluate/understanding-temporal" },
-        { t: "AWS Step Functions", src: "AWS", href: "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html" }
-      ]
-    },
-    external: {
-      what: "Somebody else's service. It will be slow one day and wrong another, and you cannot deploy a fix. Design for the day it misbehaves.",
-      read: [
-        { t: "Circuit Breaker", src: "Microsoft", href: MS + "circuit-breaker" },
-        { t: "Timeouts, retries and backoff with jitter", src: "AWS", href: AWS + "timeouts-retries-and-backoff-with-jitter/" }
-      ]
-    }
-  };
-
-  // src/app/views/newblocks.ts
-  function newBlocks(chId, si) {
-    const seen = {};
-    for (const c of CHALLENGES) {
-      for (let i = 0; i < c.stages.length; i++) {
-        const allowed = c.stages[i].allowed || [];
-        if (c.id === chId && i === si) return allowed.filter((t) => !seen[t]);
-        allowed.forEach(function(t) {
-          seen[t] = 1;
-        });
-      }
-    }
-    return [];
-  }
-  function oneHTML(t) {
-    const b = BLOCK_READ[t];
-    if (!b) return "";
-    return '<div class="nb"><p class="nbname">' + esc(TYPES[t].name) + (b.real ? "<span>" + esc(b.real) + "</span>" : "") + '</p><p class="nbwhat">' + esc(b.what) + '</p><div class="gapreads">' + b.read.map(function(r) {
-      return '<a class="gapread" href="' + esc(r.href) + '" target="_blank" rel="noopener">' + esc(r.t) + "<span>" + esc(r.src) + "</span></a>";
-    }).join("") + "</div></div>";
-  }
-  function newBlocksHTML(chId, si) {
-    const fresh = newBlocks(chId, si);
-    if (!fresh.length) return "";
-    return '<details class="fold" open><summary>New on this canvas · ' + fresh.map((t) => esc(TYPES[t].name)).join(", ") + "</summary>" + fresh.map(oneHTML).join("") + "</details>";
   }
 
   // src/app/views/stagebar.ts

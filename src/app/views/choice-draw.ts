@@ -14,6 +14,7 @@ import {onKey} from "../studio/keys.ts";
 import {paintChecks} from "../studio/checks.ts";
 import {draftKey, histReset, live, startGraph, sync} from "../studio/session.ts";
 import {numbersHTML} from "./brief.ts";
+import {blocksPanelHTML, unmetBlocks} from "./newblocks.ts";
 
 /* Built once per set: the same object every visit, so drafts key off one id. */
 const cache: Record<string, Challenge> = {};
@@ -91,6 +92,7 @@ function briefHTML(p: PickSet, ch: Challenge, st: Stage): string {
     '<p class="grp">Requirements</p>' +
     numbersHTML(ch, 0) +
     '<p class="note"><b>Constraint.</b> ' + esc(st.constraint) + '</p>' +
+    blocksPanelHTML(unmetBlocks(st.allowed || [])) +
     '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
     '<ul class="checks" id="checks"></ul>' +
     '<p class="grp">Traps</p><ul class="checks" id="traps"></ul>' +

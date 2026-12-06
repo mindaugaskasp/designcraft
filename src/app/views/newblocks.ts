@@ -7,6 +7,7 @@ import {TYPES} from "../../model/blocks.ts";
 import {BLOCK_READ} from "../../content/blocks-read.ts";
 import {CHALLENGES} from "../../content/index.ts";
 import {esc} from "../dom.ts";
+import {stagePassed} from "../progress.ts";
 
 /** The block types this stage is the first in the track to offer. */
 export function newBlocks(chId: string, si: number): BlockType[] {
@@ -19,6 +20,19 @@ export function newBlocks(chId: string, si: number): BlockType[] {
     }
   }
   return [];
+}
+
+/* A drill sits outside the curriculum, so there is no "first stage to offer
+ * this" to go by. New there means new to you: a block no stage you have
+ * passed has put on the palette yet. Pass everything and it goes quiet. */
+export function unmetBlocks(allowed: BlockType[]): BlockType[] {
+  const seen: Record<string, 1> = {};
+  CHALLENGES.forEach(function (c) {
+    c.stages.forEach(function (s, i) {
+      if (stagePassed(c.id, i)) (s.allowed || []).forEach(function (t) { seen[t] = 1; });
+    });
+  });
+  return allowed.filter((t) => !seen[t]);
 }
 
 function oneHTML(t: BlockType): string {
@@ -34,11 +48,15 @@ function oneHTML(t: BlockType): string {
     }).join("") + '</div></div>';
 }
 
-/** Empty when the stage brings nothing new, which most of them do. */
-export function newBlocksHTML(chId: string, si: number): string {
-  const fresh = newBlocks(chId, si);
+/** The panel itself, for whoever has worked out which blocks are new. */
+export function blocksPanelHTML(fresh: BlockType[]): string {
   if (!fresh.length) return "";
   return '<details class="fold" open><summary>New on this canvas · ' +
     fresh.map((t) => esc(TYPES[t].name)).join(", ") + '</summary>' +
     fresh.map(oneHTML).join("") + '</details>';
+}
+
+/** Empty when the stage brings nothing new, which most of them do. */
+export function newBlocksHTML(chId: string, si: number): string {
+  return blocksPanelHTML(newBlocks(chId, si));
 }
