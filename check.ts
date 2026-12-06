@@ -9,7 +9,7 @@ import type {Challenge, PickSet, Question, ReadItem, Stage, Wiring} from "./src/
 import {LINK_LABELS, TYPES} from "./src/model/blocks.ts";
 import {LEVELS} from "./src/model/levels.ts";
 import {toMermaid} from "./src/model/mermaid.ts";
-import {scoreAll} from "./src/model/scoring.ts";
+import {scoreAll, stagePalette} from "./src/model/scoring.ts";
 import {CHALLENGES, PICKS} from "./src/content/index.ts";
 import {SOURCES} from "./src/content/links.ts";
 import {ALT} from "./scripts/alt-designs.ts";
@@ -212,7 +212,7 @@ function checkStage(ch: Challenge, st: Stage, si: number): void {
 function checkCarried(ch: Challenge): void {
   ch.stages.forEach(function (st, si) {
     if (si === 0 || !st.allowed) return;
-    const allowed = st.allowed;
+    const allowed = stagePalette(st);
     const seen: Record<string, 1> = {};
     (ch.stages[si - 1].solution.blocks || []).forEach(function (b) {
       if (seen[b.type] || allowed.indexOf(b.type) >= 0) return;

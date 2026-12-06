@@ -20,10 +20,15 @@ export function onlyTypes(list: BlockType[]): Predicate {
 
 /* The stage's own traps, with the palette trap in front of them: building what
  * the scenario does not pay for is the trap every stage carries. */
+/** Every block type a stage will accept: what it asks for, plus what it tolerates. */
+export function stagePalette(st: Stage): BlockType[] {
+  return (st.allowed || []).concat(st.tolerated || []);
+}
+
 export function stageTraps(st: Stage): Trap[] {
   const t = (st.traps || []).slice();
-  const allowed = st.allowed;
-  if (!allowed) return t;
+  if (!st.allowed) return t;
+  const allowed = stagePalette(st);
   t.unshift({
     id: "only",
     hard: true,

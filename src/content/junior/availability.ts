@@ -45,9 +45,13 @@ export const availability: Challenge = {
     name:"Make it scale",xp:70,
     ask:"Keep the rota up when an instance dies, and stop signing everyone out when one restarts.",
     scenario:"The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
-    numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Session state","in each instance's memory"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","no single box can take it down"]],
+    numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Session state","in each instance's memory"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","losing one instance is not an outage"]],
     constraint:"You cannot add a second instance until any instance can serve any request.",
     allowed:["client", "lb", "service", "cache", "db"],
+    /* A failover copy of the database is the next stage's lesson, and it is
+     * also what somebody who has read the brief properly reaches for. It wins
+     * nothing here and it costs nothing either. */
+    tolerated:["standby"],
     checks:[
       {id:"lb",w:2,label:"A load balancer fronts the app tier.",test:function(g){return g.has("lb");}},
       {id:"two",w:2,label:"More than one instance.",why:"One instance is one outage, and one deploy is downtime.",link:{label:"Load balancing in the datacenter",href:SRE+"load-balancing-datacenter/"},

@@ -152,6 +152,9 @@ export interface Stage {
   judgeWeight?: number;
   /** Everything else on the canvas breaks the hard trap. */
   allowed?: BlockType[];
+  /** Blocks this stage does not ask for and will not punish: a defensible
+   *  habit that belongs to another stage's lesson. Never rewarded. */
+  tolerated?: BlockType[];
   traps?: Trap[];
 }
 
