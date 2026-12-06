@@ -2117,6 +2117,13 @@ footer.foot a {
   display: grid;
   gap: 10px;
 }
+.reads {
+  display: grid;
+  gap: 10px;
+}
+.reads.cols {
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
 .readitem {
   display: block;
   padding: 13px 15px;
@@ -2526,6 +2533,7 @@ footer.foot a {
       <a href="#home">Overview</a>
       <a href="#exercises">Exercises</a>
       <a href="#choices">Choices</a>
+      <a href="#learning">Learning</a>
       <a href="#progress">Progress</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -8779,17 +8787,18 @@ footer.foot a {
     replica: { name: "Read replica", fam: "data", hint: "Follower, reads only" },
     standby: { name: "Failover replica", fam: "data", hint: "Follows the primary and waits to take over. No reads." },
     objstore: { name: "Object store", fam: "data", hint: "S3 or equivalent" },
-    index: { name: "Search index", fam: "data", hint: "A copy of the data built for searching" },
+    index: { name: "Search index", fam: "data", hint: "Elasticsearch or OpenSearch: a copy of the data built for searching" },
     queue: { name: "Queue", fam: "msg", hint: "SQS, Kafka, jobs table" },
     dlq: { name: "Dead-letter queue", fam: "msg", hint: "DLQ: where failed jobs land" },
     exchange: { name: "Exchange", fam: "msg", hint: "Routes one message to the queues bound to it" },
+    workflow: { name: "Workflow engine", fam: "msg", hint: "Temporal or Step Functions: owns a job of many steps and remembers which ones are done" },
     external: { name: "External API", fam: "ext", hint: "A third party" }
   };
   var TYPE_GROUPS = [
     { name: "The way in", types: ["client", "cdn", "lb", "gateway"] },
     { name: "Your code", types: ["service", "worker", "conn"] },
     { name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"] },
-    { name: "Work for later", types: ["exchange", "queue", "dlq"] },
+    { name: "Work for later", types: ["exchange", "queue", "dlq", "workflow"] },
     { name: "Outside", types: ["external"] }
   ];
   var LINK_LABELS = [
@@ -8830,6 +8839,7 @@ footer.foot a {
     index: ["[(", ")]"],
     queue: ["[[", "]]"],
     dlq: ["[[", "]]"],
+    workflow: ["[[", "]]"],
     exchange: ["{{", "}}"],
     external: ["[", "]"],
     conn: ["[", "]"]
@@ -10537,6 +10547,14 @@ footer.foot a {
     }
   }
 
+  // src/app/views/reads.ts
+  function readHTML(r) {
+    return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener"><span class="srcpill">' + esc(r.src) + "</span><b>" + esc(r.t) + "</b><p>" + esc(r.why) + "</p></a>";
+  }
+  function readsHTML(list, cols) {
+    return '<div class="reads' + (cols ? " cols" : "") + '">' + list.map(readHTML).join("") + "</div>";
+  }
+
   // src/app/views/choices.ts
   function pickById(id) {
     return PICKS.filter((p) => p.id === id)[0] || null;
@@ -10585,11 +10603,6 @@ footer.foot a {
         else if (chosen === oi) cls += " wrong";
       }
       return '<label class="' + cls + '"><input type="radio" name="pq' + qi + '" value="' + oi + '"' + (chosen === oi ? " checked" : "") + (reveal ? " disabled" : "") + "><span>" + esc(o.t) + (reveal && (o.ok || chosen === oi) ? '<span class="exp">' + esc(o.why) + "</span>" : "") + "</span></label>";
-    }).join("") + "</div>";
-  }
-  function readsHTML(list) {
-    return '<div class="reads">' + list.map(function(r) {
-      return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener"><span class="srcpill">' + esc(r.src) + "</span><b>" + esc(r.t) + "</b><p>" + esc(r.why) + "</p></a>";
     }).join("") + "</div>";
   }
   function drawCardHTML(p) {
@@ -10988,20 +11001,149 @@ footer.foot a {
   ];
 
   // src/app/views/steps.html
-  var steps_default = '<section class="band" id="how">\n  <div class="band-head"><h2>How a stage runs</h2></div>\n  <div class="steps">\n    <div class="step"><div class="num">00</div><h3>Read first</h3><p>Three things to know and two or three short pages. Ten to fifteen minutes.</p></div>\n    <div class="step"><div class="num">01</div><h3>Read the scenario</h3><p>Traffic, ratios, how fresh the data has to be, and a block budget. Start there.</p></div>\n    <div class="step"><div class="num">02</div><h3>Draw it</h3><p>Place blocks, link them, name the links. Nothing to type and no syntax to get wrong.</p></div>\n    <div class="step"><div class="num">03</div><h3>Answer why</h3><p>The canvas shows what you built. These questions ask why you built it.</p></div>\n    <div class="step"><div class="num">04</div><h3>Get the score</h3><p>What passed, what you missed, and one worked answer.</p></div>\n  </div>\n</section>\n';
+  var steps_default = '<section class="band" id="how">\n  <div class="band-head"><h2>How a stage runs</h2></div>\n  <div class="steps">\n    <div class="step"><div class="num">00</div><h3>Familiarize with concepts</h3><p>Read concepts that will apply in the challenge.</p></div>\n    <div class="step"><div class="num">01</div><h3>Study constraints</h3><p>Traffic, ratios, how fresh the data has to be, and a block budget. Design with it in mind.</p></div>\n    <div class="step"><div class="num">02</div><h3>Design it</h3><p>Place blocks, link them, name the links. Nothing to type and no syntax to get wrong.</p></div>\n    <div class="step"><div class="num">03</div><h3>Reason why, not just what</h3><p>The canvas shows what you built. These questions challenge you why you built it.</p></div>\n    <div class="step"><div class="num">04</div><h3>Get the score</h3><p>What passed, what you missed, and one worked answer.</p></div>\n  </div>\n</section>\n';
 
   // src/app/views/faq.ts
   function levelPanel(l) {
     const open = l.name === "Junior" ? true : l.name === "Mid" ? juniorDone() : midDone();
     return '<div class="lvl' + (open ? "" : " locked") + '"><div class="lvl-top"><h3>' + esc(l.name) + '</h3><span class="pill' + (open ? " on" : "") + '">' + (open ? "open" : "locked") + '</span></div><p class="lvl-sub">' + esc(l.sub) + '</p><p class="lvl-text">' + esc(l.text) + '</p><p class="grp">At this level</p><ul class="lvl-has">' + l.has.map((h) => "<li>" + esc(h) + "</li>").join("") + "</ul></div>";
   }
-  function sourceLink(r) {
-    return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener"><span class="srcpill">' + esc(r.src) + "</span><b>" + esc(r.t) + "</b><p>" + esc(r.why) + "</p></a>";
-  }
   function viewFaq() {
     view().innerHTML = '<div class="wrap">' + steps_default + '<section class="band"><div class="band-head"><h2>What each level means</h2><p>The tracks follow the usual split: fundamentals first, then case studies. These are what the grading is looking for at each one.</p></div><div class="levels">' + LEVEL_DEFS.map(levelPanel).join("") + '</div></section><section class="band"><div class="band-head"><h2>Questions</h2></div><div class="faq">' + FAQ.map(function(f, i) {
       return '<details class="fq"' + (i === 0 ? " open" : "") + "><summary>" + esc(f.q) + "</summary><p>" + esc(f.a) + "</p></details>";
-    }).join("") + '</div></section><section class="band"><div class="band-head"><h2>Where this comes from</h2><p>Every exercise links its own reading. These are the sources behind the whole track.</p></div><div class="readlist" style="max-width:78ch">' + SOURCES.map(sourceLink).join("") + "</div></section></div>";
+    }).join("") + '</div></section><section class="band"><div class="band-head"><h2>Where this comes from</h2><p>Every exercise links its own reading. These are the sources behind the whole track.</p></div><div class="readlist" style="max-width:78ch">' + SOURCES.map(readHTML).join("") + "</div></section></div>";
+  }
+
+  // src/content/learning.ts
+  var LEARNING = [
+    {
+      name: "Books",
+      note: "If you read one, read the first. Most of this site is an argument with it.",
+      items: [
+        {
+          t: "Designing Data-Intensive Applications",
+          src: "Kleppmann",
+          href: "https://dataintensive.net/",
+          why: "Replication, partitioning, transactions and consensus, and what each one costs you. The book behind most of the exercises here."
+        },
+        {
+          t: "Release It!",
+          src: "Nygard",
+          href: "https://pragprog.com/titles/mnee2/release-it-second-edition/",
+          why: "What actually breaks in production, and the patterns that stop one failure becoming all of them: timeouts, bulkheads, circuit breakers."
+        },
+        {
+          t: "Site Reliability Engineering",
+          src: "Google",
+          href: "https://sre.google/books/",
+          why: "Free to read in full. How uptime gets budgeted and paid for instead of promised."
+        },
+        {
+          t: "Database Internals",
+          src: "Petrov",
+          href: "https://www.databass.dev/",
+          why: 'What the storage engine and the cluster are doing underneath the query you wrote. Read it when "add an index" stops being an answer.'
+        },
+        {
+          t: "Building Microservices",
+          src: "Newman",
+          href: "https://samnewman.io/books/building_microservices_2nd_edition/",
+          why: "Where to put a service boundary, and the bill that arrives with every one you draw."
+        },
+        {
+          t: "Understanding Distributed Systems",
+          src: "Vitillo",
+          href: "https://understandingdistributed.systems/",
+          why: "A shorter way in if you want the shape of the field before the detail."
+        }
+      ]
+    },
+    {
+      name: "References",
+      note: "Worth having open while you work, rather than read end to end.",
+      items: [
+        {
+          t: "The System Design Primer",
+          src: "donnemartin",
+          href: "https://github.com/donnemartin/system-design-primer",
+          why: "The broadest free index of the topic, with worked examples and the usual numbers."
+        },
+        {
+          t: "System design and architecture",
+          src: "puncsky",
+          href: "https://github.com/puncsky/system-design-and-architecture",
+          why: "The curriculum this site's running order follows."
+        },
+        {
+          t: "Amazon Builders' Library",
+          src: "AWS",
+          href: AWS,
+          why: "Short papers by people who run it: timeouts, retries, health checks, load shedding."
+        },
+        {
+          t: "Cloud design patterns",
+          src: "Microsoft",
+          href: MS,
+          why: "A named pattern per page, each with when not to use it. Good for putting a word to a shape."
+        },
+        {
+          t: "martinfowler.com",
+          src: "Fowler",
+          href: "https://martinfowler.com/",
+          why: "Where the vocabulary comes from: strangler fig, CQRS, event sourcing, and the arguments against each."
+        }
+      ]
+    },
+    {
+      name: "Field notes",
+      note: "Where the real numbers and the real failures are written down.",
+      items: [
+        {
+          t: "Jepsen",
+          src: "Kingsbury",
+          href: "https://jepsen.io/",
+          why: "Databases tested against their own consistency claims, and failing. Read one before trusting a datasheet."
+        },
+        {
+          t: "The Cloudflare blog",
+          src: "Cloudflare",
+          href: "https://blog.cloudflare.com/",
+          why: "Outage write-ups at a scale almost nobody else publishes, with the timeline and the mistake left in."
+        },
+        {
+          t: "Stripe engineering",
+          src: "Stripe",
+          href: "https://stripe.com/blog/engineering",
+          why: "Idempotency, retries and money that has to balance. The source material for the ledger exercise."
+        },
+        {
+          t: "High Scalability",
+          src: "highscalability.com",
+          href: "https://highscalability.com/",
+          why: "Architecture teardowns of real systems, going back far enough to see what aged badly."
+        },
+        {
+          t: "Brendan Gregg",
+          src: "Gregg",
+          href: "https://brendangregg.com/",
+          why: "Performance from the machine up. For when the design is right and it is still slow."
+        },
+        {
+          t: "Papers We Love",
+          src: "paperswelove.org",
+          href: "https://paperswelove.org/",
+          why: "The original papers, with people explaining why each one mattered."
+        }
+      ]
+    }
+  ];
+
+  // src/app/views/learning.ts
+  function groupHTML(g) {
+    return '<p class="grp">' + esc(g.name) + '</p><p class="note" style="margin:0 0 12px">' + esc(g.note) + "</p>" + readsHTML(g.items, true);
+  }
+  function viewLearning() {
+    view().innerHTML = '<div class="wrap"><section class="band"><div class="band-head"><h2>Learning</h2><p>The long version of what the exercises give you five minutes for. Each stage has its own reading too, on its prep page.</p></div>' + LEARNING.map(groupHTML).join("") + "</section></div>";
   }
 
   // src/app/views/home.ts
@@ -11182,9 +11324,6 @@ footer.foot a {
 
   // src/app/views/prep.ts
   var NO_PREP = { mins: 12, need: [], read: [] };
-  function readHTML(r) {
-    return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener"><span class="srcpill">' + esc(r.src) + "</span><b>" + esc(r.t) + "</b><p>" + esc(r.why) + "</p></a>";
-  }
   function furthest(ch) {
     let go = 0;
     for (let i = 0; i < ch.stages.length; i++) if (stageUnlocked(ch, i)) go = i;
@@ -11538,6 +11677,7 @@ footer.foot a {
     else if (!routeChoice(h)) {
       if (h === "exercises") viewExercises();
       else if (h === "progress") viewProgress();
+      else if (h === "learning") viewLearning();
       else if (h === "faq") viewFaq();
       else {
         if (h !== "home" && h !== "") location.replace("#home");

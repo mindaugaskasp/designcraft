@@ -1,9 +1,10 @@
 /* Optional sets: no stars, no XP, no unlocks. They sit outside the tracks on purpose. */
 
-import type {PickSet, ReadItem} from "../../model/types.ts";
+import type {PickSet} from "../../model/types.ts";
 import {PICKS} from "../../content/index.ts";
 import {byId, esc, maybe, view} from "../dom.ts";
 import {glossify} from "../gloss.ts";
+import {readsHTML} from "./reads.ts";
 import {save, state} from "../state.ts";
 
 export function pickById(id: string): PickSet | null {
@@ -82,14 +83,6 @@ function pickQuestionHTML(p: PickSet, qi: number, reveal: boolean): string {
         ((reveal && (o.ok || chosen === oi)) ? '<span class="exp">' + esc(o.why) + '</span>' : "") +
         '</span></label>';
     }).join("") + '</div>';
-}
-
-function readsHTML(list: ReadItem[]): string {
-  return '<div class="reads">' + list.map(function (r) {
-    return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener">' +
-      '<span class="srcpill">' + esc(r.src) + '</span><b>' + esc(r.t) + '</b>' +
-      '<p>' + esc(r.why) + '</p></a>';
-  }).join("") + '</div>';
 }
 
 function drawCardHTML(p: PickSet): string {

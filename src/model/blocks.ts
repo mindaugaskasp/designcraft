@@ -23,10 +23,11 @@ export const TYPES: Record<BlockType, BlockKind> = {
   replica: {name: "Read replica",     fam: "data",   hint: "Follower, reads only"},
   standby: {name: "Failover replica", fam: "data",   hint: "Follows the primary and waits to take over. No reads."},
   objstore:{name: "Object store",     fam: "data",   hint: "S3 or equivalent"},
-  index:   {name: "Search index",     fam: "data",   hint: "A copy of the data built for searching"},
+  index:   {name: "Search index",     fam: "data",   hint: "Elasticsearch or OpenSearch: a copy of the data built for searching"},
   queue:   {name: "Queue",            fam: "msg",    hint: "SQS, Kafka, jobs table"},
   dlq:     {name: "Dead-letter queue",fam: "msg",    hint: "DLQ: where failed jobs land"},
   exchange:{name: "Exchange",         fam: "msg",    hint: "Routes one message to the queues bound to it"},
+  workflow:{name: "Workflow engine",  fam: "msg",    hint: "Temporal or Step Functions: owns a job of many steps and remembers which ones are done"},
   external:{name: "External API",     fam: "ext",    hint: "A third party"},
 };
 
@@ -35,7 +36,7 @@ export const TYPE_GROUPS: {name: string; types: BlockType[]}[] = [
   {name: "The way in", types: ["client", "cdn", "lb", "gateway"]},
   {name: "Your code", types: ["service", "worker", "conn"]},
   {name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"]},
-  {name: "Work for later", types: ["exchange", "queue", "dlq"]},
+  {name: "Work for later", types: ["exchange", "queue", "dlq", "workflow"]},
   {name: "Outside", types: ["external"]},
 ];
 
@@ -53,7 +54,8 @@ export const SHAPE: Record<BlockType, [string, string]> = {
   gateway: ["{{", "}}"],
   cache: ["[(", ")]"], db: ["[(", ")]"], replica: ["[(", ")]"], standby: ["[(", ")]"],
   objstore: ["[(", ")]"], index: ["[(", ")]"],
-  queue: ["[[", "]]"], dlq: ["[[", "]]"], exchange: ["{{", "}}"], external: ["[", "]"], conn: ["[", "]"],
+  queue: ["[[", "]]"], dlq: ["[[", "]]"], workflow: ["[[", "]]"],
+  exchange: ["{{", "}}"], external: ["[", "]"], conn: ["[", "]"],
 };
 
 /* The canvas silhouette for each Mermaid shape, so a block looks like what it

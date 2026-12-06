@@ -1,19 +1,14 @@
-import type {Challenge, Prep, ReadItem} from "../../model/types.ts";
+import type {Challenge, Prep} from "../../model/types.ts";
 import {byId, esc, view} from "../dom.ts";
 import {stageResult, stageUnlocked} from "../progress.ts";
 import {state} from "../state.ts";
 import {live} from "../studio/session.ts";
 import {conceptHTML} from "./brief.ts";
+import {readHTML} from "./reads.ts";
 import {bindStagebar, stagebarHTML} from "./stagebar.ts";
 import {viewChallenge} from "./stage.ts";
 
 const NO_PREP: Prep = {mins: 12, need: [], read: []};
-
-function readHTML(r: ReadItem): string {
-  return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener">' +
-    '<span class="srcpill">' + esc(r.src) + '</span><b>' + esc(r.t) + '</b>' +
-    '<p>' + esc(r.why) + '</p></a>';
-}
 
 /** The furthest stage that is open, so prep sends you where you left off. */
 function furthest(ch: Challenge): number {

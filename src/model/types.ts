@@ -5,7 +5,7 @@ export type BlockType =
   | "client" | "cdn" | "lb" | "gateway"
   | "service" | "worker" | "conn"
   | "db" | "replica" | "standby" | "cache" | "objstore" | "index"
-  | "exchange" | "queue" | "dlq"
+  | "exchange" | "queue" | "dlq" | "workflow"
   | "external";
 
 export type Tier = "junior" | "mid" | "senior";

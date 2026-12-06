@@ -573,6 +573,8 @@ footer.foot a{color:var(--blueprint)}
 .need li::before{content:"";position:absolute;left:4px;top:7px;width:7px;height:7px;border-radius:2px;
   background:var(--blueprint)}
 .readlist{display:grid;gap:10px}
+.reads{display:grid;gap:10px}
+.reads.cols{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
 .readitem{display:block;padding:13px 15px;border:1px solid var(--line);border-radius:9px;background:var(--panel);
   text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
 .readitem:hover{border-color:var(--blueprint);transform:translateY(-1px)}

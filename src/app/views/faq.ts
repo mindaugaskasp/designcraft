@@ -3,6 +3,7 @@ import {LEVEL_DEFS} from "../../content/level-defs.ts";
 import {SOURCES} from "../../content/links.ts";
 import {esc, view} from "../dom.ts";
 import {juniorDone, midDone} from "../progress.ts";
+import {readHTML} from "./reads.ts";
 import STEPS_BAND from "./steps.html";
 
 function levelPanel(l: (typeof LEVEL_DEFS)[number]): string {
@@ -14,12 +15,6 @@ function levelPanel(l: (typeof LEVEL_DEFS)[number]): string {
     '<p class="lvl-text">' + esc(l.text) + '</p>' +
     '<p class="grp">At this level</p>' +
     '<ul class="lvl-has">' + l.has.map((h) => "<li>" + esc(h) + "</li>").join("") + '</ul></div>';
-}
-
-function sourceLink(r: (typeof SOURCES)[number]): string {
-  return '<a class="readitem" href="' + esc(r.href) + '" target="_blank" rel="noopener">' +
-    '<span class="srcpill">' + esc(r.src) + '</span><b>' + esc(r.t) + '</b>' +
-    '<p>' + esc(r.why) + '</p></a>';
 }
 
 export function viewFaq(): void {
@@ -42,7 +37,7 @@ export function viewFaq(): void {
     '<section class="band">' +
       '<div class="band-head"><h2>Where this comes from</h2>' +
         '<p>Every exercise links its own reading. These are the sources behind the whole track.</p></div>' +
-      '<div class="readlist" style="max-width:78ch">' + SOURCES.map(sourceLink).join("") + '</div>' +
+      '<div class="readlist" style="max-width:78ch">' + SOURCES.map(readHTML).join("") + '</div>' +
     '</section>' +
   '</div>';
 }

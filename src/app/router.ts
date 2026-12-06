@@ -10,6 +10,7 @@ import {pickById, viewPick, viewPicks} from "./views/choices.ts";
 import {viewPickDraw} from "./views/choice-draw.ts";
 import {viewExercises} from "./views/exercises.ts";
 import {viewFaq} from "./views/faq.ts";
+import {viewLearning} from "./views/learning.ts";
 import {viewHome} from "./views/home.ts";
 import {viewProgress} from "./views/progress.ts";
 import {viewChallenge} from "./views/stage.ts";
@@ -79,6 +80,7 @@ export function route(): void {
   else if (!routeChoice(h)) {
     if (h === "exercises") viewExercises();
     else if (h === "progress") viewProgress();
+    else if (h === "learning") viewLearning();
     else if (h === "faq") viewFaq();
     else {
       if (h !== "home" && h !== "") location.replace("#home");
