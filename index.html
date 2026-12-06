@@ -2363,6 +2363,17 @@ footer.foot a {
 .deep-body {
   padding: 16px 20px 20px;
 }
+.deep-send {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line-soft);
+  padding-top: 16px;
+}
+.deep-send .lbl {
+  margin: 0;
+}
 .fold > summary {
   margin: 20px 0 8px;
 }
@@ -16161,8 +16172,19 @@ footer.foot a {
     seq: 0,
     msg: null,
     ok: null,
-    clip: null
+    clip: null,
+    graded: ""
   };
+  function shapeOf2(gr) {
+    const t = {};
+    (gr.blocks || []).forEach(function(b) {
+      t[b.id] = b.type;
+    });
+    const es = (gr.edges || []).map(function(e) {
+      return t[e.from] + ">" + t[e.to] + ":" + (e.label || "") + (e.both ? "+" : "");
+    });
+    return (gr.blocks || []).map((b) => b.type).sort().join(",") + "|" + es.sort().join(",");
+  }
   function draftKey() {
     return (live.ch ? live.ch.id : "") + ":" + live.si;
   }
@@ -16242,9 +16264,14 @@ footer.foot a {
   function syncSubmit() {
     const b = maybe("submit");
     if (!b) return;
-    const ok = live.gr.edges.length > 0;
-    b.disabled = !ok;
-    b.title = ok ? "" : "Link at least two blocks first";
+    if (!live.gr.edges.length) {
+      b.disabled = true;
+      b.title = "Link at least two blocks first";
+      return;
+    }
+    const waiting = deepOpen() && live.answers.some((a) => a == null) && shapeOf2(live.gr) === live.graded;
+    b.disabled = waiting;
+    b.title = waiting ? "Answer the deep dive below, or change the diagram" : "";
   }
   function sync() {
     if (!live.ch) return;
@@ -17053,6 +17080,10 @@ footer.foot a {
     const note = heroStage === "small" ? "<b>Stage 1.</b> Fifty users. Three blocks is the whole system." : "<b>Stage 2.</b> Same product, bigger numbers. Each block answers one line in the scenario.";
     const n = maybe("heroNote");
     if (n) n.innerHTML = note;
+    qsa("[data-stage]", view()).forEach(function(b) {
+      const big = b.getAttribute("data-stage") === "big";
+      b.setAttribute("aria-pressed", String(big === (heroStage === "big")));
+    });
     draw(src, maybe("heroStage"));
   }
   function heroHTML() {
@@ -17360,9 +17391,11 @@ footer.foot a {
       return;
     }
     const res = scoreAll(live.st, live.gr, deepOpen() ? live.answers : null);
+    live.graded = shapeOf2(live.gr);
     commit(res);
     paintHints();
     showResult(res, lastDelta, false);
+    syncSubmit();
     const to = maybe(deepOpen() && !res.answered ? "deep" : "result");
     if (to && to.scrollIntoView) to.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -17387,8 +17420,13 @@ footer.foot a {
       if (r && r.stages && r.stages[live.si]) r.stages[live.si].answers = live.answers.slice();
       save();
       const tag = box.querySelector("summary em");
+      const left = box.querySelector(".deep-send .lbl");
+      const send = maybe("sendAnswers");
       const n = live.answers.filter((a) => a == null).length;
       if (tag) tag.textContent = n ? n + " left" : "all answered";
+      if (left) left.textContent = n ? n + " still to answer" : "";
+      if (send) send.disabled = n > 0;
+      syncSubmit();
     });
   }
   function paintReview() {
@@ -17407,8 +17445,10 @@ footer.foot a {
       box.open = true;
       box.dataset.armed = "1";
     }
-    box.innerHTML = "<summary>Deep dive · answer why this approach works · " + pct + "% of the score" + (all ? "" : "<em>" + left + " left</em>") + '</summary><div class="deep-body">' + st.review.map((q, qi) => questionHTML(q, qi, revealed() && all)).join("") + (all ? "" : '<p class="lbl">Submit again once these are answered.</p>') + "</div>";
+    box.innerHTML = "<summary>Deep dive · answer why this approach works · " + pct + "% of the score" + (all ? "" : "<em>" + left + " left</em>") + '</summary><div class="deep-body">' + st.review.map((q, qi) => questionHTML(q, qi, revealed() && all)).join("") + '<div class="deep-send"><button class="btn" type="button" id="sendAnswers"' + (all ? "" : " disabled") + ">Submit answers</button>" + (all ? "" : '<span class="lbl">' + left + " still to answer</span>") + "</div></div>";
     bindAnswers(box);
+    const send = maybe("sendAnswers");
+    if (send) send.addEventListener("click", submit);
     glossify(box);
   }
 
@@ -17444,6 +17484,7 @@ footer.foot a {
       return Math.max(m, n || 0);
     }, 0);
     const prev = stageResult(ch.id, si);
+    live.graded = prev && prev.graph ? shapeOf2(prev.graph) : "";
     live.hints = prev ? prev.hints || 0 : 0;
     const same = prev && prev.answers && prev.answers.length === live.st.review.length;
     live.answers = same && prev ? prev.answers.slice() : live.st.review.map(() => null);

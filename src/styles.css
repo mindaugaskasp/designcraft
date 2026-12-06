@@ -629,6 +629,9 @@ footer.foot a{color:var(--blueprint)}
 .deep>summary{padding:14px 20px}
 .deep[open]>summary{border-bottom:1px solid var(--line-soft)}
 .deep-body{padding:16px 20px 20px}
+.deep-send{display:flex;align-items:center;gap:12px;margin-top:16px;
+  border-top:1px solid var(--line-soft);padding-top:16px}
+.deep-send .lbl{margin:0}
 .fold>summary{margin:20px 0 8px}
 .fold[open]>summary{margin-bottom:10px}
 

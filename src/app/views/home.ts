@@ -35,6 +35,10 @@ export function paintHero(): void {
     : "<b>Stage 2.</b> Same product, bigger numbers. Each block answers one line in the scenario.";
   const n = maybe("heroNote");
   if (n) n.innerHTML = note;
+  qsa("[data-stage]", view()).forEach(function (b) {
+    const big = b.getAttribute("data-stage") === "big";
+    b.setAttribute("aria-pressed", String(big === (heroStage === "big")));
+  });
   draw(src, maybe("heroStage"));
 }
 

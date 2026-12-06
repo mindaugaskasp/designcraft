@@ -7,7 +7,7 @@ import {save, state} from "../state.ts";
 import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
 import {onKey} from "../studio/keys.ts";
 import {paintHints} from "../studio/checks.ts";
-import {draftKey, histReset, live, startGraph, sync, syncSubmit} from "../studio/session.ts";
+import {draftKey, histReset, live, shapeOf, startGraph, sync, syncSubmit} from "../studio/session.ts";
 import {conceptHTML, numbersHTML} from "./brief.ts";
 import {viewPrep} from "./prep.ts";
 import {paintReview, showResult, submit} from "./result.ts";
@@ -96,6 +96,7 @@ function loadStage(ch: Challenge, si: number): void {
     return Math.max(m, n || 0);
   }, 0);
   const prev = stageResult(ch.id, si);
+  live.graded = prev && prev.graph ? shapeOf(prev.graph) : "";
   live.hints = prev ? (prev.hints || 0) : 0;
   const same = prev && prev.answers && prev.answers.length === live.st.review.length;
   live.answers = same && prev ? prev.answers.slice() : live.st.review.map(() => null);

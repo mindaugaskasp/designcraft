@@ -8,7 +8,7 @@ import {MIDS, SENIORS, chPassed, stagePassed, tier, tierOf} from "../progress.ts
 import {renderRank} from "../rank.ts";
 import {save, state} from "../state.ts";
 import {deepOpen, failCount, paintChecks, paintHints, revealed} from "../studio/checks.ts";
-import {live, sync} from "../studio/session.ts";
+import {live, shapeOf, sync, syncSubmit} from "../studio/session.ts";
 import {refreshStagebar} from "./stagebar.ts";
 import {viewChallenge} from "./stage.ts";
 
@@ -186,9 +186,11 @@ export function submit(): void {
     return;
   }
   const res = scoreAll(live.st as Stage, live.gr, deepOpen() ? live.answers : null);
+  live.graded = shapeOf(live.gr);
   commit(res);
   paintHints();
   showResult(res, lastDelta, false);
+  syncSubmit();
   /* The deep dive is the next thing to do the moment it opens, so go there
    * rather than to the verdict whose headline the player has already read. */
   const to = maybe(deepOpen() && !res.answered ? "deep" : "result");
@@ -222,8 +224,13 @@ function bindAnswers(box: HTMLElement): void {
     if (r && r.stages && r.stages[live.si]) r.stages[live.si].answers = live.answers.slice();
     save();
     const tag = box.querySelector("summary em");
+    const left = box.querySelector(".deep-send .lbl");
+    const send = maybe<HTMLButtonElement>("sendAnswers");
     const n = live.answers.filter((a) => a == null).length;
     if (tag) tag.textContent = n ? n + " left" : "all answered";
+    if (left) left.textContent = n ? n + " still to answer" : "";
+    if (send) send.disabled = n > 0;
+    syncSubmit();
   });
 }
 
@@ -252,9 +259,13 @@ export function paintReview(): void {
     (all ? "" : '<em>' + left + ' left</em>') + '</summary>' +
     '<div class="deep-body">' +
     st.review.map((q, qi) => questionHTML(q, qi, revealed() && all)).join("") +
-    (all ? "" : '<p class="lbl">Submit again once these are answered.</p>') +
+    '<div class="deep-send"><button class="btn" type="button" id="sendAnswers"' +
+    (all ? "" : " disabled") + '>Submit answers</button>' +
+    (all ? "" : '<span class="lbl">' + left + ' still to answer</span>') + '</div>' +
     '</div>';
 
   bindAnswers(box);
+  const send = maybe<HTMLButtonElement>("sendAnswers");
+  if (send) send.addEventListener("click", submit);
   glossify(box);
 }

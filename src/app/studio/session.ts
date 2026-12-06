@@ -5,7 +5,7 @@ import {byId, clone, esc, maybe, plural} from "../dom.ts";
 import {stageResult} from "../progress.ts";
 import {save, state} from "../state.ts";
 import {paintCanvas} from "./render.ts";
-import {paintChecks} from "./checks.ts";
+import {deepOpen, paintChecks} from "./checks.ts";
 
 export interface Clip {
   type: BlockType;
@@ -33,13 +33,27 @@ export interface Live {
   msg: string | null;
   ok: string | null;
   clip: Clip | null;
+  /** The shape last submitted, so an unchanged diagram is not resubmitted. */
+  graded: string;
 }
 
 export const live: Live = {
   ch: null, si: 0, st: null, gr: {blocks: [], edges: []},
   sel: null, selEdge: null, armed: null, hints: 0, answers: [], seq: 0,
-  msg: null, ok: null, clip: null,
+  msg: null, ok: null, clip: null, graded: "",
 };
+
+/* What the grader can see: types and labelled links, never a position. Two
+ * diagrams with the same shape would score the same, so submitting the second
+ * one is not worth a click. */
+export function shapeOf(gr: Graph): string {
+  const t: Record<string, string> = {};
+  (gr.blocks || []).forEach(function (b) { t[b.id] = b.type; });
+  const es = (gr.edges || []).map(function (e) {
+    return t[e.from] + ">" + t[e.to] + ":" + (e.label || "") + (e.both ? "+" : "");
+  });
+  return (gr.blocks || []).map((b) => b.type).sort().join(",") + "|" + es.sort().join(",");
+}
 
 export function draftKey(): string {
   return (live.ch ? live.ch.id : "") + ":" + live.si;
@@ -127,12 +141,21 @@ function statusLine(): {cls: string; text: string} {
 }
 
 /** Enabled once there is something to grade. */
+/* The deep dive is the last step of a stage, and answering it is not drawing.
+ * While it is open with answers missing and the diagram has not moved since it
+ * was graded, this button has nothing to do: the one in the deep dive has. */
 export function syncSubmit(): void {
   const b = maybe<HTMLButtonElement>("submit");
   if (!b) return;
-  const ok = live.gr.edges.length > 0;
-  b.disabled = !ok;
-  b.title = ok ? "" : "Link at least two blocks first";
+  if (!live.gr.edges.length) {
+    b.disabled = true;
+    b.title = "Link at least two blocks first";
+    return;
+  }
+  const waiting = deepOpen() && live.answers.some((a) => a == null) &&
+    shapeOf(live.gr) === live.graded;
+  b.disabled = waiting;
+  b.title = waiting ? "Answer the deep dive below, or change the diagram" : "";
 }
 
 /** Saves the draft and repaints everything the canvas feeds. */
