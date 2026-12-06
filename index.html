@@ -2804,6 +2804,22 @@ footer.foot a {
   stroke-dasharray: 5 4;
   opacity: .75;
 }
+.qcode {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+  line-height: 1.6;
+  color: var(--ink);
+  tab-size: 2;
+}
+.qcode code {
+  white-space: pre;
+}
 </style>
 </head>
 
@@ -18889,6 +18905,549 @@ footer.foot a {
     ]
   };
 
+  // src/content/picks/solid.ts
+  var FOWLER2 = "https://martinfowler.com/";
+  var SOLID = "https://web.archive.org/web/20150906155800/http://www.objectmentor.com/resources/articles/";
+  var solid = {
+    id: "solid",
+    title: "What is wrong with this class",
+    blurb: "Six pieces of code that work. Each one is going to be expensive to change, and the reason has a name.",
+    mins: 11,
+    read: [
+      {
+        t: "The Single Responsibility Principle",
+        src: "Martin",
+        href: "https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html",
+        why: "Its author correcting the common reading: a reason to change is a person who asks for it, not a task."
+      },
+      {
+        t: "Coupling",
+        src: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/Coupling_(computer_programming)",
+        why: "The kinds of coupling, with names. Useful because it treats it as a dial rather than a defect."
+      },
+      {
+        t: "Inversion of Control",
+        src: "Fowler",
+        href: FOWLER2 + "bliki/InversionOfControl.html",
+        why: "What depending on an interface actually buys, and when it buys nothing."
+      },
+      {
+        t: "Tell Don't Ask",
+        src: "Fowler",
+        href: FOWLER2 + "bliki/TellDontAsk.html",
+        why: "The smell behind most getter chains: the data and the decision are in different places."
+      },
+      {
+        t: "The Open-Closed Principle",
+        src: "Martin",
+        href: SOLID + "ocp.pdf",
+        why: "The original paper. Worth it for how carefully it is scoped, which is the part usually dropped."
+      }
+    ],
+    questions: [
+      {
+        q: "This class works and has good tests. What is going to make it expensive?",
+        code: "class Invoice {\n  total() { ... }\n  applyTax(region) { ... }\n\n  saveToDatabase() {\n    db.query('INSERT INTO invoices ...');\n  }\n\n  toPdf() {\n    return pdfLib.render(this.template());\n  }\n\n  emailToCustomer() {\n    smtp.send(this.customer.email, this.toPdf());\n  }\n}",
+        options: [
+          {
+            t: "Four different people can ask for a change to it: finance, whoever owns the schema, design, and whoever owns the mail provider.",
+            ok: true,
+            why: "That is the single responsibility principle in its useful form. Not “it does four things”, which is a matter of taste, but “four unrelated parties can each force an edit”, which is a matter of fact. Every one of them risks breaking the other three."
+          },
+          {
+            t: "It has too many methods, so it should be split up.",
+            why: "Method count is not the problem. A class with thirty methods that all serve one caller is fine; this one has four methods and four owners."
+          },
+          {
+            t: "The database call should use an ORM rather than raw SQL.",
+            why: "That changes how the line is written, not who can make you change it. The same four people are still in the room."
+          },
+          {
+            t: "Nothing yet. Split it when a second invoice type appears.",
+            why: "The pressure here does not come from a second invoice type. It comes from the mail provider changing, which has nothing to do with invoices."
+          }
+        ]
+      },
+      {
+        q: "What has gone wrong between these two classes?",
+        code: "class OrderService {\n  ship(order) {\n    if (order.customer.address.country === 'US' &&\n        order.customer.plan.tier.name === 'premium' &&\n        order.items.list.length > 0) {\n      courier.book(order.customer.address.postcode);\n    }\n  }\n}",
+        options: [
+          {
+            t: "OrderService knows the shape of five objects it does not own, so any of them changing a field name breaks shipping.",
+            ok: true,
+            why: "Each dot is a dependency. The caller has to know that a customer has a plan, that a plan has a tier, and that a tier has a name. Ask the object for the decision instead: order.customer.isPremium()."
+          },
+          {
+            t: "The condition is too long and should be extracted to a named method.",
+            why: "That makes it read better and changes nothing about what breaks. The same five shapes are still reached into, just from somewhere else."
+          },
+          {
+            t: "Business rules like “US and premium” do not belong in a service at all.",
+            why: "Defensible, and a separate argument. Even in exactly the right place, this line would still reach through five objects to find out."
+          },
+          {
+            t: "It should check for null at each step.",
+            why: "That would stop the crash and keep the coupling. You would then have five null checks that all break on the same rename."
+          }
+        ]
+      },
+      {
+        q: "The test for this function needs a running mail server and a clock. Why?",
+        code: "function expireTrials() {\n  const users = db.query('SELECT * FROM users WHERE trial_ends < NOW()');\n  for (const u of users) {\n    u.status = 'expired';\n    db.save(u);\n    smtp.send(u.email, 'Your trial has ended');\n  }\n}",
+        options: [
+          {
+            t: "It decides what to do and does it in the same breath, so there is no way to check the decision without performing it.",
+            ok: true,
+            why: "Pull the decision out: a function that takes a list and a time and returns who expired. That part is a pure test. The loop that saves and sends is then thin enough to be worth less testing."
+          },
+          {
+            t: "It uses global objects rather than taking db and smtp as parameters.",
+            why: "Injecting them lets you pass fakes, so the test runs. You are still testing the decision through two fakes rather than directly, and the test breaks when the sending changes."
+          },
+          {
+            t: "The query should not use SELECT *.",
+            why: "True and unrelated. It would test exactly as badly with the columns named."
+          },
+          {
+            t: "Sending email inside a loop will be slow.",
+            why: "It will, and that is a performance problem, not the reason the test needs a mail server."
+          }
+        ]
+      },
+      {
+        q: "Every new payment provider means editing this function. Is that a problem?",
+        code: "function fee(payment) {\n  if (payment.provider === 'stripe') return payment.amount * 0.029 + 30;\n  if (payment.provider === 'paypal') return payment.amount * 0.034 + 35;\n  if (payment.provider === 'adyen') return payment.amount * 0.025 + 25;\n  throw new Error('unknown provider');\n}",
+        options: [
+          {
+            t: "Only if providers are added often. One function listing three rates is easy to read, and the shape is worth keeping until a fourth arrives.",
+            ok: true,
+            why: "The open-closed principle is a trade, not a rule. Each provider behind its own class costs you a file and a lookup to find a number. Pay that when the list is really growing, and when the differences grow past one formula."
+          },
+          {
+            t: "Yes. A switch on a type is always a missing polymorphism.",
+            why: "This is the most repeated advice about this shape and it is too strong. A switch in one place, over a closed list, is often the clearest thing you can write."
+          },
+          {
+            t: "Yes, because the rates are hard-coded and should come from configuration.",
+            why: "A real objection, and a different one. Rates in config and a switch in code can both be true at once."
+          },
+          {
+            t: "No, because the compiler will catch any provider you miss.",
+            why: "Not here. The string is not a type, so nothing catches a missing branch until the throw fires in production."
+          }
+        ]
+      },
+      {
+        q: "Why is this interface no better than calling the class directly?",
+        code: "interface UserRepository {\n  findByEmailWithPostgresCursor(sql: string): Promise<Row[]>;\n  beginTransaction(): void;\n  commit(): void;\n}\n\nclass PostgresUserRepository implements UserRepository { ... }",
+        options: [
+          {
+            t: "It is the Postgres class with the word interface in front: anything else implementing it would have to pretend to be Postgres.",
+            ok: true,
+            why: "An interface earns its place when the caller's needs shape it, not the implementation's. findByEmail(email) could be served by a file, a fake, or a second database. Taking SQL as a parameter could not."
+          },
+          {
+            t: "There is only one implementation, so the interface is premature.",
+            why: "A fair instinct and not the fault here. A one-implementation interface that names what the caller wants is still useful for testing and for reading."
+          },
+          {
+            t: "Transactions should not be on a repository.",
+            why: "Arguable, and a smaller problem than the method that takes SQL."
+          },
+          {
+            t: "It returns Row rather than a domain object.",
+            why: "Worth fixing. But a leaky return type is a smaller leak than a parameter that names the database's query language."
+          }
+        ]
+      },
+      {
+        q: "This passes review every time. What is the cost nobody is naming?",
+        code: "function priceFor(user, item, region, coupon, isGift,\n                  applyTax, roundUp, currency, locale) {\n  if (applyTax && region) { ... }\n  if (coupon && !isGift) { ... }\n  if (roundUp) { ... }\n}",
+        options: [
+          {
+            t: "The flags mean one function is really eight functions, and no caller can tell which one it is getting.",
+            ok: true,
+            why: "Each boolean doubles the paths. The caller writes priceFor(u, i, r, c, false, true, false, 'GBP', 'en') and nobody reading it knows what was asked for. Split by what callers actually want."
+          },
+          {
+            t: "Nine parameters is above any reasonable limit.",
+            why: "Count is the symptom. Nine fields of one order object would be fine; three of these being switches is what hurts."
+          },
+          {
+            t: "It should take an options object instead.",
+            why: "That fixes the call site's readability and keeps all eight behaviours in one body. Worth doing, and not the main cost."
+          },
+          {
+            t: "There is no test coverage for every combination.",
+            why: "There never will be: eight paths times the data. That is a consequence of the design, not a gap in the test suite."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/dry.ts
+  var FOWLER3 = "https://martinfowler.com/";
+  var dry = {
+    id: "dry",
+    title: "Repeat yourself, or do not",
+    blurb: "Two pieces of code look the same. Sometimes that is one idea written twice, and sometimes it is two ideas that happen to rhyme.",
+    mins: 10,
+    read: [
+      {
+        t: "Beck Design Rules",
+        src: "Fowler",
+        href: FOWLER3 + "bliki/BeckDesignRules.html",
+        why: "Where “no duplication” sits in the order: after the tests pass and after it reveals intention."
+      },
+      {
+        t: "The Rule of Three",
+        src: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)",
+        why: "Two is a coincidence, three is a pattern. It settles most of these arguments, and names who said it."
+      },
+      {
+        t: "The Wrong Abstraction",
+        src: "Metz",
+        href: "https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction",
+        why: "What happens after you merge two things that were not the same, written by somebody who has watched it."
+      },
+      {
+        t: "AHA Programming",
+        src: "Dodds",
+        href: "https://kentcdodds.com/blog/aha-programming",
+        why: "Avoid Hasty Abstractions: prefer duplication to the wrong parameter."
+      },
+      {
+        t: "Shotgun Surgery",
+        src: "Refactoring",
+        href: "https://refactoring.guru/smells/shotgun-surgery",
+        why: "The cost of the other extreme, when one change means eleven files."
+      }
+    ],
+    questions: [
+      {
+        q: "The same six lines appear in four controllers. Worth extracting?",
+        code: "// in four places, identical:\nconst token = req.headers.authorization?.split(' ')[1];\nif (!token) return res.status(401).end();\nconst claims = verify(token, SECRET);\nif (claims.exp < Date.now() / 1000) return res.status(401).end();\nreq.user = await users.find(claims.sub);\nif (!req.user) return res.status(401).end();",
+        options: [
+          {
+            t: "Yes. This is one rule — how a request is authenticated — written four times, and all four have to change together.",
+            ok: true,
+            why: "The test is not that the lines match. It is whether a change to one is always a change to the others. Rotate the secret or add a claim and you need all four, so it is one thing."
+          },
+          {
+            t: "No. Four copies are easy to read, and extracting hides the auth behind a call.",
+            why: "That argument does win sometimes. Not for the rule that decides whether a request is allowed to proceed, where one copy left unchanged is a security hole."
+          },
+          {
+            t: "Only after the rule of three, which this passes at four.",
+            why: "The rule of three is about whether a shape has emerged. It had emerged here at two: this was always one rule, not three similar ones."
+          },
+          {
+            t: "Yes, by copying it into a base class the controllers extend.",
+            why: "Right to extract, wrong tool. Inheritance for sharing a helper couples the four controllers to each other for no reason."
+          }
+        ]
+      },
+      {
+        q: "Two functions, same body. Should they be one?",
+        code: "function formatInvoiceTotal(cents) {\n  return '£' + (cents / 100).toFixed(2);\n}\n\nfunction formatCartTotal(cents) {\n  return '£' + (cents / 100).toFixed(2);\n}",
+        options: [
+          {
+            t: "Not yet. They are the same today by coincidence, and invoices and carts are changed by different people for different reasons.",
+            ok: true,
+            why: "Merge them and the day finance wants invoices in the customer's currency, you add a flag to a function the cart also calls. Two identical lines are cheaper than the wrong shared function."
+          },
+          {
+            t: "Yes. Identical bodies are the definition of duplication.",
+            why: "Identical bodies are the appearance of it. The question is whether they change together, and nothing here says they do."
+          },
+          {
+            t: "Yes, and call it formatMoney, since that is what both are doing.",
+            why: "This is the tempting answer, and it is often right. It is right here only if there is one idea of money formatting in this product — which is a claim about the business, not about the code."
+          },
+          {
+            t: "Not yet, because there are only two. Wait for a third.",
+            why: "Close, and for the wrong reason. If a third identical one appeared for the same reason, it would still be three coincidences."
+          }
+        ]
+      },
+      {
+        q: "A field was added to the order form. What does this code tell you?",
+        code: "// to add one field, you edit:\n//   OrderForm.tsx          add the input\n//   orderSchema.ts         add the validation\n//   Order.ts               add the property\n//   orderMapper.ts         add the column mapping\n//   migrations/0042.sql    add the column\n//   OrderDTO.ts            add the field\n//   orderFixtures.ts       add it to six fixtures",
+        options: [
+          {
+            t: "One idea is spread across seven files, so the cost of a change scales with the layers rather than with the change.",
+            ok: true,
+            why: "Shotgun surgery: the opposite failure to duplication, and usually the result of fixing duplication by layer rather than by feature. Each file is tidy; the seam between them is the problem."
+          },
+          {
+            t: "Nothing. That is simply what a layered application costs.",
+            why: "It is what this layering costs. That is a price to notice, not one to accept silently — especially when a layer exists only to copy fields into the next one."
+          },
+          {
+            t: "The DTO and the domain object are duplication and should be merged.",
+            why: "Often the right first cut, and worth asking what the DTO earns. It removes one file of the seven."
+          },
+          {
+            t: "Fixtures should be generated, not written out.",
+            why: "That removes the dullest of the seven and leaves the shape intact."
+          }
+        ]
+      },
+      {
+        q: "The shared function has grown this signature. What happened?",
+        code: "// six months ago: renderRow(item)\nfunction renderRow(item, isAdmin, compact, showPrice,\n                   highlightNew, forExport, locale) {\n  if (forExport) { /* nothing like the others */ }\n  if (isAdmin && !compact) { ... }\n  ...\n}",
+        options: [
+          {
+            t: "Things that were not the same got merged, and every difference since has come back as a parameter.",
+            ok: true,
+            why: "The wrong abstraction. Each caller added the flag it needed rather than reopen the decision. The way out is to inline it back into the callers and look again at what is really shared."
+          },
+          {
+            t: "It needs splitting into smaller functions.",
+            why: "You would get smaller functions with the same flags threaded through them. The flags are the problem, not the length."
+          },
+          {
+            t: "The parameters should be an options object.",
+            why: "Tidier call sites, same seven behaviours in one body, same reason to edit it for any of seven callers."
+          },
+          {
+            t: "This is normal growth and the cost of sharing code.",
+            why: "It is common, which is not the same as necessary. The forExport branch doing nothing like the others is the tell that this was never one function."
+          }
+        ]
+      },
+      {
+        q: "The rule appears in two places, in two languages. Duplication?",
+        code: "// browser\nif (password.length < 12) show('Too short');\n\n// server\nif (len(password) < 12:\n    raise ValidationError('Too short')",
+        options: [
+          {
+            t: "Yes, and you keep both: one is a courtesy to the user and the other is the one that counts.",
+            ok: true,
+            why: "Real duplication that you accept on purpose, because removing it means trusting the browser. What you can share is the number, not the check."
+          },
+          {
+            t: "No. Different languages cannot be duplication.",
+            why: "The idea is duplicated whatever it is written in, and the two will drift when the limit changes to 14."
+          },
+          {
+            t: "Yes, and the browser check should be dropped so there is one.",
+            why: "One rule, and the user now waits for a round trip to be told their password is short."
+          },
+          {
+            t: "Yes, and both should call a shared service so the rule lives once.",
+            why: "A network call to check a length. The cure costs more than the disease, and the server still has to check anyway."
+          }
+        ]
+      },
+      {
+        q: "Where should the number 12 live, given both checks stay?",
+        options: [
+          {
+            t: "In one place both can read at build time, so the two checks cannot disagree without somebody noticing.",
+            ok: true,
+            why: "A shared constants file, a generated config, or a value in the API's schema. You are not removing the duplicate check; you are making the duplicated part be the part that cannot drift."
+          },
+          {
+            t: "Written in both, with a comment in each pointing at the other.",
+            why: "A comment is not a constraint. It is right until the day somebody edits one and reads neither."
+          },
+          {
+            t: "In the database, so it can change without a deploy.",
+            why: "Now the browser needs a request before it can validate, and you have built a config service to avoid a constant."
+          },
+          {
+            t: "Only on the server, with the browser asking for the rules on load.",
+            why: "Works, and is what large forms end up doing. For one number it is a lot of machinery, and the browser still has a copy, in memory."
+          }
+        ]
+      }
+    ]
+  };
+
+  // src/content/picks/bigo.ts
+  var MDN2 = "https://developer.mozilla.org/en-US/docs/Web/";
+  var bigo = {
+    id: "bigo",
+    title: "What this costs as the data grows",
+    blurb: "Big O is not about how fast code is. It is about what happens to it when the input gets ten times bigger.",
+    mins: 10,
+    read: [
+      {
+        t: "Big-O notation",
+        src: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/Big_O_notation",
+        why: "The definition, including the part people skip: it is an upper bound on growth, not a measurement."
+      },
+      {
+        t: "Time complexity",
+        src: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/Time_complexity",
+        why: "The ladder from constant to exponential, with what sits on each rung."
+      },
+      {
+        t: "Array methods",
+        src: "MDN",
+        href: MDN2 + "JavaScript/Reference/Global_Objects/Array",
+        why: "Worth knowing which of these scan and which do not. includes scans; a Set does not."
+      },
+      {
+        t: "Amortized analysis",
+        src: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/Amortized_analysis",
+        why: "Why pushing onto a growing array is called constant time when some pushes copy the whole thing."
+      },
+      {
+        t: "Latency numbers every programmer should know",
+        src: "Dean",
+        href: "https://static.googleusercontent.com/media/research.google.com/en//people/jeff/stanford-295-talk.pdf",
+        why: "The constants Big O throws away, which are the ones that decide most real arguments."
+      }
+    ],
+    questions: [
+      {
+        q: "How does this grow with the number of orders?",
+        code: "function hasDuplicateRef(orders) {\n  for (const a of orders) {\n    for (const b of orders) {\n      if (a !== b && a.ref === b.ref) return true;\n    }\n  }\n  return false;\n}",
+        options: [
+          {
+            t: "O(n²). Ten times the orders is a hundred times the work.",
+            ok: true,
+            why: "Two nested loops over the same list. At 1,000 orders that is a million comparisons and nobody notices; at 100,000 it is ten billion and the request times out."
+          },
+          {
+            t: "O(n²) in the worst case, but O(n) on average because of the early return.",
+            why: "The early return helps when there is a duplicate near the front. The case that hurts is no duplicates at all, where nothing returns early — and that is the normal case."
+          },
+          {
+            t: "O(n log n), like a sort.",
+            why: "Sorting first and comparing neighbours would be O(n log n), and is a real way to fix this. The code as written does not sort."
+          },
+          {
+            t: "O(n), because each order is visited once in the outer loop.",
+            why: "Each order is visited once by the outer loop and n times by the inner one. The inner loop is the cost."
+          }
+        ]
+      },
+      {
+        q: "Same job. What does this one cost?",
+        code: "function hasDuplicateRef(orders) {\n  const seen = new Set();\n  for (const o of orders) {\n    if (seen.has(o.ref)) return true;\n    seen.add(o.ref);\n  }\n  return false;\n}",
+        options: [
+          {
+            t: "O(n) time and O(n) memory: you bought the speed with space.",
+            ok: true,
+            why: "One pass, with a constant-time lookup each step. The set grows to the size of the input, which is the trade. Naming the memory cost is half the answer."
+          },
+          {
+            t: "O(n). The set makes the lookup free.",
+            why: "The time is right and the lookup is not free — it is constant, which is different, and the set holds every ref you have seen."
+          },
+          {
+            t: "O(n log n), because a Set keeps its contents ordered.",
+            why: "A tree-based set would be log n per operation. JavaScript's Set is hash-based, so lookups are constant on average."
+          },
+          {
+            t: "O(1), because it returns as soon as it finds one.",
+            why: "Only when a duplicate is near the front. With no duplicates it reads the whole list."
+          }
+        ]
+      },
+      {
+        q: "The profiler says this is slow. Where is the cost?",
+        code: "const activeIds = users.filter(u => u.active).map(u => u.id);\n\nfor (const post of posts) {\n  if (activeIds.includes(post.authorId)) {\n    visible.push(post);\n  }\n}",
+        options: [
+          {
+            t: "includes scans the array, so this is posts × active users. Make activeIds a Set and it is posts.",
+            ok: true,
+            why: "The two lines that look expensive — filter and map — are each one pass. The cheap-looking includes inside a loop is the quadratic one."
+          },
+          {
+            t: "filter and map each build a new array, so the list is walked three times.",
+            why: "They do, and three passes is still O(n). Three times the work is a constant factor; the loop is the part that changes shape."
+          },
+          {
+            t: "push grows the array repeatedly, which copies it.",
+            why: "It does sometimes, and it averages out to constant time per push. Not the problem."
+          },
+          {
+            t: "Nothing here is worse than O(n). The profiler is pointing at the wrong line.",
+            why: "A scan inside a loop is two nested loops with one of them hidden behind a method name."
+          }
+        ]
+      },
+      {
+        q: "Which of these is the one to worry about first?",
+        code: "// A: for each of 500 orders, one indexed database lookup\n// B: one query returning 500 rows, sorted in memory\n// C: a nested loop over 500 orders, in memory",
+        options: [
+          {
+            t: "A. Each lookup is a network round trip, and 500 of them in series is seconds of waiting on a system that is doing almost no work.",
+            ok: true,
+            why: "A is O(n) and C is O(n²), and A is the one that pages you. Big O hides the constant, and the constant here is a millisecond of network against a nanosecond of memory. N+1 queries are the most common slow page there is."
+          },
+          {
+            t: "C, because O(n²) beats O(n) for any input that matters.",
+            why: "Not at 500. A quarter of a million comparisons in memory is under a millisecond. The crossover is real, and it is much further out than it feels."
+          },
+          {
+            t: "B, because sorting 500 rows is O(n log n) work the database could have done.",
+            why: "The database would likely do it better. Sorting 500 rows in memory is still microseconds."
+          },
+          {
+            t: "None at 500. All three are fine at this size.",
+            why: "C and B are. A is 500 round trips, which is seconds even on a fast network."
+          }
+        ]
+      },
+      {
+        q: "What is the growth here?",
+        code: "function findSetting(sorted, key) {\n  let lo = 0, hi = sorted.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (sorted[mid].key === key) return sorted[mid];\n    if (sorted[mid].key < key) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return null;\n}",
+        options: [
+          {
+            t: "O(log n): each step throws away half of what is left, so a million entries is about twenty steps.",
+            ok: true,
+            why: "Doubling the input adds one step. That is why log n is treated as nearly free — though it needs the list sorted, which someone had to pay for."
+          },
+          {
+            t: "O(n), because in the worst case it reaches the end of the list.",
+            why: "It never walks the list. The worst case is running out of halves, which happens after log₂(n) steps."
+          },
+          {
+            t: "O(1), because it jumps straight to the middle.",
+            why: "It jumps to the middle repeatedly. One jump is constant; the number of jumps grows with the input."
+          },
+          {
+            t: "O(n log n), the usual cost of anything involving a sort.",
+            why: "That is the cost of doing the sort. This function assumes it has already been done."
+          }
+        ]
+      },
+      {
+        q: "Someone wants to replace this with a hash map. Are they right?",
+        code: "// a list of 8 feature flags, checked on every request\nfunction isOn(flags, name) {\n  return flags.some(f => f.name === name && f.enabled);\n}",
+        options: [
+          {
+            t: "Not for the complexity. Eight entries is eight comparisons, and a map changes nothing you can measure.",
+            ok: true,
+            why: "O(n) with n fixed at 8 is a constant. A map might still be the better code — it says “look this up by name” — but that is a readability argument, and it should be made as one."
+          },
+          {
+            t: "Yes. O(1) beats O(n) and a hot path is exactly where that matters.",
+            why: "A hot path is where constants matter and where n is usually small. Eight string comparisons is far below anything you could detect."
+          },
+          {
+            t: "Yes, because the flag list will grow over time.",
+            why: "The honest version of the argument, and still worth the measurement: at eighty flags this is eighty comparisons, which is also nothing."
+          },
+          {
+            t: "No, and building a map on every call would be slower.",
+            why: "True of a map rebuilt each call, which nobody is proposing. Built once, the lookup is quicker — just not by an amount anyone will notice."
+          }
+        ]
+      }
+    ]
+  };
+
   // src/content/index.ts
   var CHALLENGES = [
     shortLinks,
@@ -18933,6 +19492,9 @@ footer.foot a {
     indexes,
     bigtables,
     orm,
+    solid,
+    dry,
+    bigo,
     containers,
     breaches
   ];
@@ -20930,7 +21492,7 @@ footer.foot a {
   }
   function pickQuestionHTML(p, qi, reveal) {
     const q = p.questions[qi], chosen = pickAnswers(p)[qi];
-    return '<div class="q" data-q="' + qi + '"><h4>' + esc(q.q) + "</h4>" + pickOrder(p, qi).map(function(oi) {
+    return '<div class="q" data-q="' + qi + '"><h4>' + esc(q.q) + "</h4>" + (q.code ? '<pre class="qcode"><code>' + esc(q.code) + "</code></pre>" : "") + pickOrder(p, qi).map(function(oi) {
       const o = q.options[oi];
       let cls = "opt";
       if (reveal) {
@@ -21989,7 +22551,7 @@ footer.foot a {
     if (to && to.scrollIntoView) to.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function questionHTML(q, qi, showWhy) {
-    return '<div class="q"><h4>' + esc(q.q) + "</h4>" + q.options.map(function(o, oi) {
+    return '<div class="q"><h4>' + esc(q.q) + "</h4>" + (q.code ? '<pre class="qcode"><code>' + esc(q.code) + "</code></pre>" : "") + q.options.map(function(o, oi) {
       const chosen = live.answers[qi] === oi;
       let cls = "opt";
       if (showWhy) {

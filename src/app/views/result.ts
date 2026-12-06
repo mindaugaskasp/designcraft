@@ -199,7 +199,9 @@ export function submit(): void {
 /* ---------- the deep dive ---------- */
 
 function questionHTML(q: Question, qi: number, showWhy: boolean): string {
-  return '<div class="q"><h4>' + esc(q.q) + '</h4>' + q.options.map(function (o, oi) {
+  return '<div class="q"><h4>' + esc(q.q) + '</h4>' +
+    (q.code ? '<pre class="qcode"><code>' + esc(q.code) + '</code></pre>' : "") +
+    q.options.map(function (o, oi) {
     const chosen = live.answers[qi] === oi;
     let cls = "opt";
     if (showWhy) {

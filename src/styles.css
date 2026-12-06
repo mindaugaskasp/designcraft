@@ -762,3 +762,9 @@ footer.foot a{color:var(--blueprint)}
 .result.waiting .deep .deep-body{padding:8px 0 0}
 /* An arrow with one end still loose: dashed, so it reads as unfinished. */
 .wire.open{stroke-dasharray:5 4;opacity:.75}
+/* A snippet a question is about. Scrolls rather than wraps: wrapped code
+   reads as a different program from the one that was written. */
+.qcode{margin:0 0 12px;padding:12px 14px;overflow-x:auto;border:1px solid var(--line-soft);
+  border-radius:8px;background:var(--panel-2);font-family:var(--font-mono);
+  font-size:12.2px;line-height:1.6;color:var(--ink);tab-size:2}
+.qcode code{white-space:pre}

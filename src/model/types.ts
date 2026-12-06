@@ -112,6 +112,8 @@ export interface Option {
 export interface Question {
   q: string;
   options: Option[];
+  /** A snippet the question is about, shown under it as code. */
+  code?: string;
 }
 
 export interface Concept {

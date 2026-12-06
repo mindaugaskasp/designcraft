@@ -41,6 +41,9 @@ import {replication} from "./picks/replication.ts";
 import {indexes} from "./picks/indexes.ts";
 import {bigtables} from "./picks/bigtables.ts";
 import {orm} from "./picks/orm.ts";
+import {solid} from "./picks/solid.ts";
+import {dry} from "./picks/dry.ts";
+import {bigo} from "./picks/bigo.ts";
 
 /* The running order. Each exercise assumes the ones before it: a block is
  * introduced once and then reused, so queue and worker arrive in async-work,
@@ -94,6 +97,9 @@ export const PICKS: PickSet[] = [
   indexes,
   bigtables,
   orm,
+  solid,
+  dry,
+  bigo,
   containers,
   breaches,
 ];

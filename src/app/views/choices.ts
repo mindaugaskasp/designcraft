@@ -69,6 +69,7 @@ function pickOrder(p: PickSet, qi: number): number[] {
 function pickQuestionHTML(p: PickSet, qi: number, reveal: boolean): string {
   const q = p.questions[qi], chosen = pickAnswers(p)[qi];
   return '<div class="q" data-q="' + qi + '"><h4>' + esc(q.q) + '</h4>' +
+    (q.code ? '<pre class="qcode"><code>' + esc(q.code) + '</code></pre>' : "") +
     pickOrder(p, qi).map(function (oi) {
       const o = q.options[oi];
       let cls = "opt";
