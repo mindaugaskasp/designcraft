@@ -463,6 +463,9 @@ details.src summary{cursor:pointer;font-family:var(--font-mono);font-size:11px;l
 details.src pre{margin:0;padding:0 13px 13px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);overflow-x:auto}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .actions .spacer{margin-left:auto}
+/* Inside the studio the grid's own gap spaces this row; standing straight in
+   a band it has nothing, and ends up wedged between two cards. */
+section.band>.actions{margin:16px 0}
 
 .result{border-left:3px solid var(--signal)}
 .verdict{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
