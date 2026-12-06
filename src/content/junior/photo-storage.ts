@@ -45,7 +45,7 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    ask:"A hundred and twenty thousand members and two million photo reads a day, every byte still going through the application.",
+    ask:"Get the photo bytes off the application. Two million reads a day go through it.",
     scenario:"Every page view loads an avatar, and every upload still routes 8 MB through your application. Application memory and bandwidth are now the bottleneck on both paths.",
     numbers:[["Members","120,000"],["Uploads","~400 / day"],["Photo reads","2.1M / day"],["Max file size","8 MB"],["Egress today","all through the app"]],
     constraint:"The service stays in the loop for authorisation. It should not carry the bytes.",
@@ -64,7 +64,9 @@ export const photoStorage: Challenge = {
         test:function(g){return g.edge("cdn","client")||g.edge("client","cdn");}}
     ],
     traps:[
-      {id:"noproxy",label:"The upload no longer goes through the service.",test:function(g){return !g.edge("client","service","uploads");}}
+      {id:"noproxy",label:"The bytes go straight to storage, not through your service.",
+        test:function(g){return !g.edge("client","service","uploads");},
+        detail:function(g){return g.edge("client","service","uploads")?"The upload arrow points at your service, so your servers carry every byte again.":"";}}
     ],
     review:[
       {q:"Why does the client PUT straight to object storage?",options:[
@@ -91,10 +93,14 @@ export const photoStorage: Challenge = {
     scenario:"Your CDN moved to per-gigabyte egress billing and the bill went up fourfold. The gallery shows 60 thumbnails a page, each one shrunk to 320 px by the browser after the full original has crossed the wire. Nobody noticed while egress was flat-rate.",
     numbers:[["Originals","8 MB average"],["Thumbnail shown at","320 px"],["Gallery views","410,000 / day"],["Egress now","41 TB / month"],["Egress if resized","1.2 TB / month"],["New rate","per GB"]],
     constraint:"Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
-    allowed:["client","service","objstore","db","cdn","queue","worker"],
+    allowed:["client","service","objstore","db","cdn","queue","worker","dlq"],
     checks:[
       {id:"keep",w:2,label:"Clients still upload straight to object storage.",
-        test:function(g){return g.edge("client","objstore");}},
+        why:"You took the 8 MB bodies off your servers last stage. Resizing is not a reason to put them back.",
+        link:{label:"Valet Key",href:MS+"valet-key"},
+        test:function(g){return g.edge("client","objstore");},
+        near:function(g){return g.edge("client","service","uploads")?
+          "The upload points at a service again, so that service carries every byte. Storage is where the photo should land.":"";}},
       {id:"worker",w:2,label:"Something resizes the image after it lands.",
         why:"Resizing is slow and bursty. It does not belong in the upload request, and the upload no longer goes through you anyway.",
         link:{label:"Queue-Based Load Leveling",href:MS+"queue-based-load-leveling"},
@@ -103,7 +109,11 @@ export const photoStorage: Challenge = {
         why:"The client may close the tab the moment the PUT finishes. Something on your side has to notice the object arrived.",
         link:{label:"Publisher-Subscriber",href:MS+"publisher-subscriber"},
         test:function(g){return g.edge("objstore","queue")||g.edge("objstore","worker")||g.edge("objstore","service");},
-        near:function(g){return g.has("worker")?"The worker is drawn, and nothing tells it a new photo exists.":"";}},
+        near:function(g){
+          if(g.edge("service","queue")||g.edge("service","worker")){
+            return "A service starts the resize, so it only runs for uploads that pass through that service. A photo the client writes to storage starts nothing.";
+          }
+          return g.has("worker")?"The worker is drawn, and nothing tells it a new photo exists.":"";}},
       {id:"consume",w:2,label:"The worker picks the job up.",test:function(g){return g.link("queue","worker")||g.edge("objstore","worker");}},
       {id:"write",w:2,label:"The resized version is written back to storage.",
         test:function(g){return g.edge("worker","objstore");}},
@@ -111,8 +121,9 @@ export const photoStorage: Challenge = {
       {id:"meta",w:1,label:"The database still holds the metadata.",test:function(g){return g.edge("service","db");}}
     ],
     traps:[
-      {id:"noproxy",label:"The upload still does not pass through your service.",
-        test:function(g){return !g.edge("client","service","uploads");}},
+      {id:"noproxy",label:"The bytes still go straight to storage, not through your service.",
+        test:function(g){return !g.edge("client","service","uploads");},
+        detail:function(g){return g.edge("client","service","uploads")?"The upload arrow points at a service, which puts every byte back on your servers.":"";}},
       {id:"nodb",label:"No image bytes in the database. That has not changed.",
         test:function(g){return !g.edge("worker","db")||g.has("objstore");}}
     ],

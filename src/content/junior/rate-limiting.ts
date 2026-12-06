@@ -44,7 +44,7 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    ask:"The API runs on four instances now, and each one counts to a hundred on its own.",
+    ask:"Hold a key to a hundred a minute across the whole fleet, not a hundred per instance.",
     scenario:"The API now runs on four instances behind a load balancer. One customer's retry loop sent 1,400 req/s for eleven minutes and starved everyone else, because each instance was counting to 100 on its own.",
     numbers:[["App instances","4"],["Normal traffic","1,200 req/s"],["The incident","1,400 req/s, one key"],["Limit to enforce","100 req / min / key"],["Latency budget","under 2 ms added"]],
     constraint:"A counter inside each instance gives the noisy key 400 req/min, not 100.",
@@ -92,7 +92,7 @@ export const rateLimiting: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    ask:"Three teams own services behind the same balancer and each wrote its own limiter.",
+    ask:"One limit for the whole API, owned by one team, however many services sit behind it.",
     scenario:"The API was split across three teams. Each service now implements the limit itself: one counts per minute, one per hour, one shipped without limiting at all. Customers hit different ceilings depending on which path they call, and the team that owns the limit does not own the code.",
     numbers:[["Services behind the balancer","3"],["Limiters implemented","2, differently"],["Limit as documented","100 req / min / key"],["Observed ceiling","60 to unlimited"],["Added latency budget","under 2 ms"]],
     constraint:"One place decides. The services stop deciding.",

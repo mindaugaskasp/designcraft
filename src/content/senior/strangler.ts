@@ -69,7 +69,7 @@ export const strangler: Challenge = {
     scenario:"The orders team has a service and an empty database. Order reads are 420 a second and order writes are 55. You are not allowed a night of downtime, a shared table, or a transaction that spans both databases.",
     numbers:[["Order reads","420 / s"],["Order writes","55 / s"],["Rows to copy","48M"],["Lag budget","2 s"],["Downtime allowed","none"],["Teams involved","2"]],
     constraint:"Writes stay in the old app. Neither service touches the other's database.",
-    allowed:["client","gateway","service","db","queue","worker"],
+    allowed:["client","gateway","service","db","queue","worker","dlq"],
     checks:[
       {id:"front",w:2,label:"The front door is still the only way in.",
         test:function(g){return g.has("gateway")&&g.edge("client","gateway")&&g.onlyVia("client","service","gateway");}},
@@ -124,7 +124,7 @@ export const strangler: Challenge = {
   },
   {
     name:"Move the writes",xp:160,
-    ask:"The new service owns orders, and the old app has to live with that.",
+    ask:"Move order writes to the new service, and keep the old app's seventy-three readers working.",
     scenario:"Order writes move to the new service. The old app still has seventy-three places that read order tables, twelve reports among them, and you are not deploying all of that in one go. Rolling back has to take minutes, not a night.",
     numbers:[["Order writes","55 / s"],["Old call sites","73"],["Reports","12"],["Cutover window","none"],["Rollback target","under 5 min"],["Dual-write period","0"]],
     constraint:"One owner for order data. The old app asks the new service instead of reading its tables.",

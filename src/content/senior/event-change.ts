@@ -28,11 +28,11 @@ export const eventChange: Challenge = {
   stages:[
   {
     name:"One queue is not five readers",xp:50,judgeWeight:0.45,
-    ask:"Five teams were told to read the orders queue, and a queue hands each message to exactly one of them.",
+    ask:"Give all five teams every order, instead of a fifth each.",
     scenario:"Billing sees about a fifth of the orders. Picking sees a different fifth. Analytics has been building a weekly report on a fifth of the data since March and the number looked plausible, so nobody checked.",
     numbers:[["Consumers","5"],["Queues","1"],["Orders","22,000 / day"],["Share each team sees","~20%"],["Teams who noticed","1"],["Months like this","9"]],
     constraint:"Every consumer sees every order. A consumer that falls behind does not slow the others down.",
-    allowed:["client","service","db","exchange","queue","worker"],
+    allowed:["client","service","db","exchange","queue","worker","dlq"],
     checks:[
       {id:"write",w:2,label:"The order is written down before it is published.",
         why:"The event announces something that has happened. Publishing first means announcing an order that may not exist in a second's time.",
@@ -92,7 +92,7 @@ export const eventChange: Challenge = {
     scenario:"order-placed carries total as a whole number of pence, with the currency assumed. The business is opening in Ireland, so it has to become an amount and a currency. The partner is on a six-week release train and the loyalty service belongs to a team of one who is on leave until the end of the month.",
     numbers:[["Consumers","5"],["Can deploy with you","3"],["Cannot","2"],["Partner's release train","6 weeks"],["Events a day","22,000"],["Downtime available","none"]],
     constraint:"The new shape is published. Nobody is forced to change on your date, and nobody maintains two publishers.",
-    allowed:["client","service","db","exchange","queue","worker"],
+    allowed:["client","service","db","exchange","queue","worker","dlq"],
     checks:[
       {id:"write",w:2,label:"The order is still written before it is published.",
         test:function(g){return g.edge("service","db","writes");}},
@@ -156,7 +156,7 @@ export const eventChange: Challenge = {
   },
   {
     name:"Take the old shape away",xp:160,
-    ask:"You want the translator gone, and nobody can tell you who is still reading the old shape.",
+    ask:"Get the translator out, once you can see who is still reading the old shape.",
     scenario:"It has been four months. Two teams say they have moved; one of them is the partner, who said the same about a different change last year. The queues keep four days of messages, so a consumer that breaks on Friday evening and is fixed on Monday has lost a weekend of orders.",
     numbers:[["Months of the translator","4"],["Teams who say they moved","2"],["Teams you can verify","0"],["Events a day","22,000"],["Queue retention","4 days"],["Replay window wanted","30 days"]],
     constraint:"Every event is kept somewhere it can be sent again. A consumer that rejects one does not lose it.",

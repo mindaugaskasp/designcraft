@@ -83,7 +83,7 @@ export const gateway: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    ask:"The reviews service moved region and answers in eight seconds, and the whole screen now waits for it.",
+    ask:"Stop one slow service holding up the three parts of the screen that are fine.",
     scenario:"During the platform migration the reviews service moved to another region ahead of everything else. It now answers in 8 seconds instead of 90 ms. The gateway waits for all four services, so the whole home screen takes 8 seconds, including the three parts that are fine.",
     numbers:[["Services behind the gateway","4"],["Three of them","60-120 ms"],["Reviews service","8,000 ms"],["Screen budget","under 1 second"],["Reviews on the screen","a 4.6 star average"],["Migration finishes","in about 6 weeks"]],
     constraint:"You cannot move the service back and you cannot wait six weeks.",

@@ -82,7 +82,7 @@ export const tenants: Challenge = {
   },
   {
     name:"The one that cannot share",xp:95,
-    ask:"One of the four hundred is a bank, and their regulator will not accept a shared schema whatever your filter does.",
+    ask:"Give the bank a database of its own without buying four hundred of them.",
     scenario:"One of the four hundred is a bank. Their regulator will not accept a shared schema, whatever your filter does. Giving all four hundred a database each costs forty times what you spend now and nobody is asking for it.",
     numbers:[["Tenants","400"],["Tenants needing separation","1"],["Shared database cost","£900 / month"],["A database each","£36,000 / month"],["One extra database","£400 / month"],["Code paths that change","1"]],
     constraint:"One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
@@ -143,11 +143,11 @@ export const tenants: Challenge = {
   },
   {
     name:"Search leaked it too",xp:140,
-    ask:"The copies of the data have the same problem one layer out.",
+    ask:"Fix the same leak in the copies: the invoice search and the nightly export.",
     scenario:"Invoice search runs on one shared index, and the tenant filter is part of the query, which is the mistake you just removed one layer down. The nightly export drops every chain's CSV into one bucket, and the link in the email does not expire.",
     numbers:[["Documents in the index","31 million"],["Indexes","1"],["Export files per night","400"],["Buckets","1"],["Link expiry","none"],["Staleness allowed","2 minutes"]],
     constraint:"The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",
-    allowed:["client","service","db","worker","queue","index","objstore","external"],
+    allowed:["client","service","db","worker","queue","index","objstore","external","dlq"],
     checks:[
       {id:"front",w:2,label:"Customers still reach the product through the service.",test:function(g){return g.edge("client","service");}},
       {id:"two",w:2,label:"The two databases are still there.",test:function(g){return g.count("db")>=2&&g.edge("service","db","writes");}},

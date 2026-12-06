@@ -36,7 +36,7 @@ export const theBill: Challenge = {
   stages:[
   {
     name:"Searchable is not the same as kept",xp:50,judgeWeight:0.45,
-    ask:"Every line is indexed and every index is kept for fourteen months, for about four searches a week.",
+    ask:"Cut what the logs cost, and keep every line we have.",
     scenario:"The index is the single biggest line on the bill. The storage behind it costs roughly six times a bucket of the same size, and three per cent of searches ever reach back further than a fortnight. Nobody wants to throw the lines away, and nobody is asking to search them either.",
     numbers:[["Monthly bill","£41,000"],["Logging share","61%"],["Lines","2.4B / month"],["Index retention","14 months"],["Searches","~4 / week"],["Searches older than 14 days","3%"]],
     constraint:"Everything is kept. Only a short window is searchable, and the searchable copy is built from the kept one.",
@@ -102,7 +102,7 @@ export const theBill: Challenge = {
   },
   {
     name:"The next line down",xp:110,
-    ask:"With the logs halved, the biggest line is the database, because every fare estimate recomputes itself.",
+    ask:"Stop paying the primary to work out the same fare estimate over and over.",
     scenario:"Seventy-one per cent of reads are the same estimate for the same two squares of the map, worked out again for each one. The primary is sized for that, and it is the largest machine the provider rents. Map tiles and the app bundle come off your own instances at full egress price.",
     numbers:[["Bill after stage one","£29,000"],["Database share","38%"],["Reads","9,400 / s"],["Identical estimates","71%"],["Static bytes","22 TB / month"],["Primary","largest they rent"]],
     constraint:"The primary takes writes and the reads it cannot avoid. Bytes that never change do not come off your instances.",
@@ -174,7 +174,7 @@ export const theBill: Challenge = {
   },
   {
     name:"The list finance sent",xp:160,
-    ask:"Three things on the invoice have never been used. One of them is a saving and two of them are the next outage.",
+    ask:"Finance want three unused things off the invoice. Work out which one can actually go.",
     scenario:"Finance has sent a list: the failover copy, which has never been failed over to; the dead-letter queue, which nobody has opened since July; and the address lookup company, who charge 0.4p a call and get called four times a ride. They would like all three gone by the end of the quarter.",
     numbers:[["Bill now","£24,000"],["Rides","61,000 / day"],["Lookups","4 per ride"],["Rate","0.4p per call"],["Distinct addresses a day","~9%"],["Failovers used","0"]],
     constraint:"The lookups are paid for once each. Nothing that exists for a bad day is removed because the bad day has not come.",

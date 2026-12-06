@@ -127,7 +127,7 @@ export const ledger: Challenge = {
   },
   {
     name:"Keep it running",xp:160,
-    ask:"Month-end arrived and card payments started timing out.",
+    ask:"Keep card payments working while finance runs month-end over the same tables.",
     scenario:"Finance runs forty reports over the money tables in the last three days of the month, at the same time as the nightly comparison scans a month of entries. The primary sits at eighty-five percent CPU and card payments time out. The provider has also moved to hourly files, and three days of them arrived at once after their outage.",
     numbers:[["Entries","44,000 / day"],["Month-end reports","40"],["Primary CPU","85%"],["Payment timeouts","1.2%"],["Files","hourly"],["Backlog after their outage","72 files"]],
     constraint:"Reporting and reconciliation stay off the primary. Taking payments is what the primary is for.",

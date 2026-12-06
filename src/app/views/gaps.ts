@@ -1,7 +1,7 @@
 /* What a submission did not get. A missing row is the moment the player is
  * most likely to read something, so every one of them ends in somewhere to
- * read: the check's own source when it has one, and the exercise's reading
- * underneath either way. */
+ * read: what this diagram got wrong, why the row is there, the check's own
+ * source when it has one, and the exercise's reading underneath either way. */
 
 import type {ReadItem, Score} from "../../model/types.ts";
 import {esc} from "../dom.ts";
@@ -31,6 +31,7 @@ export function gapsHTML(res: Score, read: ReadItem[]): string {
     broke.map((t) => '<li class="avoid broke"><span class="dot">×</span><span>' + esc(t.label) +
       (t.detail ? '<span class="near">' + esc(t.detail) + '</span>' : "") + '</span></li>').join("") +
     missed.map((r) => '<li><span class="dot"></span><span>' + esc(r.label) +
+      (r.near ? '<span class="near">' + esc(r.near) + '</span>' : "") +
       (r.why ? '<span class="why">' + esc(r.why) + '</span>' : "") +
       rowLink(r.link) + '</span></li>').join("") +
     '</ul>' + footHTML(read);

@@ -45,7 +45,7 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Make it scale",xp:60,
-    ask:"Marketing are putting the links in the weekly newsletter, to forty thousand subscribers.",
+    ask:"Keep the links quick when marketing send the newsletter to forty thousand people at once.",
     scenario:"Marketing puts short links in a newsletter sent to 40,000 subscribers. Most clicks land in the ten minutes after the send, and they all hit the same few hundred codes.",
     numbers:[["Links created","~30 / day"],["Clicks","40,000 / day"],["Peak after send","10 req/s"],["Distinct codes","~900"],["Redirect budget","p99 under 80 ms"]],
     constraint:"Seven blocks or fewer.",
@@ -92,7 +92,7 @@ export const shortLinks: Challenge = {
   },
   {
     name:"Keep it running",xp:90,
-    ask:"Marketing shipped an edit button and nobody told you. A link pointed at the wrong page has to stop being served in seconds, not minutes.",
+    ask:"When somebody fixes where a link points, stop serving the old place within seconds.",
     scenario:"Marketing shipped an edit button last sprint. A campaign link was pointed at the wrong landing page, someone fixed it in ten seconds, and the old destination kept being served for another eleven minutes. Support took forty calls.",
     numbers:[["Edits","~15 / day"],["Clicks","40,000 / day"],["Observed staleness","up to 11 minutes"],["Allowed staleness","a few seconds"],["Cache hit ratio","97%"]],
     constraint:"Keep the cache. Draw what happens when someone edits a link.",

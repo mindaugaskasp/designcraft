@@ -59,7 +59,7 @@ export const search: Challenge = {
     scenario:"The catalogue is on the public site. Two million products, ninety searches a second at peak, and the same query now takes nine seconds because a leading wildcard reads every row. Shoppers expect results in a fifth of a second, with the closest matches first.",
     numbers:[["Products","2.1M"],["Searches","90 / s at peak"],["Current query","9 s"],["Target","200 ms"],["Product edits","4,000 / day"],["Acceptable staleness","60 s"]],
     constraint:"The database stays the record of what a product is. Search results may be up to a minute old.",
-    allowed:["client","service","db","index","queue","worker"],
+    allowed:["client","service","db","index","queue","worker","dlq"],
     checks:[
       {id:"svc",w:2,label:"A service handles the search.",test:function(g){return g.has("service");}},
       {id:"ask",w:2,label:"The client asks the service.",test:function(g){return g.edge("client","service");}},
@@ -117,11 +117,11 @@ export const search: Challenge = {
   },
   {
     name:"Keep it running",xp:140,
-    ask:"Ranking by availability needs a new field in the index, which means rebuilding all forty million documents.",
+    ask:"Add a field to the index and rank by availability, with the search box up the whole time.",
     scenario:"Forty million products now, and the search team needs a new field in the index so they can rank by availability. Adding it means reindexing everything, which runs at 3,000 documents a second, so just under four hours. Shoppers are searching the whole time and the primary database is already at seventy percent CPU at peak.",
     numbers:[["Products","40M"],["Searches","1,200 / s"],["Reindex rate","3,000 docs/s"],["Rebuild takes","3 h 42 m"],["Primary CPU at peak","70%"],["Search downtime allowed","none"]],
     constraint:"The live index keeps answering during the rebuild. The rebuild does not read the primary.",
-    allowed:["client","service","db","replica","index","queue","worker"],
+    allowed:["client","service","db","replica","index","queue","worker","dlq"],
     checks:[
       {id:"svc",w:2,label:"The service and the live index still answer searches.",
         test:function(g){return g.has("service")&&g.has("index")&&g.edge("service","index","reads");}},

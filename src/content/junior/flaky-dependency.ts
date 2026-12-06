@@ -47,7 +47,7 @@ export const flakyDependency: Challenge = {
   },
   {
     name:"Make it scale",xp:80,
-    ask:"Checkout is at forty a second, and when the rates API slows the whole site stops with it.",
+    ask:"Keep the rest of the site serving when the rates API slows down.",
     scenario:"Checkout now runs at 40 req/s. When the rates API slows, checkout threads pile up waiting and the whole site stops responding, including pages that never needed rates.",
     numbers:[["Checkout loads","40 req/s peak"],["Rates API p50","180 ms"],["Rates API p99","12,000 ms"],["Rates API errors","2%"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"You need the answer inside the request. A queue does not help here.",
@@ -96,7 +96,7 @@ export const flakyDependency: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    ask:"The provider deprecated the endpoint and now answers 200 with an empty body.",
+    ask:"Notice when the provider answers with nothing, and stop shipping for free.",
     scenario:"The rates provider deprecated the endpoint you call. Instead of failing it now returns HTTP 200 with an empty body. Your code read a missing field as zero, your timeout and your fallback both saw a healthy response, and checkout offered free shipping for three hours.",
     numbers:[["Checkout loads","40 req/s peak"],["Bad responses","HTTP 200, empty body"],["Duration before anyone noticed","3 h 10 m"],["Orders shipped free","1,840"],["Rates change","a few times a month"],["Acceptable staleness","24 hours"]],
     constraint:"Checkout must stop depending on a live call it cannot judge.",

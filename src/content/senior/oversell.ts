@@ -35,7 +35,7 @@ export const oversell: Challenge = {
     scenario:"Checkout reads the count, shows the item as available, and takes it down after the payment clears. In between is a ten-minute form. On the November drop, four hundred people were inside that gap at once and 240 of them were sold a pair that was already gone.",
     numbers:[["Pairs in the drop","800"],["Checkouts started","4,100"],["Checkout form","up to 10 min"],["Oversold","240"],["Refunds and apologies","£19,000"],["Abandoned checkouts","61%"]],
     constraint:"The stock moves in one short write at the start. Nothing is held open while the customer pays.",
-    allowed:["client","lb","service","db","queue","worker","external"],
+    allowed:["client","lb","service","db","queue","worker","external","dlq"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -91,11 +91,11 @@ export const oversell: Challenge = {
   },
   {
     name:"One row, four thousand people",xp:110,
-    ask:"The whole drop is one product, so every checkout wants the same row at the same second.",
+    ask:"Take four thousand attempts a second on one product without queueing inside the database.",
     scenario:"Four thousand attempts a second all update one row. The database serialises them, each one waits for the one before, and the queue inside the database grows faster than it drains. The row can take about eight hundred updates a second and the eight hundred pairs are gone in one of them.",
     numbers:[["Attempts","4,100 / s"],["Products in the drop","1"],["Updates that row can take","~800 / s"],["Pairs","800"],["Median wait at peak","9 s"],["Timeouts","34%"]],
     constraint:"Most attempts are answered without touching the row. Whoever gets through is still recorded in the database.",
-    allowed:["client","lb","service","db","queue","worker","external","cache"],
+    allowed:["client","lb","service","db","queue","worker","external","cache","dlq"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -161,7 +161,7 @@ export const oversell: Challenge = {
   },
   {
     name:"Somebody else's payment system",xp:160,
-    ask:"The provider answers in two seconds, or in ninety, or not at all, and the customer is still holding the tab open.",
+    ask:"Deal with a charge that never answers, without shipping nothing or charging twice.",
     scenario:"A charge that fails has to put the pair back. A charge that times out might still have gone through, so putting the pair back is how you ship nothing and charge somebody anyway. About forty a drop end up in a state no automatic rule should decide.",
     numbers:[["Charges per drop","800"],["Median","1.9 s"],["99th","91 s"],["Timeouts","2.4%"],["Needing a person","~40"],["Hold window","15 min"]],
     constraint:"No checkout request waits on the provider. A timeout releases nothing until somebody has asked the provider what happened.",

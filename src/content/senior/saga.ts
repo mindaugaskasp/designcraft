@@ -147,7 +147,7 @@ export const saga: Challenge = {
   },
   {
     name:"The step that never answers",xp:160,
-    ask:"A step that times out is not a step that failed.",
+    ask:"Handle a step that never answers, and be able to say where a stuck order got to.",
     scenario:"The courier now accepts a booking and sometimes never replies. Your step times out, the engine retries it, and eleven customers got three couriers each. Then the payment provider was down for forty minutes and 1,100 orders stopped mid-saga, with no way to say which step each one was waiting on.",
     numbers:[["Orders","9,000 / day"],["Courier timeouts","0.9%"],["Duplicate bookings","11 last week"],["Provider outage","40 minutes"],["Orders stuck mid-saga","1,100"],["Support can see","nothing"]],
     constraint:"A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",

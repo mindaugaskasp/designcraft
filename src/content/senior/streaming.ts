@@ -76,11 +76,11 @@ export const streaming: Challenge = {
   },
   {
     name:"One file is the wrong file",xp:110,
-    ask:"The master arrives from the studio as one 4K file, and one file is the wrong file for everybody.",
+    ask:"Give every device a file it can actually play, from the one master the studio sends.",
     scenario:"The master arrives from the studio as one 4K file. A phone on a train at 600 kbps buffers for two minutes and gives up; a television on fibre gets a picture built for a phone. Nothing in the system turns one file into the forty a player can choose between.",
     numbers:[["New titles","90 / week"],["Master file","up to 180 GB"],["Renditions per title","40"],["Transcode time","3-14 hours"],["Train connection","600 kbps"],["Television","25 Mbps"]],
     constraint:"One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
-    allowed:["client","service","db","objstore","cdn","queue","worker","external"],
+    allowed:["client","service","db","objstore","cdn","queue","worker","external","dlq"],
     checks:[
       {id:"arrive",w:2,label:"The master lands in object storage from the studio.",
         test:function(g){return g.edge("external","objstore","uploads");},
@@ -148,11 +148,11 @@ export const streaming: Challenge = {
   },
   {
     name:"Where everyone got to",xp:160,
-    ask:"Continue watching is the most used feature in the product, and it writes a hundred and twenty thousand times a second.",
+    ask:"Take a hundred and twenty thousand position writes a second off the catalogue database.",
     scenario:"Continue watching is the most used feature in the product. Every player reports its position every ten seconds, which at 1.2 million concurrent viewers is a hundred and twenty thousand writes a second into the same table the catalogue is in. Playback is fine; everything else on that database is not.",
     numbers:[["Concurrent viewers","1.2 million"],["Position report","every 10 s"],["Writes","120,000 / s"],["Catalogue writes","12 / s"],["Acceptable loss","30 seconds of position"],["Rows that matter","one per viewer per title"]],
     constraint:"Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",
-    allowed:["client","service","db","objstore","cdn","cache","queue","worker","external"],
+    allowed:["client","service","db","objstore","cdn","cache","queue","worker","external","dlq"],
     checks:[
       {id:"report",w:2,label:"Players report position to a service.",test:function(g){return g.edge("client","service");}},
       {id:"fast",w:2,label:"The position is written to a store built for that rate.",

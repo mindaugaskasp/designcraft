@@ -57,11 +57,11 @@ export const feed: Challenge = {
   },
   {
     name:"Build it when it is posted",xp:95,
-    ask:"Nine hundred thousand users following nine hundred accounts each, and the timeline query stopped being cheap.",
+    ask:"Make opening a timeline cheap again, at eighty opens for every post written.",
     scenario:"Nine hundred thousand users, following nine hundred accounts each. The timeline query now joins the follow table against forty thousand posts a minute and takes 2.2 seconds at the ninety-fifth percentile. Eighty timeline opens happen for every post.",
     numbers:[["Users","900,000"],["Follows each","~900"],["Posts","40,000 / min"],["Timeline opens","3.2M / min"],["Timeline query now","2,200 ms"],["Reads to writes","80 to 1"],["Staleness allowed","10 seconds"]],
     constraint:"A timeline read is one lookup of something already built. Posting is what builds it.",
-    allowed:["client","service","db","cache","queue","worker"],
+    allowed:["client","service","db","cache","queue","worker","dlq"],
     checks:[
       {id:"front",w:2,label:"The app still talks to the service.",test:function(g){return g.edge("client","service");}},
       {id:"write",w:2,label:"A post is still written to the database first.",
@@ -121,7 +121,7 @@ export const feed: Challenge = {
   },
   {
     name:"The one with two million followers",xp:140,
-    ask:"Three hundred accounts have over half a million followers, and one post by the biggest holds up everybody else's.",
+    ask:"Stop one account with two million followers holding up everybody else's posts.",
     scenario:"Three hundred accounts have more than half a million followers. The biggest has 2.1 million, and one of their posts takes nine minutes to reach everybody. While it does, every ordinary post is queued behind it, so the whole product is nine minutes stale because one person posted.",
     numbers:[["Accounts over 500k followers","300"],["Largest account","2.1M followers"],["Fan-out for one of their posts","9 minutes"],["Ordinary posts queued behind it","360,000"],["Posts by the big 300","0.4% of all posts"],["Staleness allowed","10 seconds"]],
     constraint:"Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",

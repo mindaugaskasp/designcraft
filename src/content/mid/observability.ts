@@ -34,7 +34,7 @@ export const observability: Challenge = {
     scenario:"Each service writes to a file on the instance it happens to be running on. Instances are replaced several times a day, so by the time anyone asks about this morning's errors, a third of the evidence has been deleted by the scheduler.",
     numbers:[["Services","6"],["Instances","18"],["Bookings","140 / min"],["Failing","2%"],["Log lines","4.1M / h"],["Instances replaced daily","~40"]],
     constraint:"Lines leave the instance as they are written. Searching them is not a thing the booking path waits for.",
-    allowed:["client","gateway","service","db","queue","worker","index","objstore"],
+    allowed:["client","gateway","service","db","queue","worker","index","objstore","dlq"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -93,11 +93,11 @@ export const observability: Challenge = {
   },
   {
     name:"Follow one booking",xp:95,
-    ask:"Four million lines an hour, and no way to pick out the eleven that belong to the booking the customer is phoning about.",
+    ask:"Let somebody follow one booking across every service that touched it.",
     scenario:"The lines are all searchable and all unrelated. A booking calls one of your services, which calls another, which calls a payment company, an airline and a hotel supplier. Each step logs truthfully about itself and none of them agree on what to call the booking.",
     numbers:[["Lines per hour","4.1M"],["Lines for one booking","11"],["Services in the chain","6"],["Companies in the chain","3"],["Time to find one booking","~40 min"],["Bookings phoned in daily","60"]],
     constraint:"The id is minted at the front door and every line carries it, the front door's own lines included.",
-    allowed:["client","gateway","service","db","queue","worker","index","objstore","external"],
+    allowed:["client","gateway","service","db","queue","worker","index","objstore","external","dlq"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -161,7 +161,7 @@ export const observability: Challenge = {
     scenario:"Every alert you have is about machines: processor, memory, disk. All of them are quiet. The alarm that should exist is about bookings, and the obvious place to compute it is the search index, which is the component most likely to be ill at the same time as everything else.",
     numbers:[["Objective","99.0% of bookings succeed"],["Last 30 days","98.0%"],["Allowance for the month","1,800 failures"],["Spent by day 9","3,600"],["Alerts that fired","0"],["Machine alerts a week","40"]],
     constraint:"The stream feeds more than one consumer. The thing that pages a person does not depend on the search index.",
-    allowed:["client","gateway","service","db","queue","worker","index","objstore","external","exchange"],
+    allowed:["client","gateway","service","db","queue","worker","index","objstore","external","exchange","dlq"],
     checks:[
       {id:"front",w:2,label:"Bookings still come in through the front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},

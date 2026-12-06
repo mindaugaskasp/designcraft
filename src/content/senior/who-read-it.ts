@@ -31,7 +31,7 @@ export const whoReadIt: Challenge = {
     scenario:"A CRM used by nine hundred agents. Every read goes through the service and every agent signs in, so no arrow on the diagram is wrong. The incident review asks which records the agent opened. Nothing in the system knows.",
     numbers:[["Agents","900"],["Record reads","400 / s"],["Customer records","4.1 million"],["Reads recorded","0"],["Records the account could reach","4.1 million"],["Answer given to customers","“we cannot say”"]],
     constraint:"Every read of a customer record is written down, and not in the database it describes. A read must not fail because the recording did.",
-    allowed:["client","service","db","queue","worker"],
+    allowed:["client","service","db","queue","worker","dlq"],
     checks:[
       {id:"serve",w:2,label:"The service still reads and writes customer records.",
         test:function(g){return g.edge("service","db","reads")&&g.edge("service","db","writes");}},
@@ -85,7 +85,7 @@ export const whoReadIt: Challenge = {
     scenario:"The agent used search with an empty term, five hundred records at a time, a hundred and twenty times a day. Every request was ordinary. The per-minute rate limit on the API never came near firing, because nothing about this was fast.",
     numbers:[["Requests that tripped the rate limit","0"],["Records per request","up to 500"],["Requests per day by that account","120"],["Records a normal agent opens","60 / day"],["Records that account took","60,000"],["Days to notice","35"]],
     constraint:"One place counts how many records an account has seen today, shared across every instance, and refuses past the limit.",
-    allowed:["client","gateway","service","db","cache","queue","worker"],
+    allowed:["client","gateway","service","db","cache","queue","worker","dlq"],
     checks:[
       {id:"door",w:2,label:"Agents come in through one front door.",
         test:function(g){return g.edge("client","gateway")&&g.edge("gateway","service");}},
@@ -148,7 +148,7 @@ export const whoReadIt: Challenge = {
     scenario:"The limit holds. An account taking three hundred records a day, every day, stays under it forever and the history of it sits in a database nobody opens. The review's last finding is that stopping the account took a deploy.",
     numbers:[["Daily limit","2,000 records"],["Normal agent","60 / day"],["The slow version","300 / day"],["Days under the limit","forever"],["People reading the access records","0"],["Time to stop an account","one deploy"]],
     constraint:"Something reads the access records and raises what it finds. Stopping an account is a change to the thing the door already reads, not a release.",
-    allowed:["client","gateway","service","db","cache","queue","worker","external"],
+    allowed:["client","gateway","service","db","cache","queue","worker","external","dlq"],
     checks:[
       {id:"door",w:2,label:"The door and the shared counter are still there.",
         test:function(g){return g.edge("client","gateway")&&g.link("gateway","cache");}},

@@ -87,7 +87,7 @@ export const asyncWork: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    ask:"The provider now caps you at a hundred messages a minute, and one send backed the queue up for a day and a half.",
+    ask:"Live inside the provider's hundred a minute, and clear a backlog the same day.",
     scenario:"The email provider now caps you at 100 messages a minute and returns 429 above it. Your worker retries immediately, gets 429 again, and keeps the same job at the head of the queue. A marketing send pushed 4,000 signups through in an hour and the queue did not drain for a day and a half.",
     numbers:[["Provider cap","100 / min"],["Backlog after the send","4,100 jobs"],["Worker retry delay","immediate"],["Time to drain","34 hours"],["Jobs stuck at the head","1"],["Acceptable delay","2 minutes"]],
     constraint:"One worker. More workers hit the same cap sooner.",

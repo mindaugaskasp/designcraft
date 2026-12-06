@@ -72,7 +72,7 @@ export const openDoors: Challenge = {
   },
   {
     name:"Make it scale",xp:75,
-    ask:"Two more doors opened without anyone deciding to open them.",
+    ask:"Every way into the data should be one somebody chose. Two of them are not.",
     scenario:"Forty thousand users. Staff got a booking admin tool, which went live on its own address because that was quickest. A partner who sells gift vouchers asked for booking counts and was given a read-only database login, because that was quickest too. Neither is on any diagram.",
     numbers:[["Users","40,000"],["Bookings","6,000 / day"],["Addresses on the internet","2"],["Outsiders with a database login","1"],["Admin tool authentication","its own"],["Last security review","never"]],
     constraint:"One way in from outside. Nobody outside your network holds a login to your data.",
@@ -135,7 +135,7 @@ export const openDoors: Challenge = {
     scenario:"A contractor's laptop went missing with the deploy credentials on it. The review asks one question about each component: if somebody else were holding its login, what could they do? The reminder job is the worst answer. It only sends texts, and its login can read and write every table.",
     numbers:[["Reminders","6,000 / day"],["What the job needs","read bookings"],["What its login allows","read and write everything"],["Components sharing that login","4"],["Time to change it","unknown"],["Tables it has touched","2"]],
     constraint:"Each component reaches only what it uses. The reminder job never writes.",
-    allowed:["client","gateway","service","db","replica","queue","worker","external"],
+    allowed:["client","gateway","service","db","replica","queue","worker","external","dlq"],
     checks:[
       {id:"front",w:2,label:"The front door and both services are still there.",
         test:function(g){return g.edge("client","gateway")&&g.count("service")>=2;}},

@@ -32,7 +32,7 @@ export const oneRegion: Challenge = {
   stages:[
   {
     name:"Fifteen minutes, not a day",xp:50,judgeWeight:0.45,
-    ask:"The only copy outside the region is last night's dump. Fifteen minutes is the number you have been given.",
+    ask:"Lose no more than fifteen minutes of notes if the region goes.",
     scenario:"If the region goes at four in the afternoon, 1,100 clinics lose everything written since two in the morning, including notes taken while the patient was still in the room. The dump also takes four hours to restore, which is a separate conversation nobody has had either.",
     numbers:[["Clinics","1,100"],["Notes written","14,000 / day"],["Dump taken","02:00"],["Worst case today","up to 24 h lost"],["What the business will accept","15 min"],["Restore from dump","4 h"]],
     constraint:"A copy in the other region that is seconds behind, and the dump stays where it is.",
@@ -86,7 +86,7 @@ export const oneRegion: Challenge = {
   },
   {
     name:"The region holds more than rows",xp:110,
-    ask:"Scanned letters, the search over notes and the session store are all in the region you are planning to lose.",
+    ask:"Get the scanned letters, the search and the sessions out of that region too.",
     scenario:"Fifteen minutes was agreed for the notes. Nobody asked about the nine million scanned referral letters, which exist nowhere else and are what a tribunal asks for. The search index is in that region too, and so is the cache holding everybody's session.",
     numbers:[["Letters","9.4M"],["Letters added","6,000 / day"],["Copies of each letter","1"],["Index documents","31M"],["Index rebuild","2 h"],["Cache holds","sessions only"]],
     constraint:"Anything that cannot be rebuilt exists in two regions. Anything that can be rebuilt is not paid for twice.",
@@ -148,7 +148,7 @@ export const oneRegion: Challenge = {
   },
   {
     name:"Who says go",xp:160,
-    ask:"The region is unreachable at 09:40 on a Tuesday. Moving the traffic is a decision, and it needs somewhere to move to.",
+    ask:"Have somewhere to move 1,100 clinics to, and somebody who decides when.",
     scenario:"There is a follower in the other region and a bucket beside it, and nothing running that could answer a request. Building a service tier there takes about forty minutes. When it is up, somebody has to decide to point 1,100 clinics at it, knowing that promoting the follower makes the old primary unusable as a source.",
     numbers:[["Detection to decision","target 10 min"],["Service tier from cold","~40 min"],["Replication lag","1-3 s"],["Clinics","1,100"],["Who may declare it","nobody has said"],["Times tested","0"]],
     constraint:"One address for the clinics. Both regions running. Only one of them takes writes.",

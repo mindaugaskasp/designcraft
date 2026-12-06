@@ -60,7 +60,7 @@ export const webhooks: Challenge = {
   },
   {
     name:"Stop the double credit",xp:95,
-    ask:"Crediting got slow, the provider got impatient, and twice last month one charge credited a customer three times.",
+    ask:"Credit a charge once, however many times the provider sends it, and answer them quickly.",
     scenario:"Crediting an account now calls your billing code and takes 900 ms. The provider times out at ten seconds and resends what it thinks failed, so four percent of deliveries are repeats. Twice last month a customer was credited three times for one charge.",
     numbers:[["Events","40,000 / day"],["Peak","120 / s"],["Crediting an account","900 ms"],["Repeat deliveries","4%"],["Provider timeout","10 s"],["Credit step failures","0.5%"]],
     constraint:"Answer in under a second. A repeat of an event id you already hold changes nothing.",
@@ -120,7 +120,7 @@ export const webhooks: Challenge = {
   },
   {
     name:"Keep it running",xp:140,
-    ask:"Their six-hour outage ended and they replayed everything at once.",
+    ask:"Take six hours of replayed events in four minutes without crediting anyone twice.",
     scenario:"Their outage ended at 06:12 and they replayed six hours of events in four minutes. Some you had already processed. Some arrived out of order, so a refund landed before the charge it refunds. One worker at 900 ms an event would need thirty hours to drain it.",
     numbers:[["Replayed events","120,000"],["Delivered over","4 minutes"],["Crediting an account","900 ms"],["One worker drains in","30 hours"],["Acceptable delay","1 hour"],["Out of order","~1,100 events"]],
     constraint:"The provider will not slow down and will not re-order. The queue is your only buffer.",

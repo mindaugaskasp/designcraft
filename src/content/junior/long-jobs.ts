@@ -43,11 +43,11 @@ export const longJobs: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    ask:"They now export the full history: two hundred thousand rows and four minutes of work.",
+    ask:"Let finance export the full history without the request dying at thirty seconds.",
     scenario:"Finance now exports the full order history. The request builds the file in memory and streams it back, the proxy kills it at 30 seconds, and the web worker holding it is pinned the whole time.",
     numbers:[["Rows per export","up to 200,000"],["Build time","~4 minutes"],["Proxy timeout","30 s"],["File size","40-90 MB"],["Acceptable wait","minutes, if told"]],
     constraint:"The request that starts an export must return in under a second.",
-    allowed:["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
+    allowed:["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
     checks:[
       {id:"queue",w:2,label:"A queue holds the pending export.",test:function(g){return g.has("queue");}},
       {id:"enq",w:2,label:"The service enqueues the job.",test:function(g){return g.edge("service","queue");}},
@@ -110,11 +110,11 @@ export const longJobs: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    ask:"An export link was pasted into a public Slack, and it had no expiry and no identity on it.",
+    ask:"Make every export link expire, and make each download traceable to a person.",
     scenario:"A finance export URL was shared in a public Slack. The link had no expiry and no identity attached, so anyone with it could download the full order history. Security now needs every download to expire and to be traceable to a person.",
     numbers:[["Exports","40 / day"],["File size","40-90 MB"],["Link lifetime today","forever"],["Required lifetime","15 minutes"],["Rows in a full export","200,000"],["Downloads that must pass through your service","none"]],
     constraint:"The file still must not pass through your application servers.",
-    allowed:["client","service","queue","worker","db","replica","objstore","cache"],
+    allowed:["client","service","queue","worker","db","replica","objstore","cache","dlq"],
     checks:[
       {id:"queue",w:2,label:"The export is still built by a worker off a queue.",
         test:function(g){return g.has("queue")&&g.link("queue","worker");}},

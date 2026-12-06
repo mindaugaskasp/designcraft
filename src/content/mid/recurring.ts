@@ -33,7 +33,7 @@ export const recurring: Challenge = {
     scenario:"The cron line is in the application image, so all six instances have it. Three of them fired at midnight, each read the same due list, and each charged the same cards. Nothing in the code is wrong; there are simply three of it.",
     numbers:[["Subscriptions","180,000"],["Due on a busy night","9,400"],["Instances with the line","6"],["Runs that night","3"],["Double charges","2,100"],["Refunds","£41,000"]],
     constraint:"One message per due subscription. A message that arrives twice charges once.",
-    allowed:["client","lb","service","db","queue","worker","external"],
+    allowed:["client","lb","service","db","queue","worker","external","dlq"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -150,7 +150,7 @@ export const recurring: Challenge = {
   },
   {
     name:"All of it at midnight",xp:140,
-    ask:"Every subscription renews at 00:00, and each worker thinks the provider's limit belongs to it alone.",
+    ask:"Keep six workers inside one provider limit of twenty-five a second.",
     scenario:"Subscriptions were created with a renewal time of midnight, so the due list is nine thousand long at 00:00 and empty at 00:05. Each worker now obeys the provider's limit, on its own, in its own memory. Six workers at twenty-five a second each is a hundred and fifty a second at a provider that allows twenty-five.",
     numbers:[["Due at 00:00","9,400"],["Due at 00:05","0"],["Workers","6"],["Provider limit","25 / s, total"],["Each worker's limit","25 / s"],["Window the business allows","4 h"]],
     constraint:"One limit, shared by every worker, kept somewhere all of them can see it.",

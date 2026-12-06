@@ -31,7 +31,7 @@ export const twoSystems: Challenge = {
   stages:[
   {
     name:"One answer to who you are",xp:50,judgeWeight:0.45,
-    ask:"Each has its own address and its own idea of a session, so a customer who moves between them signs in twice.",
+    ask:"Sign a customer in once, wherever they land, and stop the new service asking the monolith about every request.",
     scenario:"The monolith and the first new service are both live. Each has its own address and its own idea of a session, so a customer who moves between them signs in twice, and the new service asks the monolith to validate every request it gets.",
     numbers:[["Systems serving customers","2"],["Addresses on the internet","2"],["Sign-ins per visit","up to 2"],["Session checks into the monolith","4,100 / s"],["New service's uptime","capped by the monolith's"],["Months of this ahead","18"]],
     constraint:"One front door. One place decides who the caller is, and neither system asks the other.",
@@ -89,11 +89,11 @@ export const twoSystems: Challenge = {
   },
   {
     name:"One page, two systems",xp:110,
-    ask:"One screen needs data from both.",
+    ask:"Fill the account page from both systems without the slow one taking the page down.",
     scenario:"The account page shows invoices, which the monolith owns, and orders, which the new service owns. Today the new service fetches each invoice over HTTP while the customer waits, which is slow, and which fails the whole page whenever the monolith is slow.",
     numbers:[["Account page opens","2,800 / s"],["Invoice calls per open","up to 30"],["Monolith p99","1,400 ms"],["Account page p99","6,200 ms"],["Invoice changes","40 / s"],["Staleness allowed on the page","60 seconds"]],
     constraint:"No synchronous call from one system into the other while a customer is waiting. Whoever needs the other's data keeps a copy and is told when it changes.",
-    allowed:["client","gateway","service","db","cache","queue","worker"],
+    allowed:["client","gateway","service","db","cache","queue","worker","dlq"],
     checks:[
       {id:"door",w:2,label:"Both systems are still behind the one door.",
         test:function(g){return g.edge("client","gateway")&&g.edgeCount("gateway","service")>=2;}},

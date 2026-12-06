@@ -43,7 +43,7 @@ export const availability: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    ask:"The rota went customer-facing: nine thousand signed-in users, and no acceptable downtime.",
+    ask:"Keep the rota up when an instance dies, and stop signing everyone out when one restarts.",
     scenario:"The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
     numbers:[["Peak traffic","180 req/s"],["Signed-in users","9,000 concurrent"],["Session state","in each instance's memory"],["Downtime per deploy","40 s"],["Unplanned outage","22 min last month"],["Target","no single box can take it down"]],
     constraint:"You cannot add a second instance until any instance can serve any request.",
@@ -91,7 +91,7 @@ export const availability: Challenge = {
   },
   {
     name:"Keep it running",xp:95,
-    ask:"The app tier survives a failure now. The database does not.",
+    ask:"Survive losing the database host, the way we now survive losing an instance.",
     scenario:"The app survived a bad deploy last month because there are two instances. On Tuesday the database host failed. The site was down for forty minutes while a backup restored, and finance asked what the plan was. There wasn't one.",
     numbers:[["App instances","2"],["Database hosts","1"],["Tuesday's outage","41 minutes"],["Restore time from backup","35-50 minutes"],["Acceptable now","under 5 minutes"],["Acceptable data loss","under 1 minute"]],
     constraint:"Do not add app instances. They were never the problem.",

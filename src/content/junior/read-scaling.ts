@@ -92,7 +92,7 @@ export const readScaling: Challenge = {
   },
   {
     name:"Keep it running",xp:100,
-    ask:"Merchandising shipped a bulk price import, and after every run the old price goes back into the cache and sits there.",
+    ask:"Stop the bulk import putting last week's price back on the page.",
     scenario:"Merchandising shipped a bulk price import. After each run the cache is cleared correctly, then the next page view refills it from the read replica, which is twenty seconds behind mid-import. The old price goes straight back into the cache and sits there.",
     numbers:[["Bulk imports","3 / day"],["Products per import","up to 2,000"],["Replication lag during import","15-25 s"],["Cache TTL","10 minutes"],["Price freshness required","30 seconds"],["Reported wrong prices","60+ per import"]],
     constraint:"Keep the replica and keep the cache. What has to change is where the cache refills from.",

@@ -34,7 +34,7 @@ export const schemaChange: Challenge = {
     scenario:"Adding the column empty takes a moment. Filling it in one statement takes the table's write lock for about forty minutes, and three hundred writes a second queue up behind it. The work has to be something you can pause at nine in the morning and start again at midnight.",
     numbers:[["Rows","400M"],["Writes","310 / s"],["Reads","2,400 / s"],["One big UPDATE","~40 min locked"],["Downtime allowed","none"],["Replication lag budget","5 s"]],
     constraint:"The backfill runs in batches, outside the request path, and survives being stopped.",
-    allowed:["client","lb","service","db","replica","queue","worker"],
+    allowed:["client","lb","service","db","replica","queue","worker","dlq"],
     checks:[
       {id:"front",w:2,label:"Requests still come in through the load balancer.",
         test:function(g){return g.edge("client","lb")&&g.edge("lb","service");}},
@@ -88,11 +88,11 @@ export const schemaChange: Challenge = {
   },
   {
     name:"Two versions at once",xp:95,
-    ask:"The rolling deploy puts the old build and the new build on the same traffic for twenty minutes.",
+    ask:"Survive twenty minutes of the old build and the new build taking writes together.",
     scenario:"Instances are replaced two at a time. For about twenty minutes the old build, which has never heard of the column, and the new build, which fills it, are both taking writes. The product also caches ticket rows for ninety seconds, in the old shape.",
     numbers:[["Instances","6"],["Deploy window","~20 min"],["Writes in the window","310 / s"],["Cache TTL","90 s"],["Cached rows","1.1M"],["Builds serving at once","2"]],
     constraint:"Both builds keep writing. Neither one may leave a row the other cannot read.",
-    allowed:["client","lb","service","db","replica","queue","worker","cache"],
+    allowed:["client","lb","service","db","replica","queue","worker","cache","dlq"],
     checks:[
       {id:"front",w:2,label:"The load balancer spreads requests across both builds.",
         test:function(g){return g.edge("client","lb")&&g.edgeCount("lb","service")>=2;},

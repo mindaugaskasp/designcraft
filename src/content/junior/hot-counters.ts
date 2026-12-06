@@ -44,7 +44,7 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Make it scale",xp:70,
-    ask:"Nine thousand writes a second land on about fifty hot rows. Within one percent is fine.",
+    ask:"Take the counter writes off the primary. Within one per cent of the true number is fine.",
     scenario:"The site took off. Every view still runs the same UPDATE, now 9,000 times a second and contending on a handful of rows. The primary spends more time on counters than on anything else.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Articles","240,000"],["Hot at any moment","~50"],["Flush to the database","every 10 seconds"],["Count freshness","2 minutes is fine"],["Accuracy needed","within 1%"]],
     constraint:"The count may lag two minutes and be up to 1% off.",
@@ -84,11 +84,11 @@ export const hotCounters: Challenge = {
   },
   {
     name:"Keep it running",xp:105,
-    ask:"Advertising now bills on these numbers, so yesterday's count has to be exact and auditable.",
+    ask:"Make yesterday's count exact and auditable. Advertising bills on it now.",
     scenario:"Advertising now bills on these view counts. Finance needs yesterday's number to be exact and auditable. The live page can stay approximate, but a count that lives only in a memory store and flushes every ten seconds is not something you can invoice against.",
     numbers:[["Page views","780M / month"],["Peak writes","9,000 / s"],["Live page accuracy","within 1% is still fine"],["Billing accuracy","exact"],["Lost on a restart today","up to 10 seconds"],["Monthly invoice value","£400k"]],
     constraint:"The live page keeps its fast approximate counter. Billing needs a different path.",
-    allowed:["client","service","cache","worker","db","queue"],
+    allowed:["client","service","cache","worker","db","queue","dlq"],
     checks:[
       {id:"cache",w:2,label:"The page still increments the memory store.",
         why:"Nothing was wrong with the fast path. Do not rebuild it to satisfy finance.",

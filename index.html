@@ -3039,7 +3039,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 60,
-        ask: "Marketing are putting the links in the weekly newsletter, to forty thousand subscribers.",
+        ask: "Keep the links quick when marketing send the newsletter to forty thousand people at once.",
         scenario: "Marketing puts short links in a newsletter sent to 40,000 subscribers. Most clicks land in the ten minutes after the send, and they all hit the same few hundred codes.",
         numbers: [["Links created", "~30 / day"], ["Clicks", "40,000 / day"], ["Peak after send", "10 req/s"], ["Distinct codes", "~900"], ["Redirect budget", "p99 under 80 ms"]],
         constraint: "Seven blocks or fewer.",
@@ -3134,7 +3134,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 90,
-        ask: "Marketing shipped an edit button and nobody told you. A link pointed at the wrong page has to stop being served in seconds, not minutes.",
+        ask: "When somebody fixes where a link points, stop serving the old place within seconds.",
         scenario: "Marketing shipped an edit button last sprint. A campaign link was pointed at the wrong landing page, someone fixed it in ten seconds, and the old destination kept being served for another eleven minutes. Support took forty calls.",
         numbers: [["Edits", "~15 / day"], ["Clicks", "40,000 / day"], ["Observed staleness", "up to 11 minutes"], ["Allowed staleness", "a few seconds"], ["Cache hit ratio", "97%"]],
         constraint: "Keep the cache. Draw what happens when someone edits a link.",
@@ -3327,7 +3327,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        ask: "The rota went customer-facing: nine thousand signed-in users, and no acceptable downtime.",
+        ask: "Keep the rota up when an instance dies, and stop signing everyone out when one restarts.",
         scenario: "The tool became customer-facing. Last month an instance failure took it down for 22 minutes. Sessions live in the memory of whichever instance answered you, so a restart signs everyone out.",
         numbers: [["Peak traffic", "180 req/s"], ["Signed-in users", "9,000 concurrent"], ["Session state", "in each instance's memory"], ["Downtime per deploy", "40 s"], ["Unplanned outage", "22 min last month"], ["Target", "no single box can take it down"]],
         constraint: "You cannot add a second instance until any instance can serve any request.",
@@ -3417,7 +3417,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 95,
-        ask: "The app tier survives a failure now. The database does not.",
+        ask: "Survive losing the database host, the way we now survive losing an instance.",
         scenario: "The app survived a bad deploy last month because there are two instances. On Tuesday the database host failed. The site was down for forty minutes while a backup restored, and finance asked what the plan was. There wasn't one.",
         numbers: [["App instances", "2"], ["Database hosts", "1"], ["Tuesday's outage", "41 minutes"], ["Restore time from backup", "35-50 minutes"], ["Acceptable now", "under 5 minutes"], ["Acceptable data loss", "under 1 minute"]],
         constraint: "Do not add app instances. They were never the problem.",
@@ -3745,7 +3745,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        ask: "Merchandising shipped a bulk price import, and after every run the old price goes back into the cache and sits there.",
+        ask: "Stop the bulk import putting last week's price back on the page.",
         scenario: "Merchandising shipped a bulk price import. After each run the cache is cleared correctly, then the next page view refills it from the read replica, which is twenty seconds behind mid-import. The old price goes straight back into the cache and sits there.",
         numbers: [["Bulk imports", "3 / day"], ["Products per import", "up to 2,000"], ["Replication lag during import", "15-25 s"], ["Cache TTL", "10 minutes"], ["Price freshness required", "30 seconds"], ["Reported wrong prices", "60+ per import"]],
         constraint: "Keep the replica and keep the cache. What has to change is where the cache refills from.",
@@ -4044,7 +4044,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        ask: "The provider now caps you at a hundred messages a minute, and one send backed the queue up for a day and a half.",
+        ask: "Live inside the provider's hundred a minute, and clear a backlog the same day.",
         scenario: "The email provider now caps you at 100 messages a minute and returns 429 above it. Your worker retries immediately, gets 429 again, and keeps the same job at the head of the queue. A marketing send pushed 4,000 signups through in an hour and the queue did not drain for a day and a half.",
         numbers: [["Provider cap", "100 / min"], ["Backlog after the send", "4,100 jobs"], ["Worker retry delay", "immediate"], ["Time to drain", "34 hours"], ["Jobs stuck at the head", "1"], ["Acceptable delay", "2 minutes"]],
         constraint: "One worker. More workers hit the same cap sooner.",
@@ -4276,7 +4276,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        ask: "A hundred and twenty thousand members and two million photo reads a day, every byte still going through the application.",
+        ask: "Get the photo bytes off the application. Two million reads a day go through it.",
         scenario: "Every page view loads an avatar, and every upload still routes 8 MB through your application. Application memory and bandwidth are now the bottleneck on both paths.",
         numbers: [["Members", "120,000"], ["Uploads", "~400 / day"], ["Photo reads", "2.1M / day"], ["Max file size", "8 MB"], ["Egress today", "all through the app"]],
         constraint: "The service stays in the loop for authorisation. It should not carry the bytes.",
@@ -4327,9 +4327,16 @@ footer.foot a {
           }
         ],
         traps: [
-          { id: "noproxy", label: "The upload no longer goes through the service.", test: function(g) {
-            return !g.edge("client", "service", "uploads");
-          } }
+          {
+            id: "noproxy",
+            label: "The bytes go straight to storage, not through your service.",
+            test: function(g) {
+              return !g.edge("client", "service", "uploads");
+            },
+            detail: function(g) {
+              return g.edge("client", "service", "uploads") ? "The upload arrow points at your service, so your servers carry every byte again." : "";
+            }
+          }
         ],
         review: [
           { q: "Why does the client PUT straight to object storage?", options: [
@@ -4369,14 +4376,19 @@ footer.foot a {
         scenario: "Your CDN moved to per-gigabyte egress billing and the bill went up fourfold. The gallery shows 60 thumbnails a page, each one shrunk to 320 px by the browser after the full original has crossed the wire. Nobody noticed while egress was flat-rate.",
         numbers: [["Originals", "8 MB average"], ["Thumbnail shown at", "320 px"], ["Gallery views", "410,000 / day"], ["Egress now", "41 TB / month"], ["Egress if resized", "1.2 TB / month"], ["New rate", "per GB"]],
         constraint: "Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
-        allowed: ["client", "service", "objstore", "db", "cdn", "queue", "worker"],
+        allowed: ["client", "service", "objstore", "db", "cdn", "queue", "worker", "dlq"],
         checks: [
           {
             id: "keep",
             w: 2,
             label: "Clients still upload straight to object storage.",
+            why: "You took the 8 MB bodies off your servers last stage. Resizing is not a reason to put them back.",
+            link: { label: "Valet Key", href: MS + "valet-key" },
             test: function(g) {
               return g.edge("client", "objstore");
+            },
+            near: function(g) {
+              return g.edge("client", "service", "uploads") ? "The upload points at a service again, so that service carries every byte. Storage is where the photo should land." : "";
             }
           },
           {
@@ -4399,6 +4411,9 @@ footer.foot a {
               return g.edge("objstore", "queue") || g.edge("objstore", "worker") || g.edge("objstore", "service");
             },
             near: function(g) {
+              if (g.edge("service", "queue") || g.edge("service", "worker")) {
+                return "A service starts the resize, so it only runs for uploads that pass through that service. A photo the client writes to storage starts nothing.";
+              }
               return g.has("worker") ? "The worker is drawn, and nothing tells it a new photo exists." : "";
             }
           },
@@ -4423,9 +4438,12 @@ footer.foot a {
         traps: [
           {
             id: "noproxy",
-            label: "The upload still does not pass through your service.",
+            label: "The bytes still go straight to storage, not through your service.",
             test: function(g) {
               return !g.edge("client", "service", "uploads");
+            },
+            detail: function(g) {
+              return g.edge("client", "service", "uploads") ? "The upload arrow points at a service, which puts every byte back on your servers." : "";
             }
           },
           {
@@ -4684,7 +4702,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        ask: "The reviews service moved region and answers in eight seconds, and the whole screen now waits for it.",
+        ask: "Stop one slow service holding up the three parts of the screen that are fine.",
         scenario: "During the platform migration the reviews service moved to another region ahead of everything else. It now answers in 8 seconds instead of 90 ms. The gateway waits for all four services, so the whole home screen takes 8 seconds, including the three parts that are fine.",
         numbers: [["Services behind the gateway", "4"], ["Three of them", "60-120 ms"], ["Reviews service", "8,000 ms"], ["Screen budget", "under 1 second"], ["Reviews on the screen", "a 4.6 star average"], ["Migration finishes", "in about 6 weeks"]],
         constraint: "You cannot move the service back and you cannot wait six weeks.",
@@ -4906,7 +4924,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        ask: "Nine thousand writes a second land on about fifty hot rows. Within one percent is fine.",
+        ask: "Take the counter writes off the primary. Within one per cent of the true number is fine.",
         scenario: "The site took off. Every view still runs the same UPDATE, now 9,000 times a second and contending on a handful of rows. The primary spends more time on counters than on anything else.",
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Articles", "240,000"], ["Hot at any moment", "~50"], ["Flush to the database", "every 10 seconds"], ["Count freshness", "2 minutes is fine"], ["Accuracy needed", "within 1%"]],
         constraint: "The count may lag two minutes and be up to 1% off.",
@@ -4989,11 +5007,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        ask: "Advertising now bills on these numbers, so yesterday's count has to be exact and auditable.",
+        ask: "Make yesterday's count exact and auditable. Advertising bills on it now.",
         scenario: "Advertising now bills on these view counts. Finance needs yesterday's number to be exact and auditable. The live page can stay approximate, but a count that lives only in a memory store and flushes every ten seconds is not something you can invoice against.",
         numbers: [["Page views", "780M / month"], ["Peak writes", "9,000 / s"], ["Live page accuracy", "within 1% is still fine"], ["Billing accuracy", "exact"], ["Lost on a restart today", "up to 10 seconds"], ["Monthly invoice value", "£400k"]],
         constraint: "The live page keeps its fast approximate counter. Billing needs a different path.",
-        allowed: ["client", "service", "cache", "worker", "db", "queue"],
+        allowed: ["client", "service", "cache", "worker", "db", "queue", "dlq"],
         checks: [
           {
             id: "cache",
@@ -5213,11 +5231,11 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        ask: "They now export the full history: two hundred thousand rows and four minutes of work.",
+        ask: "Let finance export the full history without the request dying at thirty seconds.",
         scenario: "Finance now exports the full order history. The request builds the file in memory and streams it back, the proxy kills it at 30 seconds, and the web worker holding it is pinned the whole time.",
         numbers: [["Rows per export", "up to 200,000"], ["Build time", "~4 minutes"], ["Proxy timeout", "30 s"], ["File size", "40-90 MB"], ["Acceptable wait", "minutes, if told"]],
         constraint: "The request that starts an export must return in under a second.",
-        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
+        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
         checks: [
           { id: "queue", w: 2, label: "A queue holds the pending export.", test: function(g) {
             return g.has("queue");
@@ -5355,11 +5373,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        ask: "An export link was pasted into a public Slack, and it had no expiry and no identity on it.",
+        ask: "Make every export link expire, and make each download traceable to a person.",
         scenario: "A finance export URL was shared in a public Slack. The link had no expiry and no identity attached, so anyone with it could download the full order history. Security now needs every download to expire and to be traceable to a person.",
         numbers: [["Exports", "40 / day"], ["File size", "40-90 MB"], ["Link lifetime today", "forever"], ["Required lifetime", "15 minutes"], ["Rows in a full export", "200,000"], ["Downloads that must pass through your service", "none"]],
         constraint: "The file still must not pass through your application servers.",
-        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache"],
+        allowed: ["client", "service", "queue", "worker", "db", "replica", "objstore", "cache", "dlq"],
         checks: [
           {
             id: "queue",
@@ -5597,7 +5615,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 70,
-        ask: "The API runs on four instances now, and each one counts to a hundred on its own.",
+        ask: "Hold a key to a hundred a minute across the whole fleet, not a hundred per instance.",
         scenario: "The API now runs on four instances behind a load balancer. One customer's retry loop sent 1,400 req/s for eleven minutes and starved everyone else, because each instance was counting to 100 on its own.",
         numbers: [["App instances", "4"], ["Normal traffic", "1,200 req/s"], ["The incident", "1,400 req/s, one key"], ["Limit to enforce", "100 req / min / key"], ["Latency budget", "under 2 ms added"]],
         constraint: "A counter inside each instance gives the noisy key 400 req/min, not 100.",
@@ -5704,7 +5722,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 100,
-        ask: "Three teams own services behind the same balancer and each wrote its own limiter.",
+        ask: "One limit for the whole API, owned by one team, however many services sit behind it.",
         scenario: "The API was split across three teams. Each service now implements the limit itself: one counts per minute, one per hour, one shipped without limiting at all. Customers hit different ceilings depending on which path they call, and the team that owns the limit does not own the code.",
         numbers: [["Services behind the balancer", "3"], ["Limiters implemented", "2, differently"], ["Limit as documented", "100 req / min / key"], ["Observed ceiling", "60 to unlimited"], ["Added latency budget", "under 2 ms"]],
         constraint: "One place decides. The services stop deciding.",
@@ -5935,7 +5953,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 80,
-        ask: "Checkout is at forty a second, and when the rates API slows the whole site stops with it.",
+        ask: "Keep the rest of the site serving when the rates API slows down.",
         scenario: "Checkout now runs at 40 req/s. When the rates API slows, checkout threads pile up waiting and the whole site stops responding, including pages that never needed rates.",
         numbers: [["Checkout loads", "40 req/s peak"], ["Rates API p50", "180 ms"], ["Rates API p99", "12,000 ms"], ["Rates API errors", "2%"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
         constraint: "You need the answer inside the request. A queue does not help here.",
@@ -6038,7 +6056,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 105,
-        ask: "The provider deprecated the endpoint and now answers 200 with an empty body.",
+        ask: "Notice when the provider answers with nothing, and stop shipping for free.",
         scenario: "The rates provider deprecated the endpoint you call. Instead of failing it now returns HTTP 200 with an empty body. Your code read a missing field as zero, your timeout and your fallback both saw a healthy response, and checkout offered free shipping for three hours.",
         numbers: [["Checkout loads", "40 req/s peak"], ["Bad responses", "HTTP 200, empty body"], ["Duration before anyone noticed", "3 h 10 m"], ["Orders shipped free", "1,840"], ["Rates change", "a few times a month"], ["Acceptable staleness", "24 hours"]],
         constraint: "Checkout must stop depending on a live call it cannot judge.",
@@ -6327,7 +6345,7 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 75,
-        ask: "Two more doors opened without anyone deciding to open them.",
+        ask: "Every way into the data should be one somebody chose. Two of them are not.",
         scenario: "Forty thousand users. Staff got a booking admin tool, which went live on its own address because that was quickest. A partner who sells gift vouchers asked for booking counts and was given a read-only database login, because that was quickest too. Neither is on any diagram.",
         numbers: [["Users", "40,000"], ["Bookings", "6,000 / day"], ["Addresses on the internet", "2"], ["Outsiders with a database login", "1"], ["Admin tool authentication", "its own"], ["Last security review", "never"]],
         constraint: "One way in from outside. Nobody outside your network holds a login to your data.",
@@ -6459,7 +6477,7 @@ footer.foot a {
         scenario: "A contractor's laptop went missing with the deploy credentials on it. The review asks one question about each component: if somebody else were holding its login, what could they do? The reminder job is the worst answer. It only sends texts, and its login can read and write every table.",
         numbers: [["Reminders", "6,000 / day"], ["What the job needs", "read bookings"], ["What its login allows", "read and write everything"], ["Components sharing that login", "4"], ["Time to change it", "unknown"], ["Tables it has touched", "2"]],
         constraint: "Each component reaches only what it uses. The reminder job never writes.",
-        allowed: ["client", "gateway", "service", "db", "replica", "queue", "worker", "external"],
+        allowed: ["client", "gateway", "service", "db", "replica", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "front",
@@ -6729,11 +6747,11 @@ footer.foot a {
       {
         name: "Make it scale",
         xp: 90,
-        ask: "Fifty thousand people are connected at once, and polling is sixteen thousand requests a second that mostly answer nothing.",
+        ask: "Carry fifty thousand people at once without asking for messages that are not there.",
         scenario: "The product is public. Polling now means 16,000 requests a second that mostly answer nothing. Messages must arrive in under half a second, offline members need a push notification, and history goes back two years.",
         numbers: [["Concurrent connections", "50,000"], ["Messages", "1.2M / day"], ["Peak", "400 msg/s"], ["Recipients per message", "~12"], ["Delivery target", "under 500 ms"], ["History", "2 years"]],
         constraint: "Messages are durable before they are delivered. Offline recipients still get a push.",
-        allowed: ["client", "lb", "conn", "service", "cache", "db", "queue", "worker", "external"],
+        allowed: ["client", "lb", "conn", "service", "cache", "db", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "gw",
@@ -6856,11 +6874,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 110,
-        ask: "Over half the traffic is mobile now, and a socket that drops takes the messages with it.",
+        ask: "Stop losing messages when a phone's connection drops for nine seconds.",
         scenario: "Over half your traffic is now mobile. A socket drops on a train, reconnects nine seconds later, and anything sent in between is gone, because delivery is a push down a connection that was not there. Users describe it as the app losing messages, which is exactly what it is.",
         numbers: [["Concurrent connections", "50,000"], ["Mobile share", "58%"], ["Reconnects", "1,900 / minute"], ["Average gap", "4-12 seconds"], ["Messages lost per day", "~6,000"], ["History kept", "2 years"]],
         constraint: "The message is already stored. Nothing fetches it when a client comes back.",
-        allowed: ["client", "lb", "conn", "service", "cache", "db", "queue", "worker", "external"],
+        allowed: ["client", "lb", "conn", "service", "cache", "db", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "keep",
@@ -7149,7 +7167,7 @@ footer.foot a {
       {
         name: "Stop the double credit",
         xp: 95,
-        ask: "Crediting got slow, the provider got impatient, and twice last month one charge credited a customer three times.",
+        ask: "Credit a charge once, however many times the provider sends it, and answer them quickly.",
         scenario: "Crediting an account now calls your billing code and takes 900 ms. The provider times out at ten seconds and resends what it thinks failed, so four percent of deliveries are repeats. Twice last month a customer was credited three times for one charge.",
         numbers: [["Events", "40,000 / day"], ["Peak", "120 / s"], ["Crediting an account", "900 ms"], ["Repeat deliveries", "4%"], ["Provider timeout", "10 s"], ["Credit step failures", "0.5%"]],
         constraint: "Answer in under a second. A repeat of an event id you already hold changes nothing.",
@@ -7276,7 +7294,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 140,
-        ask: "Their six-hour outage ended and they replayed everything at once.",
+        ask: "Take six hours of replayed events in four minutes without crediting anyone twice.",
         scenario: "Their outage ended at 06:12 and they replayed six hours of events in four minutes. Some you had already processed. Some arrived out of order, so a refund landed before the charge it refunds. One worker at 900 ms an event would need thirty hours to drain it.",
         numbers: [["Replayed events", "120,000"], ["Delivered over", "4 minutes"], ["Crediting an account", "900 ms"], ["One worker drains in", "30 hours"], ["Acceptable delay", "1 hour"], ["Out of order", "~1,100 events"]],
         constraint: "The provider will not slow down and will not re-order. The queue is your only buffer.",
@@ -7569,7 +7587,7 @@ footer.foot a {
         scenario: "The catalogue is on the public site. Two million products, ninety searches a second at peak, and the same query now takes nine seconds because a leading wildcard reads every row. Shoppers expect results in a fifth of a second, with the closest matches first.",
         numbers: [["Products", "2.1M"], ["Searches", "90 / s at peak"], ["Current query", "9 s"], ["Target", "200 ms"], ["Product edits", "4,000 / day"], ["Acceptable staleness", "60 s"]],
         constraint: "The database stays the record of what a product is. Search results may be up to a minute old.",
-        allowed: ["client", "service", "db", "index", "queue", "worker"],
+        allowed: ["client", "service", "db", "index", "queue", "worker", "dlq"],
         checks: [
           { id: "svc", w: 2, label: "A service handles the search.", test: function(g) {
             return g.has("service");
@@ -7701,11 +7719,11 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 140,
-        ask: "Ranking by availability needs a new field in the index, which means rebuilding all forty million documents.",
+        ask: "Add a field to the index and rank by availability, with the search box up the whole time.",
         scenario: "Forty million products now, and the search team needs a new field in the index so they can rank by availability. Adding it means reindexing everything, which runs at 3,000 documents a second, so just under four hours. Shoppers are searching the whole time and the primary database is already at seventy percent CPU at peak.",
         numbers: [["Products", "40M"], ["Searches", "1,200 / s"], ["Reindex rate", "3,000 docs/s"], ["Rebuild takes", "3 h 42 m"], ["Primary CPU at peak", "70%"], ["Search downtime allowed", "none"]],
         constraint: "The live index keeps answering during the rebuild. The rebuild does not read the primary.",
-        allowed: ["client", "service", "db", "replica", "index", "queue", "worker"],
+        allowed: ["client", "service", "db", "replica", "index", "queue", "worker", "dlq"],
         checks: [
           {
             id: "svc",
@@ -8054,7 +8072,7 @@ footer.foot a {
       {
         name: "The one that cannot share",
         xp: 95,
-        ask: "One of the four hundred is a bank, and their regulator will not accept a shared schema whatever your filter does.",
+        ask: "Give the bank a database of its own without buying four hundred of them.",
         scenario: "One of the four hundred is a bank. Their regulator will not accept a shared schema, whatever your filter does. Giving all four hundred a database each costs forty times what you spend now and nobody is asking for it.",
         numbers: [["Tenants", "400"], ["Tenants needing separation", "1"], ["Shared database cost", "£900 / month"], ["A database each", "£36,000 / month"], ["One extra database", "£400 / month"], ["Code paths that change", "1"]],
         constraint: "One tenant moves. The other 399 stay where they are, and nothing above the service knows which is which.",
@@ -8189,11 +8207,11 @@ footer.foot a {
       {
         name: "Search leaked it too",
         xp: 140,
-        ask: "The copies of the data have the same problem one layer out.",
+        ask: "Fix the same leak in the copies: the invoice search and the nightly export.",
         scenario: "Invoice search runs on one shared index, and the tenant filter is part of the query, which is the mistake you just removed one layer down. The nightly export drops every chain's CSV into one bucket, and the link in the email does not expire.",
         numbers: [["Documents in the index", "31 million"], ["Indexes", "1"], ["Export files per night", "400"], ["Buckets", "1"], ["Link expiry", "none"], ["Staleness allowed", "2 minutes"]],
         constraint: "The separated tenant shares no copy of the data either. An export is fetched with a link that is scoped and expires.",
-        allowed: ["client", "service", "db", "worker", "queue", "index", "objstore", "external"],
+        allowed: ["client", "service", "db", "worker", "queue", "index", "objstore", "external", "dlq"],
         checks: [
           { id: "front", w: 2, label: "Customers still reach the product through the service.", test: function(g) {
             return g.edge("client", "service");
@@ -8505,11 +8523,11 @@ footer.foot a {
       {
         name: "Build it when it is posted",
         xp: 95,
-        ask: "Nine hundred thousand users following nine hundred accounts each, and the timeline query stopped being cheap.",
+        ask: "Make opening a timeline cheap again, at eighty opens for every post written.",
         scenario: "Nine hundred thousand users, following nine hundred accounts each. The timeline query now joins the follow table against forty thousand posts a minute and takes 2.2 seconds at the ninety-fifth percentile. Eighty timeline opens happen for every post.",
         numbers: [["Users", "900,000"], ["Follows each", "~900"], ["Posts", "40,000 / min"], ["Timeline opens", "3.2M / min"], ["Timeline query now", "2,200 ms"], ["Reads to writes", "80 to 1"], ["Staleness allowed", "10 seconds"]],
         constraint: "A timeline read is one lookup of something already built. Posting is what builds it.",
-        allowed: ["client", "service", "db", "cache", "queue", "worker"],
+        allowed: ["client", "service", "db", "cache", "queue", "worker", "dlq"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to the service.", test: function(g) {
             return g.edge("client", "service");
@@ -8650,7 +8668,7 @@ footer.foot a {
       {
         name: "The one with two million followers",
         xp: 140,
-        ask: "Three hundred accounts have over half a million followers, and one post by the biggest holds up everybody else's.",
+        ask: "Stop one account with two million followers holding up everybody else's posts.",
         scenario: "Three hundred accounts have more than half a million followers. The biggest has 2.1 million, and one of their posts takes nine minutes to reach everybody. While it does, every ordinary post is queued behind it, so the whole product is nine minutes stale because one person posted.",
         numbers: [["Accounts over 500k followers", "300"], ["Largest account", "2.1M followers"], ["Fan-out for one of their posts", "9 minutes"], ["Ordinary posts queued behind it", "360,000"], ["Posts by the big 300", "0.4% of all posts"], ["Staleness allowed", "10 seconds"]],
         constraint: "Posts by the big accounts do not queue with everybody else's. A timeline read merges what was pushed with what has to be fetched.",
@@ -8912,7 +8930,7 @@ footer.foot a {
         scenario: "Adding the column empty takes a moment. Filling it in one statement takes the table's write lock for about forty minutes, and three hundred writes a second queue up behind it. The work has to be something you can pause at nine in the morning and start again at midnight.",
         numbers: [["Rows", "400M"], ["Writes", "310 / s"], ["Reads", "2,400 / s"], ["One big UPDATE", "~40 min locked"], ["Downtime allowed", "none"], ["Replication lag budget", "5 s"]],
         constraint: "The backfill runs in batches, outside the request path, and survives being stopped.",
-        allowed: ["client", "lb", "service", "db", "replica", "queue", "worker"],
+        allowed: ["client", "lb", "service", "db", "replica", "queue", "worker", "dlq"],
         checks: [
           {
             id: "front",
@@ -9038,11 +9056,11 @@ footer.foot a {
       {
         name: "Two versions at once",
         xp: 95,
-        ask: "The rolling deploy puts the old build and the new build on the same traffic for twenty minutes.",
+        ask: "Survive twenty minutes of the old build and the new build taking writes together.",
         scenario: "Instances are replaced two at a time. For about twenty minutes the old build, which has never heard of the column, and the new build, which fills it, are both taking writes. The product also caches ticket rows for ninety seconds, in the old shape.",
         numbers: [["Instances", "6"], ["Deploy window", "~20 min"], ["Writes in the window", "310 / s"], ["Cache TTL", "90 s"], ["Cached rows", "1.1M"], ["Builds serving at once", "2"]],
         constraint: "Both builds keep writing. Neither one may leave a row the other cannot read.",
-        allowed: ["client", "lb", "service", "db", "replica", "queue", "worker", "cache"],
+        allowed: ["client", "lb", "service", "db", "replica", "queue", "worker", "cache", "dlq"],
         checks: [
           {
             id: "front",
@@ -9438,7 +9456,7 @@ footer.foot a {
         scenario: "The cron line is in the application image, so all six instances have it. Three of them fired at midnight, each read the same due list, and each charged the same cards. Nothing in the code is wrong; there are simply three of it.",
         numbers: [["Subscriptions", "180,000"], ["Due on a busy night", "9,400"], ["Instances with the line", "6"], ["Runs that night", "3"], ["Double charges", "2,100"], ["Refunds", "£41,000"]],
         constraint: "One message per due subscription. A message that arrives twice charges once.",
-        allowed: ["client", "lb", "service", "db", "queue", "worker", "external"],
+        allowed: ["client", "lb", "service", "db", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "front",
@@ -9701,7 +9719,7 @@ footer.foot a {
       {
         name: "All of it at midnight",
         xp: 140,
-        ask: "Every subscription renews at 00:00, and each worker thinks the provider's limit belongs to it alone.",
+        ask: "Keep six workers inside one provider limit of twenty-five a second.",
         scenario: "Subscriptions were created with a renewal time of midnight, so the due list is nine thousand long at 00:00 and empty at 00:05. Each worker now obeys the provider's limit, on its own, in its own memory. Six workers at twenty-five a second each is a hundred and fifty a second at a provider that allows twenty-five.",
         numbers: [["Due at 00:00", "9,400"], ["Due at 00:05", "0"], ["Workers", "6"], ["Provider limit", "25 / s, total"], ["Each worker's limit", "25 / s"], ["Window the business allows", "4 h"]],
         constraint: "One limit, shared by every worker, kept somewhere all of them can see it.",
@@ -9980,7 +9998,7 @@ footer.foot a {
         scenario: "Each service writes to a file on the instance it happens to be running on. Instances are replaced several times a day, so by the time anyone asks about this morning's errors, a third of the evidence has been deleted by the scheduler.",
         numbers: [["Services", "6"], ["Instances", "18"], ["Bookings", "140 / min"], ["Failing", "2%"], ["Log lines", "4.1M / h"], ["Instances replaced daily", "~40"]],
         constraint: "Lines leave the instance as they are written. Searching them is not a thing the booking path waits for.",
-        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore"],
+        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore", "dlq"],
         checks: [
           {
             id: "front",
@@ -10126,11 +10144,11 @@ footer.foot a {
       {
         name: "Follow one booking",
         xp: 95,
-        ask: "Four million lines an hour, and no way to pick out the eleven that belong to the booking the customer is phoning about.",
+        ask: "Let somebody follow one booking across every service that touched it.",
         scenario: "The lines are all searchable and all unrelated. A booking calls one of your services, which calls another, which calls a payment company, an airline and a hotel supplier. Each step logs truthfully about itself and none of them agree on what to call the booking.",
         numbers: [["Lines per hour", "4.1M"], ["Lines for one booking", "11"], ["Services in the chain", "6"], ["Companies in the chain", "3"], ["Time to find one booking", "~40 min"], ["Bookings phoned in daily", "60"]],
         constraint: "The id is minted at the front door and every line carries it, the front door's own lines included.",
-        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore", "external"],
+        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore", "external", "dlq"],
         checks: [
           {
             id: "front",
@@ -10278,7 +10296,7 @@ footer.foot a {
         scenario: "Every alert you have is about machines: processor, memory, disk. All of them are quiet. The alarm that should exist is about bookings, and the obvious place to compute it is the search index, which is the component most likely to be ill at the same time as everything else.",
         numbers: [["Objective", "99.0% of bookings succeed"], ["Last 30 days", "98.0%"], ["Allowance for the month", "1,800 failures"], ["Spent by day 9", "3,600"], ["Alerts that fired", "0"], ["Machine alerts a week", "40"]],
         constraint: "The stream feeds more than one consumer. The thing that pages a person does not depend on the search index.",
-        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore", "external", "exchange"],
+        allowed: ["client", "gateway", "service", "db", "queue", "worker", "index", "objstore", "external", "exchange", "dlq"],
         checks: [
           {
             id: "front",
@@ -10639,7 +10657,7 @@ footer.foot a {
         scenario: "The orders team has a service and an empty database. Order reads are 420 a second and order writes are 55. You are not allowed a night of downtime, a shared table, or a transaction that spans both databases.",
         numbers: [["Order reads", "420 / s"], ["Order writes", "55 / s"], ["Rows to copy", "48M"], ["Lag budget", "2 s"], ["Downtime allowed", "none"], ["Teams involved", "2"]],
         constraint: "Writes stay in the old app. Neither service touches the other's database.",
-        allowed: ["client", "gateway", "service", "db", "queue", "worker"],
+        allowed: ["client", "gateway", "service", "db", "queue", "worker", "dlq"],
         checks: [
           {
             id: "front",
@@ -10765,7 +10783,7 @@ footer.foot a {
       {
         name: "Move the writes",
         xp: 160,
-        ask: "The new service owns orders, and the old app has to live with that.",
+        ask: "Move order writes to the new service, and keep the old app's seventy-three readers working.",
         scenario: "Order writes move to the new service. The old app still has seventy-three places that read order tables, twelve reports among them, and you are not deploying all of that in one go. Rolling back has to take minutes, not a night.",
         numbers: [["Order writes", "55 / s"], ["Old call sites", "73"], ["Reports", "12"], ["Cutover window", "none"], ["Rollback target", "under 5 min"], ["Dual-write period", "0"]],
         constraint: "One owner for order data. The old app asks the new service instead of reading its tables.",
@@ -11219,7 +11237,7 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 160,
-        ask: "Month-end arrived and card payments started timing out.",
+        ask: "Keep card payments working while finance runs month-end over the same tables.",
         scenario: "Finance runs forty reports over the money tables in the last three days of the month, at the same time as the nightly comparison scans a month of entries. The primary sits at eighty-five percent CPU and card payments time out. The provider has also moved to hourly files, and three days of them arrived at once after their outage.",
         numbers: [["Entries", "44,000 / day"], ["Month-end reports", "40"], ["Primary CPU", "85%"], ["Payment timeouts", "1.2%"], ["Files", "hourly"], ["Backlog after their outage", "72 files"]],
         constraint: "Reporting and reconciliation stay off the primary. Taking payments is what the primary is for.",
@@ -11736,7 +11754,7 @@ footer.foot a {
       {
         name: "The step that never answers",
         xp: 160,
-        ask: "A step that times out is not a step that failed.",
+        ask: "Handle a step that never answers, and be able to say where a stuck order got to.",
         scenario: "The courier now accepts a booking and sometimes never replies. Your step times out, the engine retries it, and eleven customers got three couriers each. Then the payment provider was down for forty minutes and 1,100 orders stopped mid-saga, with no way to say which step each one was waiting on.",
         numbers: [["Orders", "9,000 / day"], ["Courier timeouts", "0.9%"], ["Duplicate bookings", "11 last week"], ["Provider outage", "40 minutes"], ["Orders stuck mid-saga", "1,100"], ["Support can see", "nothing"]],
         constraint: "A retry of a step the provider already accepted must not do it twice. Every stuck order can be asked which step it is on.",
@@ -12002,7 +12020,7 @@ footer.foot a {
         scenario: "A CRM used by nine hundred agents. Every read goes through the service and every agent signs in, so no arrow on the diagram is wrong. The incident review asks which records the agent opened. Nothing in the system knows.",
         numbers: [["Agents", "900"], ["Record reads", "400 / s"], ["Customer records", "4.1 million"], ["Reads recorded", "0"], ["Records the account could reach", "4.1 million"], ["Answer given to customers", "“we cannot say”"]],
         constraint: "Every read of a customer record is written down, and not in the database it describes. A read must not fail because the recording did.",
-        allowed: ["client", "service", "db", "queue", "worker"],
+        allowed: ["client", "service", "db", "queue", "worker", "dlq"],
         checks: [
           {
             id: "serve",
@@ -12120,7 +12138,7 @@ footer.foot a {
         scenario: "The agent used search with an empty term, five hundred records at a time, a hundred and twenty times a day. Every request was ordinary. The per-minute rate limit on the API never came near firing, because nothing about this was fast.",
         numbers: [["Requests that tripped the rate limit", "0"], ["Records per request", "up to 500"], ["Requests per day by that account", "120"], ["Records a normal agent opens", "60 / day"], ["Records that account took", "60,000"], ["Days to notice", "35"]],
         constraint: "One place counts how many records an account has seen today, shared across every instance, and refuses past the limit.",
-        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker"],
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "dlq"],
         checks: [
           {
             id: "door",
@@ -12267,7 +12285,7 @@ footer.foot a {
         scenario: "The limit holds. An account taking three hundred records a day, every day, stays under it forever and the history of it sits in a database nobody opens. The review's last finding is that stopping the account took a deploy.",
         numbers: [["Daily limit", "2,000 records"], ["Normal agent", "60 / day"], ["The slow version", "300 / day"], ["Days under the limit", "forever"], ["People reading the access records", "0"], ["Time to stop an account", "one deploy"]],
         constraint: "Something reads the access records and raises what it finds. Stopping an account is a change to the thing the door already reads, not a release.",
-        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "external"],
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "door",
@@ -12538,7 +12556,7 @@ footer.foot a {
         scenario: "Four million listings from sixty thousand sellers. A browse page is SQL joining listings to sellers to stock, ordered and paged, and it takes 1.9 seconds. The card shows the title, the seller's rating and the units left, and three different services own those three things.",
         numbers: [["Listings", "4.1 million"], ["Sellers", "60,000"], ["Browse and search", "9,000 / s"], ["Browse now", "1,900 ms"], ["Browse target", "40 ms"], ["Staleness allowed on a card", "30 seconds"]],
         constraint: "A browse or a search touches one store. The databases stay the record of what each fact is.",
-        allowed: ["client", "service", "db", "queue", "worker", "index"],
+        allowed: ["client", "service", "db", "queue", "worker", "index", "dlq"],
         checks: [
           { id: "front", w: 2, label: "The app talks to a service.", test: function(g) {
             return g.edge("client", "service");
@@ -12670,7 +12688,7 @@ footer.foot a {
         scenario: "Two buyers press buy on the last unit three hundred milliseconds apart. Both see a confirmation, both are charged, and one of them gets an apology. Checkout reads the stock number, decides, and writes, and anything can happen in between.",
         numbers: [["Orders", "140,000 / day"], ["Peak", "90 / s"], ["Oversold last month", "240 items"], ["Checkout length", "up to 10 minutes"], ["Baskets abandoned", "68%"], ["Charge the card", "600 ms"]],
         constraint: "One component decides whether a unit is available, and nothing else writes stock. A unit is held while the buyer pays, and an abandoned hold comes back by itself.",
-        allowed: ["client", "service", "db", "queue", "worker", "index", "external"],
+        allowed: ["client", "service", "db", "queue", "worker", "index", "external", "dlq"],
         checks: [
           { id: "front", w: 2, label: "The app still talks to a service.", test: function(g) {
             return g.edge("client", "service");
@@ -12849,7 +12867,7 @@ footer.foot a {
       {
         name: "Two hundred units, forty thousand people",
         xp: 160,
-        ask: "A flash deal goes live at noon on one listing.",
+        ask: "Sell two hundred units to forty thousand people in eleven seconds, on one listing.",
         scenario: "A deal goes live at noon. One listing is read four hundred thousand times a minute, and forty thousand people press buy on two hundred units inside eleven seconds. The read model holds up. The stock service does not: every attempt reads and writes the same two rows, and buyers wait thirty seconds for a timeout.",
         numbers: [["Reads of one listing", "400,000 / min"], ["Buy attempts", "40,000 in 11 s"], ["Units", "200"], ["Attempts that can win", "0.5%"], ["Rows under contention", "2"], ["What losers see now", "a 30 s timeout"]],
         constraint: "The hot listing is served from something that can absorb it. Attempts are taken in order by one thing, and everybody gets an answer quickly, including the 99.5% who lose.",
@@ -13253,11 +13271,11 @@ footer.foot a {
       {
         name: "One file is the wrong file",
         xp: 110,
-        ask: "The master arrives from the studio as one 4K file, and one file is the wrong file for everybody.",
+        ask: "Give every device a file it can actually play, from the one master the studio sends.",
         scenario: "The master arrives from the studio as one 4K file. A phone on a train at 600 kbps buffers for two minutes and gives up; a television on fibre gets a picture built for a phone. Nothing in the system turns one file into the forty a player can choose between.",
         numbers: [["New titles", "90 / week"], ["Master file", "up to 180 GB"], ["Renditions per title", "40"], ["Transcode time", "3-14 hours"], ["Train connection", "600 kbps"], ["Television", "25 Mbps"]],
         constraint: "One upload becomes many files, built where nobody is waiting. The player is told what exists and picks for itself.",
-        allowed: ["client", "service", "db", "objstore", "cdn", "queue", "worker", "external"],
+        allowed: ["client", "service", "db", "objstore", "cdn", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "arrive",
@@ -13423,11 +13441,11 @@ footer.foot a {
       {
         name: "Where everyone got to",
         xp: 160,
-        ask: "Continue watching is the most used feature in the product, and it writes a hundred and twenty thousand times a second.",
+        ask: "Take a hundred and twenty thousand position writes a second off the catalogue database.",
         scenario: "Continue watching is the most used feature in the product. Every player reports its position every ten seconds, which at 1.2 million concurrent viewers is a hundred and twenty thousand writes a second into the same table the catalogue is in. Playback is fine; everything else on that database is not.",
         numbers: [["Concurrent viewers", "1.2 million"], ["Position report", "every 10 s"], ["Writes", "120,000 / s"], ["Catalogue writes", "12 / s"], ["Acceptable loss", "30 seconds of position"], ["Rows that matter", "one per viewer per title"]],
         constraint: "Position reports do not go near the catalogue database on the way in. Losing half a minute of somebody's position is acceptable; losing the catalogue is not.",
-        allowed: ["client", "service", "db", "objstore", "cdn", "cache", "queue", "worker", "external"],
+        allowed: ["client", "service", "db", "objstore", "cdn", "cache", "queue", "worker", "external", "dlq"],
         checks: [
           { id: "report", w: 2, label: "Players report position to a service.", test: function(g) {
             return g.edge("client", "service");
@@ -13690,7 +13708,7 @@ footer.foot a {
         name: "One answer to who you are",
         xp: 50,
         judgeWeight: 0.45,
-        ask: "Each has its own address and its own idea of a session, so a customer who moves between them signs in twice.",
+        ask: "Sign a customer in once, wherever they land, and stop the new service asking the monolith about every request.",
         scenario: "The monolith and the first new service are both live. Each has its own address and its own idea of a session, so a customer who moves between them signs in twice, and the new service asks the monolith to validate every request it gets.",
         numbers: [["Systems serving customers", "2"], ["Addresses on the internet", "2"], ["Sign-ins per visit", "up to 2"], ["Session checks into the monolith", "4,100 / s"], ["New service's uptime", "capped by the monolith's"], ["Months of this ahead", "18"]],
         constraint: "One front door. One place decides who the caller is, and neither system asks the other.",
@@ -13825,11 +13843,11 @@ footer.foot a {
       {
         name: "One page, two systems",
         xp: 110,
-        ask: "One screen needs data from both.",
+        ask: "Fill the account page from both systems without the slow one taking the page down.",
         scenario: "The account page shows invoices, which the monolith owns, and orders, which the new service owns. Today the new service fetches each invoice over HTTP while the customer waits, which is slow, and which fails the whole page whenever the monolith is slow.",
         numbers: [["Account page opens", "2,800 / s"], ["Invoice calls per open", "up to 30"], ["Monolith p99", "1,400 ms"], ["Account page p99", "6,200 ms"], ["Invoice changes", "40 / s"], ["Staleness allowed on the page", "60 seconds"]],
         constraint: "No synchronous call from one system into the other while a customer is waiting. Whoever needs the other's data keeps a copy and is told when it changes.",
-        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker"],
+        allowed: ["client", "gateway", "service", "db", "cache", "queue", "worker", "dlq"],
         checks: [
           {
             id: "door",
@@ -14277,7 +14295,7 @@ footer.foot a {
         scenario: "Checkout reads the count, shows the item as available, and takes it down after the payment clears. In between is a ten-minute form. On the November drop, four hundred people were inside that gap at once and 240 of them were sold a pair that was already gone.",
         numbers: [["Pairs in the drop", "800"], ["Checkouts started", "4,100"], ["Checkout form", "up to 10 min"], ["Oversold", "240"], ["Refunds and apologies", "£19,000"], ["Abandoned checkouts", "61%"]],
         constraint: "The stock moves in one short write at the start. Nothing is held open while the customer pays.",
-        allowed: ["client", "lb", "service", "db", "queue", "worker", "external"],
+        allowed: ["client", "lb", "service", "db", "queue", "worker", "external", "dlq"],
         checks: [
           {
             id: "front",
@@ -14411,11 +14429,11 @@ footer.foot a {
       {
         name: "One row, four thousand people",
         xp: 110,
-        ask: "The whole drop is one product, so every checkout wants the same row at the same second.",
+        ask: "Take four thousand attempts a second on one product without queueing inside the database.",
         scenario: "Four thousand attempts a second all update one row. The database serialises them, each one waits for the one before, and the queue inside the database grows faster than it drains. The row can take about eight hundred updates a second and the eight hundred pairs are gone in one of them.",
         numbers: [["Attempts", "4,100 / s"], ["Products in the drop", "1"], ["Updates that row can take", "~800 / s"], ["Pairs", "800"], ["Median wait at peak", "9 s"], ["Timeouts", "34%"]],
         constraint: "Most attempts are answered without touching the row. Whoever gets through is still recorded in the database.",
-        allowed: ["client", "lb", "service", "db", "queue", "worker", "external", "cache"],
+        allowed: ["client", "lb", "service", "db", "queue", "worker", "external", "cache", "dlq"],
         checks: [
           {
             id: "front",
@@ -14570,7 +14588,7 @@ footer.foot a {
       {
         name: "Somebody else's payment system",
         xp: 160,
-        ask: "The provider answers in two seconds, or in ninety, or not at all, and the customer is still holding the tab open.",
+        ask: "Deal with a charge that never answers, without shipping nothing or charging twice.",
         scenario: "A charge that fails has to put the pair back. A charge that times out might still have gone through, so putting the pair back is how you ship nothing and charge somebody anyway. About forty a drop end up in a state no automatic rule should decide.",
         numbers: [["Charges per drop", "800"], ["Median", "1.9 s"], ["99th", "91 s"], ["Timeouts", "2.4%"], ["Needing a person", "~40"], ["Hold window", "15 min"]],
         constraint: "No checkout request waits on the provider. A timeout releases nothing until somebody has asked the provider what happened.",
@@ -14847,7 +14865,7 @@ footer.foot a {
         name: "Fifteen minutes, not a day",
         xp: 50,
         judgeWeight: 0.45,
-        ask: "The only copy outside the region is last night's dump. Fifteen minutes is the number you have been given.",
+        ask: "Lose no more than fifteen minutes of notes if the region goes.",
         scenario: "If the region goes at four in the afternoon, 1,100 clinics lose everything written since two in the morning, including notes taken while the patient was still in the room. The dump also takes four hours to restore, which is a separate conversation nobody has had either.",
         numbers: [["Clinics", "1,100"], ["Notes written", "14,000 / day"], ["Dump taken", "02:00"], ["Worst case today", "up to 24 h lost"], ["What the business will accept", "15 min"], ["Restore from dump", "4 h"]],
         constraint: "A copy in the other region that is seconds behind, and the dump stays where it is.",
@@ -14966,7 +14984,7 @@ footer.foot a {
       {
         name: "The region holds more than rows",
         xp: 110,
-        ask: "Scanned letters, the search over notes and the session store are all in the region you are planning to lose.",
+        ask: "Get the scanned letters, the search and the sessions out of that region too.",
         scenario: "Fifteen minutes was agreed for the notes. Nobody asked about the nine million scanned referral letters, which exist nowhere else and are what a tribunal asks for. The search index is in that region too, and so is the cache holding everybody's session.",
         numbers: [["Letters", "9.4M"], ["Letters added", "6,000 / day"], ["Copies of each letter", "1"], ["Index documents", "31M"], ["Index rebuild", "2 h"], ["Cache holds", "sessions only"]],
         constraint: "Anything that cannot be rebuilt exists in two regions. Anything that can be rebuilt is not paid for twice.",
@@ -15110,7 +15128,7 @@ footer.foot a {
       {
         name: "Who says go",
         xp: 160,
-        ask: "The region is unreachable at 09:40 on a Tuesday. Moving the traffic is a decision, and it needs somewhere to move to.",
+        ask: "Have somewhere to move 1,100 clinics to, and somebody who decides when.",
         scenario: "There is a follower in the other region and a bucket beside it, and nothing running that could answer a request. Building a service tier there takes about forty minutes. When it is up, somebody has to decide to point 1,100 clinics at it, knowing that promoting the follower makes the old primary unusable as a source.",
         numbers: [["Detection to decision", "target 10 min"], ["Service tier from cold", "~40 min"], ["Replication lag", "1-3 s"], ["Clinics", "1,100"], ["Who may declare it", "nobody has said"], ["Times tested", "0"]],
         constraint: "One address for the clinics. Both regions running. Only one of them takes writes.",
@@ -15382,11 +15400,11 @@ footer.foot a {
         name: "One queue is not five readers",
         xp: 50,
         judgeWeight: 0.45,
-        ask: "Five teams were told to read the orders queue, and a queue hands each message to exactly one of them.",
+        ask: "Give all five teams every order, instead of a fifth each.",
         scenario: "Billing sees about a fifth of the orders. Picking sees a different fifth. Analytics has been building a weekly report on a fifth of the data since March and the number looked plausible, so nobody checked.",
         numbers: [["Consumers", "5"], ["Queues", "1"], ["Orders", "22,000 / day"], ["Share each team sees", "~20%"], ["Teams who noticed", "1"], ["Months like this", "9"]],
         constraint: "Every consumer sees every order. A consumer that falls behind does not slow the others down.",
-        allowed: ["client", "service", "db", "exchange", "queue", "worker"],
+        allowed: ["client", "service", "db", "exchange", "queue", "worker", "dlq"],
         checks: [
           {
             id: "write",
@@ -15522,7 +15540,7 @@ footer.foot a {
         scenario: "order-placed carries total as a whole number of pence, with the currency assumed. The business is opening in Ireland, so it has to become an amount and a currency. The partner is on a six-week release train and the loyalty service belongs to a team of one who is on leave until the end of the month.",
         numbers: [["Consumers", "5"], ["Can deploy with you", "3"], ["Cannot", "2"], ["Partner's release train", "6 weeks"], ["Events a day", "22,000"], ["Downtime available", "none"]],
         constraint: "The new shape is published. Nobody is forced to change on your date, and nobody maintains two publishers.",
-        allowed: ["client", "service", "db", "exchange", "queue", "worker"],
+        allowed: ["client", "service", "db", "exchange", "queue", "worker", "dlq"],
         checks: [
           {
             id: "write",
@@ -15674,7 +15692,7 @@ footer.foot a {
       {
         name: "Take the old shape away",
         xp: 160,
-        ask: "You want the translator gone, and nobody can tell you who is still reading the old shape.",
+        ask: "Get the translator out, once you can see who is still reading the old shape.",
         scenario: "It has been four months. Two teams say they have moved; one of them is the partner, who said the same about a different change last year. The queues keep four days of messages, so a consumer that breaks on Friday evening and is fixed on Monday has lost a weekend of orders.",
         numbers: [["Months of the translator", "4"], ["Teams who say they moved", "2"], ["Teams you can verify", "0"], ["Events a day", "22,000"], ["Queue retention", "4 days"], ["Replay window wanted", "30 days"]],
         constraint: "Every event is kept somewhere it can be sent again. A consumer that rejects one does not lose it.",
@@ -15963,7 +15981,7 @@ footer.foot a {
         name: "Searchable is not the same as kept",
         xp: 50,
         judgeWeight: 0.45,
-        ask: "Every line is indexed and every index is kept for fourteen months, for about four searches a week.",
+        ask: "Cut what the logs cost, and keep every line we have.",
         scenario: "The index is the single biggest line on the bill. The storage behind it costs roughly six times a bucket of the same size, and three per cent of searches ever reach back further than a fortnight. Nobody wants to throw the lines away, and nobody is asking to search them either.",
         numbers: [["Monthly bill", "£41,000"], ["Logging share", "61%"], ["Lines", "2.4B / month"], ["Index retention", "14 months"], ["Searches", "~4 / week"], ["Searches older than 14 days", "3%"]],
         constraint: "Everything is kept. Only a short window is searchable, and the searchable copy is built from the kept one.",
@@ -16111,7 +16129,7 @@ footer.foot a {
       {
         name: "The next line down",
         xp: 110,
-        ask: "With the logs halved, the biggest line is the database, because every fare estimate recomputes itself.",
+        ask: "Stop paying the primary to work out the same fare estimate over and over.",
         scenario: "Seventy-one per cent of reads are the same estimate for the same two squares of the map, worked out again for each one. The primary is sized for that, and it is the largest machine the provider rents. Map tiles and the app bundle come off your own instances at full egress price.",
         numbers: [["Bill after stage one", "£29,000"], ["Database share", "38%"], ["Reads", "9,400 / s"], ["Identical estimates", "71%"], ["Static bytes", "22 TB / month"], ["Primary", "largest they rent"]],
         constraint: "The primary takes writes and the reads it cannot avoid. Bytes that never change do not come off your instances.",
@@ -16271,7 +16289,7 @@ footer.foot a {
       {
         name: "The list finance sent",
         xp: 160,
-        ask: "Three things on the invoice have never been used. One of them is a saving and two of them are the next outage.",
+        ask: "Finance want three unused things off the invoice. Work out which one can actually go.",
         scenario: "Finance has sent a list: the failover copy, which has never been failed over to; the dead-letter queue, which nobody has opened since July; and the address lookup company, who charge 0.4p a call and get called four times a ride. They would like all three gone by the end of the quarter.",
         numbers: [["Bill now", "£24,000"], ["Rides", "61,000 / day"], ["Lookups", "4 per ride"], ["Rate", "0.4p per call"], ["Distinct addresses a day", "~9%"], ["Failovers used", "0"]],
         constraint: "The lookups are paid for once each. Nothing that exists for a bad day is removed because the bad day has not come.",
@@ -20706,7 +20724,7 @@ footer.foot a {
     if (!missed.length && !broke.length) {
       return '<p class="note">Every requirement met and no traps broken.</p>';
     }
-    return '<p class="grp">Still missing</p><ul class="checks">' + broke.map((t) => '<li class="avoid broke"><span class="dot">×</span><span>' + esc(t.label) + (t.detail ? '<span class="near">' + esc(t.detail) + "</span>" : "") + "</span></li>").join("") + missed.map((r) => '<li><span class="dot"></span><span>' + esc(r.label) + (r.why ? '<span class="why">' + esc(r.why) + "</span>" : "") + rowLink(r.link) + "</span></li>").join("") + "</ul>" + footHTML(read);
+    return '<p class="grp">Still missing</p><ul class="checks">' + broke.map((t) => '<li class="avoid broke"><span class="dot">×</span><span>' + esc(t.label) + (t.detail ? '<span class="near">' + esc(t.detail) + "</span>" : "") + "</span></li>").join("") + missed.map((r) => '<li><span class="dot"></span><span>' + esc(r.label) + (r.near ? '<span class="near">' + esc(r.near) + "</span>" : "") + (r.why ? '<span class="why">' + esc(r.why) + "</span>" : "") + rowLink(r.link) + "</span></li>").join("") + "</ul>" + footHTML(read);
   }
 
   // src/app/studio/canvas.html
