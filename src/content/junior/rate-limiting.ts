@@ -22,7 +22,7 @@ export const rateLimiting: Challenge = {
     allowed:["client","service","db"],
     checks:[
       {id:"svc",w:2,label:"A service.",test:function(g){return g.has("service");}},
-      {id:"one",w:2,label:"Exactly one instance.",why:"With one process, a counter in memory is consistent and free.",
+      {id:"one",w:2,label:"Exactly one instance.",why:"With one process, a counter in memory is consistent and free.",link:{label:"Throttling",href:MS+"throttling"},
         test:function(g){return g.count("service")===1;}},
       {id:"in",w:2,label:"The caller reaches the service.",test:function(g){return g.edge("client","service");}},
       {id:"data",w:2,label:"Something serves the request.",test:function(g){return g.edge("service","db");}}
@@ -51,11 +51,12 @@ export const rateLimiting: Challenge = {
     allowed:["client", "lb", "service", "cache", "db", "replica"],
     checks:[
       {id:"lb",w:2,label:"A load balancer fronts the instances.",test:function(g){return g.has("lb");}},
-      {id:"multi",w:2,label:"More than one instance is drawn.",why:"With one box the coordination problem is invisible.",
+      {id:"multi",w:2,label:"More than one instance is drawn.",why:"With one box the coordination problem is invisible.",link:{label:"Redis: INCR",href:"https://redis.io/docs/latest/commands/incr/"},
         test:function(g){return g.count("service")>=2;}},
       {id:"shared",w:2,label:"A shared counter store exists.",test:function(g){return g.has("cache");}},
       {id:"everyone",w:2,label:"Every instance consults it, not just some of them.",
         why:"An instance that skips the check enforces nothing, and the real limit becomes the limit times the number of instances that skip it.",
+        link:{label:"Redis: INCR",href:"https://redis.io/docs/latest/commands/incr/"},
         test:function(g){return g.everyOf("service",function(id){return g.anyLink(id,"cache");});},
         near:function(g){
           const all=g.blocks.filter(function(b){return b.type==="service";});
@@ -63,7 +64,7 @@ export const rateLimiting: Challenge = {
           return all.length&&on.length<all.length?on.length+" of "+all.length+" instances reach the counter. The rest enforce nothing.":"";}},
       {id:"viaLb",w:2,label:"Traffic reaches instances only through the balancer.",
         test:function(g){return g.onlyVia("client","service","lb");}},
-      {id:"reject",w:2,label:"A 429 goes back to the client.",why:"A limiter that drops requests silently teaches the client nothing, so it retries.",
+      {id:"reject",w:2,label:"A 429 goes back to the client.",why:"A limiter that drops requests silently teaches the client nothing, so it retries.",link:{label:"429 Too Many Requests",href:MDN+"HTTP/Reference/Status/429"},
         test:function(g){return g.edge("service","client","429 + Retry-After");}},
       {id:"serve",w:1,label:"Something serves the allowed requests.",test:function(g){return g.has("db")||g.has("replica");}}
     ],
@@ -99,12 +100,14 @@ export const rateLimiting: Challenge = {
     checks:[
       {id:"gw",w:2,label:"One component in front of the services makes the decision.",
         why:"A rule written in three codebases is three rules. Put it somewhere there is only one of it.",
+        link:{label:"Gateway Routing",href:MS+"gateway-routing"},
         test:function(g){return g.has("gateway");}},
       {id:"count",w:2,label:"That component reads the shared counter.",
         test:function(g){return g.edge("gateway","cache");},
         near:function(g){return g.has("gateway")?"The front door is drawn and it cannot see the counter.":"";}},
       {id:"via",w:2,label:"Nothing reaches a service except through it.",
         why:"A path around the limiter means there is no limiter.",
+        link:{label:"Gateway Routing",href:MS+"gateway-routing"},
         test:function(g){return g.onlyVia("client","service","gateway");}},
       {id:"reject",w:2,label:"The rejection goes back to the caller.",
         test:function(g){return g.edge("gateway","client","429 + Retry-After")||g.edge("service","client","429 + Retry-After");}},

@@ -52,10 +52,10 @@ export const shortLinks: Challenge = {
     allowed:["client", "service", "cache", "db"],
     checks:[
       {id:"keep",w:1,label:"The service and database are still there.",test:function(g){return g.has("service")&&g.has("db");}},
-      {id:"cacheread",w:2,label:"The service reads a cache.",why:"900 codes absorb every click. That dataset belongs in memory.",
+      {id:"cacheread",w:2,label:"The service reads a cache.",why:"900 codes absorb every click. That dataset belongs in memory.",link:{label:"Cache-Aside",href:MS+"cache-aside"},
         test:function(g){return g.edge("service","cache");},
         near:function(g){return g.has("cache")?"The cache is on the canvas but nothing reads from it.":"";}},
-      {id:"miss",w:2,label:"A miss still reaches the database.",why:"A cache with no link to the database can never be filled.",
+      {id:"miss",w:2,label:"A miss still reaches the database.",why:"A cache with no link to the database can never be filled.",link:{label:"Cache-Aside",href:MS+"cache-aside"},
         test:function(g){return g.edge("service","db");}},
       {id:"order",w:2,label:"Nothing reaches the database except through the service.",why:"A client with its own line to the database is a different system.",
         test:function(g){return g.onlyVia("client","db","service");}}
@@ -100,11 +100,13 @@ export const shortLinks: Challenge = {
     checks:[
       {id:"cache",w:2,label:"The cache is still there.",
         why:"Deleting the cache does fix the staleness. It also puts 40,000 clicks a day back on the database.",
+        link:{label:"Caching strategies",href:AWS+"caching-challenges-and-strategies/"},
         test:function(g){return g.has("cache");}},
       {id:"read",w:2,label:"Clicks still read the cache first.",test:function(g){return g.edge("service","cache");}},
       {id:"write",w:2,label:"The edit is written to the database.",test:function(g){return g.edge("service","db","writes");}},
       {id:"inv",w:2,label:"Editing a link clears the cached copy.",
         why:"This single link is the whole fix. Without it the cache is a copy nobody can correct.",
+        link:{label:"Caching guidance",href:MSB+"caching"},
         test:function(g){return g.edge("service","cache","invalidate");},
         near:function(g){return g.edge("service","db","writes")?"The write happens, and nothing tells the cache about it.":
           "Nothing on the canvas clears the cached copy when a link changes.";}},

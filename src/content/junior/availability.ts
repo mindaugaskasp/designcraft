@@ -50,12 +50,13 @@ export const availability: Challenge = {
     allowed:["client", "lb", "service", "cache", "db"],
     checks:[
       {id:"lb",w:2,label:"A load balancer fronts the app tier.",test:function(g){return g.has("lb");}},
-      {id:"two",w:2,label:"More than one instance.",why:"One instance is one outage, and one deploy is downtime.",
+      {id:"two",w:2,label:"More than one instance.",why:"One instance is one outage, and one deploy is downtime.",link:{label:"Load balancing in the datacenter",href:SRE+"load-balancing-datacenter/"},
         test:function(g){return g.count("service")>=2;}},
       {id:"viaLb",w:2,label:"Traffic reaches instances only through the balancer.",
         test:function(g){return g.onlyVia("client","service","lb");}},
       {id:"shared",w:2,label:"Every instance reads session state from one store outside them.",
         why:"A session in process memory belongs to one instance. Restart it and those users are signed out; lose it and they go with it. A cache or the database both qualify, so long as every instance reads the same one.",
+        link:{label:"Twelve-Factor: Processes",href:"https://12factor.net/processes"},
         test:function(g){return g.edgeCount("service","cache")>=2||g.edgeCount("service","db")>=2;},
         near:function(g){
           if(g.has("cache")&&g.edgeCount("service","cache")===1)return "The cache is there, but only one instance reads it.";
@@ -100,9 +101,11 @@ export const availability: Challenge = {
         test:function(g){return g.has("lb")&&g.count("service")>=2;}},
       {id:"replica",w:2,label:"A second copy of the database exists.",
         why:"You cannot fail over to a backup file. You can fail over to a running follower.",
+        link:{label:"High availability",href:PG+"high-availability.html"},
         test:function(g){return g.has("standby")||g.has("replica");}},
       {id:"repl",w:2,label:"Replication from the primary into it is drawn.",
         why:"That arrow is the difference between a second live copy and a spare machine.",
+        link:{label:"High availability",href:PG+"high-availability.html"},
         test:function(g){return g.edge("db","standby")||g.edge("db","replica");},
         near:function(g){return (g.has("standby")||g.has("replica"))?"The follower is on the canvas with nothing flowing into it.":"";}},
       {id:"writes",w:2,label:"Writes still go to the primary.",test:function(g){return g.edge("service","db","writes");}},

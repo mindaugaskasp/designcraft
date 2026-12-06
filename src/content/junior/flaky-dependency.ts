@@ -1,6 +1,8 @@
 import type {Challenge} from "../../model/types.ts";
 import {AWS, MS} from "../links.ts";
 
+const OWASP = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
+
 export const flakyDependency: Challenge = {
   id:"flaky-dependency",title:"When someone else's API breaks",tags:["timeouts","circuit breaker","fallback"],
   blurb:"Calling their API during checkout is fine at 2 a minute. At 40 a second it takes your site down.",
@@ -24,7 +26,7 @@ export const flakyDependency: Challenge = {
       {id:"svc",w:2,label:"A checkout service.",test:function(g){return g.has("service");}},
       {id:"call",w:2,label:"It calls the rates provider.",test:function(g){return g.edge("service","external");}},
       {id:"order",w:2,label:"The order is written.",test:function(g){return g.edge("service","db");}},
-      {id:"nokey",w:2,label:"The client does not call the provider itself.",why:"Your API key would be sitting in the browser.",
+      {id:"nokey",w:2,label:"The client does not call the provider itself.",why:"Your API key would be sitting in the browser.",link:{label:"API Security Top 10",href:OWASP},
         test:function(g){return !g.edge("client","external");}}
     ],
     review:[{q:"Two a minute, 180 ms. What is the one thing to add?",options:[
@@ -52,14 +54,16 @@ export const flakyDependency: Challenge = {
     allowed:["client", "service", "cache", "external", "db", "worker"],
     checks:[
       {id:"cache",w:2,label:"A cache holds the last good rates.",test:function(g){return g.has("cache");}},
-      {id:"readfirst",w:2,label:"Checkout reads the cache.",why:"A rate from yesterday beats a page that never loads.",
+      {id:"readfirst",w:2,label:"Checkout reads the cache.",why:"A rate from yesterday beats a page that never loads.",link:{label:"Cache-Aside",href:MS+"cache-aside"},
         test:function(g){return g.edge("service","cache");}},
       {id:"fill",w:2,label:"The rate the provider returns is written into the cache.",
         why:"A cache nothing writes to is empty, and an empty cache is no fallback at all.",
+        link:{label:"Cache-Aside",href:MS+"cache-aside"},
         test:function(g){return g.edge("service","cache","writes")||g.edge("worker","cache","writes");},
         near:function(g){return g.has("cache")?"Nothing puts the provider's answer into the cache.":"";}},
       {id:"call",w:2,label:"Something still calls the provider.",
         why:"Two answers work. Checkout calls it and serves the cached rate when the call fails, or a worker refreshes the cache on a timer and checkout never calls it at all.",
+        link:{label:"Circuit Breaker",href:MS+"circuit-breaker"},
         test:function(g){return g.edge("service","external")||g.edge("worker","external");}},
       {id:"answer",w:1,label:"The provider's answer comes back and is kept.",
         test:function(g){return g.edge("external","service")||g.edge("external","worker")||g.edge("worker","cache");}},
@@ -100,6 +104,7 @@ export const flakyDependency: Challenge = {
     checks:[
       {id:"nocall",w:2,label:"Checkout no longer calls the provider itself.",
         why:"If checkout cannot tell whether the answer is right, checkout should not be waiting for it.",
+        link:{label:"Caching strategies",href:AWS+"caching-challenges-and-strategies/"},
         test:function(g){return !g.edge("service","external");},
         near:function(g){return g.edge("service","external")?"Checkout still makes the call, so it can still be handed a bad answer mid-request.":"";}},
       {id:"worker",w:2,label:"Something refreshes the rate away from the request path.",
@@ -107,6 +112,7 @@ export const flakyDependency: Challenge = {
         near:function(g){return g.has("worker")?"The refresher is drawn and it never calls the provider.":"";}},
       {id:"writes",w:2,label:"It writes the accepted value into the cache.",
         why:"This is where the value gets checked before anyone uses it. A zero never has to reach checkout.",
+        link:{label:"Caching strategies",href:AWS+"caching-challenges-and-strategies/"},
         test:function(g){return g.edge("worker","cache");}},
       {id:"reads",w:2,label:"Checkout reads the rate from the cache.",test:function(g){return g.edge("service","cache");}},
       {id:"order",w:1,label:"The order is still written.",test:function(g){return g.edge("service","db");}}

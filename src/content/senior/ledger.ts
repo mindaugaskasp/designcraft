@@ -29,6 +29,7 @@ export const ledger: Challenge = {
         near:function(g){return g.count("service")===1?"One service still does everything. Where is the one that owns the money?":"";}},
       {id:"single",w:2,label:"Exactly one block writes them.",
         why:"Three writers is three sets of rules about what a row means. That is the four thousand euros.",
+        link:{label:"Event Sourcing",href:"https://martinfowler.com/eaaDev/EventSourcing.html"},
         test:function(g){return g.edges.filter(function(e){
           return g.type(e.from)==="service"&&g.type(e.to)==="db"&&e.label==="writes";}).length===1;},
         near:function(g){const n=g.edges.filter(function(e){
@@ -84,10 +85,12 @@ export const ledger: Challenge = {
         test:function(g){return g.has("objstore")&&g.edge("external","objstore");}},
       {id:"recon",w:2,label:"A job compares the file against your entries.",
         why:"Numbers nobody checks against an outside source are a claim, not a fact.",
+        link:{label:"Accounting for developers",href:"https://www.moderntreasury.com/journal/accounting-for-developers-part-i"},
         test:function(g){return g.edge("worker","objstore","reads")&&g.edge("worker","db","reads");},
         near:function(g){return g.has("worker")?"The worker is drawn. It has to read both the file and the entries to compare them.":"";}},
       {id:"proj",w:2,label:"A worker keeps a running balance up to date.",
         why:"Thirty balance queries a second cannot each add up 44,000 entries.",
+        link:{label:"Materialized View",href:MS+"materialized-view"},
         test:function(g){return g.edge("worker","db","writes");}},
       {id:"flag",w:1,label:"Mismatches go somewhere a person works through.",
         test:function(g){return g.link("worker","dlq")||g.link("queue","dlq");}}
@@ -146,6 +149,7 @@ export const ledger: Challenge = {
         test:function(g){return g.edge("worker","replica","reads")&&g.edge("worker","objstore","reads");}},
       {id:"queue",w:2,label:"The files are worked through a queue.",
         why:"Seventy-two files arriving at once is a burst. A queue turns it into a line.",
+        link:{label:"Queue-based load levelling",href:MS+"queue-based-load-leveling"},
         test:function(g){return g.has("queue")&&g.link("queue","worker");}},
       {id:"proj",w:1,label:"The running balance is still kept up to date.",test:function(g){return g.edge("worker","db","writes");}},
       {id:"flag",w:1,label:"Mismatches still go somewhere a person works through.",

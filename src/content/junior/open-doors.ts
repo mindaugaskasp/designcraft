@@ -1,5 +1,5 @@
 import type {Challenge} from "../../model/types.ts";
-import {MS} from "../links.ts";
+import {MS, PG} from "../links.ts";
 
 const OWASP = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
 const SECRETS = "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html";
@@ -38,6 +38,7 @@ export const openDoors: Challenge = {
       {id:"write",w:2,label:"The service writes the bookings.",test:function(g){return g.edge("service","db","writes");}},
       {id:"sms",w:2,label:"The service holds the provider key and makes the call.",
         why:"The key moves from a file half a million people can download to one process you can change in a deploy.",
+        link:{label:"Secrets management",href:SECRETS},
         test:function(g){return g.edge("service","external","sends");}},
       {id:"answer",w:1,label:"The app gets an answer.",test:function(g){return g.edge("service","client");}}
     ],
@@ -80,10 +81,12 @@ export const openDoors: Challenge = {
       {id:"front",w:2,label:"Customers come in through one front door.",test:function(g){return g.edge("client","gateway");}},
       {id:"fan",w:2,label:"That door reaches both the customer service and the admin one.",
         why:"Two services is fine. Two addresses on the internet is two of everything: patching, certificates, authentication, and somewhere for a mistake to hide.",
+        link:{label:"Gateway routing",href:MS+"gateway-routing"},
         test:function(g){return g.count("service")>=2&&g.edgeCount("gateway","service")>=2;},
         near:function(g){return g.count("service")<2?"The admin tool is a second service. Draw it.":"";}},
       {id:"partner",w:2,label:"The partner comes in through the same door as everyone else.",
         why:"Then their access is a rule you can read, change and switch off, rather than a password in somebody's email.",
+        link:{label:"API Security Top 10",href:OWASP},
         test:function(g){return g.edge("external","gateway");}},
       {id:"read",w:2,label:"Services read the database.",test:function(g){return g.edge("service","db","reads");}},
       {id:"write",w:2,label:"Services write the database.",test:function(g){return g.edge("service","db","writes");}},
@@ -139,9 +142,11 @@ export const openDoors: Challenge = {
       {id:"write",w:2,label:"The services still own the writes.",test:function(g){return g.edge("service","db","writes");}},
       {id:"follower",w:2,label:"A follower of the primary exists.",
         why:"It is what gives the reminder job somewhere to read that is not the machine taking bookings.",
+        link:{label:"High availability",href:PG+"high-availability.html"},
         test:function(g){return g.edge("db","replica","replicates");}},
       {id:"wread",w:2,label:"The reminder job reads the follower.",
         why:"Reading a follower is a smaller permission than reading the primary, and it keeps six thousand scans off the machine customers are booking on.",
+        link:{label:"API Security Top 10",href:OWASP},
         test:function(g){return g.edge("worker","replica","reads");},
         near:function(g){return g.edge("worker","db","reads")?"The job reads the primary. It only needs a copy, and a copy is the smaller key.":"";}},
       {id:"queued",w:2,label:"Reminders are queued rather than sent from the request.",

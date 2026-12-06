@@ -3053,6 +3053,7 @@ footer.foot a {
             w: 2,
             label: "The service reads a cache.",
             why: "900 codes absorb every click. That dataset belongs in memory.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "cache");
             },
@@ -3065,6 +3066,7 @@ footer.foot a {
             w: 2,
             label: "A miss still reaches the database.",
             why: "A cache with no link to the database can never be filled.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "db");
             }
@@ -3143,6 +3145,7 @@ footer.foot a {
             w: 2,
             label: "The cache is still there.",
             why: "Deleting the cache does fix the staleness. It also puts 40,000 clicks a day back on the database.",
+            link: { label: "Caching strategies", href: AWS + "caching-challenges-and-strategies/" },
             test: function(g) {
               return g.has("cache");
             }
@@ -3158,6 +3161,7 @@ footer.foot a {
             w: 2,
             label: "Editing a link clears the cached copy.",
             why: "This single link is the whole fix. Without it the cache is a copy nobody can correct.",
+            link: { label: "Caching guidance", href: MSB + "caching" },
             test: function(g) {
               return g.edge("service", "cache", "invalidate");
             },
@@ -3337,6 +3341,7 @@ footer.foot a {
             w: 2,
             label: "More than one instance.",
             why: "One instance is one outage, and one deploy is downtime.",
+            link: { label: "Load balancing in the datacenter", href: SRE + "load-balancing-datacenter/" },
             test: function(g) {
               return g.count("service") >= 2;
             }
@@ -3354,6 +3359,7 @@ footer.foot a {
             w: 2,
             label: "Every instance reads session state from one store outside them.",
             why: "A session in process memory belongs to one instance. Restart it and those users are signed out; lose it and they go with it. A cache or the database both qualify, so long as every instance reads the same one.",
+            link: { label: "Twelve-Factor: Processes", href: "https://12factor.net/processes" },
             test: function(g) {
               return g.edgeCount("service", "cache") >= 2 || g.edgeCount("service", "db") >= 2;
             },
@@ -3430,6 +3436,7 @@ footer.foot a {
             w: 2,
             label: "A second copy of the database exists.",
             why: "You cannot fail over to a backup file. You can fail over to a running follower.",
+            link: { label: "High availability", href: PG + "high-availability.html" },
             test: function(g) {
               return g.has("standby") || g.has("replica");
             }
@@ -3439,6 +3446,7 @@ footer.foot a {
             w: 2,
             label: "Replication from the primary into it is drawn.",
             why: "That arrow is the difference between a second live copy and a spare machine.",
+            link: { label: "High availability", href: PG + "high-availability.html" },
             test: function(g) {
               return g.edge("db", "standby") || g.edge("db", "replica");
             },
@@ -3655,6 +3663,7 @@ footer.foot a {
             w: 1,
             label: "A read replica, so cache misses do not all land on the primary.",
             why: "Optional. A cache with a high hit ratio and a correctly indexed primary is also a defensible answer at 90 req/s.",
+            link: { label: "Hot standby", href: PG + "hot-standby.html" },
             test: function(g) {
               return g.has("replica");
             }
@@ -3664,6 +3673,7 @@ footer.foot a {
             w: 2,
             label: "If you drew a replica, reads actually use it.",
             why: "A replica nothing reads from is a second database you pay for and never query.",
+            link: { label: "CQRS", href: MS + "cqrs" },
             test: function(g) {
               return !g.has("replica") || g.edge("service", "replica");
             }
@@ -3676,6 +3686,7 @@ footer.foot a {
             w: 2,
             label: "A write invalidates the cached product.",
             why: "That link is the 30-second guarantee. A TTL alone cannot make it.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "cache", "invalidate");
             },
@@ -3751,6 +3762,7 @@ footer.foot a {
             w: 2,
             label: "The refill after a write reads the primary, not the replica.",
             why: "The only copy guaranteed to have the new price is the one it was written to.",
+            link: { label: "Caching strategies", href: AWS + "caching-challenges-and-strategies/" },
             test: function(g) {
               return g.edge("service", "db", "reads");
             },
@@ -3766,6 +3778,7 @@ footer.foot a {
             w: 1,
             label: "The replica is still carrying the ordinary read load.",
             why: "It was not the problem. It is still the reason the primary has headroom.",
+            link: { label: "Hot standby", href: PG + "hot-standby.html" },
             test: function(g) {
               return g.has("replica") && g.edge("service", "replica");
             }
@@ -3976,6 +3989,7 @@ footer.foot a {
             w: 2,
             label: "Every route to the provider passes through the queue.",
             why: "The request path never waits on a third party again.",
+            link: { label: "Queue-Based Load Leveling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.onlyVia("service", "external", "queue");
             }
@@ -4047,6 +4061,7 @@ footer.foot a {
             w: 2,
             label: "A job that keeps failing leaves the main queue.",
             why: "One bad job at the front of the queue stops every job behind it. It has to be able to step aside.",
+            link: { label: "Queue backlogs", href: AWS + "avoiding-insurmountable-queue-backlogs/" },
             test: function(g) {
               return g.link("queue", "dlq") || g.edge("worker", "dlq");
             },
@@ -4059,6 +4074,7 @@ footer.foot a {
             w: 2,
             label: "Those jobs can be put back once the provider recovers.",
             why: "A dead-letter queue with no way out is a folder of emails nobody ever sends.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.edge("dlq", "queue") || g.edge("dlq", "worker") || g.edge("dlq", "service");
             },
@@ -4219,6 +4235,7 @@ footer.foot a {
             w: 2,
             label: "Object storage holds the bytes.",
             why: "Even at twenty a day. Bytes in a database row is the one choice that is painful to reverse.",
+            link: { label: "Static Content Hosting", href: MS + "static-content-hosting" },
             test: function(g) {
               return g.has("objstore");
             }
@@ -4273,6 +4290,7 @@ footer.foot a {
             w: 2,
             label: "The client uploads straight to object storage.",
             why: "8 MB bodies never enter your application memory or bandwidth.",
+            link: { label: "Valet Key", href: MS + "valet-key" },
             test: function(g) {
               return g.edge("client", "objstore");
             },
@@ -4302,6 +4320,7 @@ footer.foot a {
             w: 2,
             label: "Pages load the photo from the CDN.",
             why: "2.1M daily reads of immutable files is what an edge cache is for.",
+            link: { label: "Static Content Hosting", href: MS + "static-content-hosting" },
             test: function(g) {
               return g.edge("cdn", "client") || g.edge("client", "cdn");
             }
@@ -4346,10 +4365,10 @@ footer.foot a {
       {
         name: "Keep it running",
         xp: 95,
-        ask: "The CDN moved to per-gigabyte billing and the bill went up fourfold.",
-        scenario: "Your CDN moved to per-gigabyte egress billing. The gallery shows 60 thumbnails a page and every one of them is the full 8 MB original, scaled down in the browser. Nobody noticed while egress was flat-rate.",
+        ask: "Bring the CDN bill back down. Every thumbnail we serve is a full 8 MB original.",
+        scenario: "Your CDN moved to per-gigabyte egress billing and the bill went up fourfold. The gallery shows 60 thumbnails a page, each one shrunk to 320 px by the browser after the full original has crossed the wire. Nobody noticed while egress was flat-rate.",
         numbers: [["Originals", "8 MB average"], ["Thumbnail shown at", "320 px"], ["Gallery views", "410,000 / day"], ["Egress now", "41 TB / month"], ["Egress if resized", "1.2 TB / month"], ["New rate", "per GB"]],
-        constraint: "Keep direct uploads and keep the CDN. The original must still be kept.",
+        constraint: "Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
         allowed: ["client", "service", "objstore", "db", "cdn", "queue", "worker"],
         checks: [
           {
@@ -4365,6 +4384,7 @@ footer.foot a {
             w: 2,
             label: "Something resizes the image after it lands.",
             why: "Resizing is slow and bursty. It does not belong in the upload request, and the upload no longer goes through you anyway.",
+            link: { label: "Queue-Based Load Leveling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.has("worker");
             }
@@ -4374,6 +4394,7 @@ footer.foot a {
             w: 2,
             label: "The upload itself starts that work.",
             why: "The client may close the tab the moment the PUT finishes. Something on your side has to notice the object arrived.",
+            link: { label: "Publisher-Subscriber", href: MS + "publisher-subscriber" },
             test: function(g) {
               return g.edge("objstore", "queue") || g.edge("objstore", "worker") || g.edge("objstore", "service");
             },
@@ -4587,6 +4608,7 @@ footer.foot a {
             w: 2,
             label: "The services are still there.",
             why: "This is a new front door, not a rewrite.",
+            link: { label: "Gateway Routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.count("service") >= 4;
             }
@@ -4607,6 +4629,7 @@ footer.foot a {
             w: 2,
             label: "The client no longer calls services directly.",
             why: "That is the whole change. One mobile round trip instead of fourteen.",
+            link: { label: "Gateway Aggregation", href: MS + "gateway-aggregation" },
             test: function(g) {
               return g.onlyVia("client", "service", "gateway");
             }
@@ -4616,6 +4639,7 @@ footer.foot a {
             w: 1,
             label: "A short cache on the composed response.",
             why: "The same screen for the same user a second later is the same bytes.",
+            link: { label: "Caching guidance", href: MSB + "caching" },
             test: function(g) {
               return g.edge("gateway", "cache");
             }
@@ -4671,6 +4695,7 @@ footer.foot a {
             w: 2,
             label: "All four services are still called.",
             why: "The screen still needs that data. Deleting a section is not a speed fix.",
+            link: { label: "Backends for Frontends", href: MS + "backends-for-frontends" },
             test: function(g) {
               return g.count("service") >= 4 && g.edgeCount("gateway", "service") >= 4;
             }
@@ -4688,6 +4713,7 @@ footer.foot a {
             w: 2,
             label: "A cached copy of the slow section exists.",
             why: "A rating that is an hour old is worth more than a screen that takes eight seconds.",
+            link: { label: "Understanding latency", href: MDN + "Performance/Guides/Understanding_latency" },
             test: function(g) {
               return g.has("cache");
             }
@@ -4894,6 +4920,7 @@ footer.foot a {
             w: 2,
             label: "The service increments there, not in the database.",
             why: "An increment in memory costs microseconds and takes no row lock.",
+            link: { label: "Concurrency control", href: PG + "mvcc.html" },
             test: function(g) {
               return g.edge("service", "cache", "writes");
             },
@@ -4912,6 +4939,7 @@ footer.foot a {
             w: 2,
             label: "The drain writes the aggregate to the database.",
             why: "One flush per article every few seconds instead of one write per view.",
+            link: { label: "Materialized View", href: MS + "materialized-view" },
             test: function(g) {
               return g.edge("worker", "db", "writes");
             }
@@ -4972,6 +5000,7 @@ footer.foot a {
             w: 2,
             label: "The page still increments the memory store.",
             why: "Nothing was wrong with the fast path. Do not rebuild it to satisfy finance.",
+            link: { label: "Redis documentation", href: "https://redis.io/docs/latest/" },
             test: function(g) {
               return g.edge("service", "cache");
             }
@@ -4981,6 +5010,7 @@ footer.foot a {
             w: 2,
             label: "Views are also recorded somewhere durable before they are counted.",
             why: "You cannot check a number whose inputs were never written down.",
+            link: { label: "Event Sourcing", href: MS + "event-sourcing" },
             test: function(g) {
               return g.has("queue") && g.edge("service", "queue");
             },
@@ -5203,6 +5233,7 @@ footer.foot a {
             w: 2,
             label: "The request returns immediately with a job id.",
             why: "Accepting the work and doing the work are two different jobs.",
+            link: { label: "Async Request-Reply", href: MS + "async-request-reply" },
             test: function(g) {
               return g.edgeIn("service", "client", ["returns", "job status"]);
             },
@@ -5215,6 +5246,7 @@ footer.foot a {
             w: 2,
             label: "The client can ask whether the job is done.",
             why: "You handed back an id. Something has to answer questions about it, or the id is useless.",
+            link: { label: "303 See Other", href: MDN + "HTTP/Reference/Status/303" },
             test: function(g) {
               return g.edgeIn("client", "service", ["polls", "job status"]);
             },
@@ -5227,6 +5259,7 @@ footer.foot a {
             w: 2,
             label: "Job status is written where the service can read it.",
             why: "The worker knows the job finished. The service answers the poll. They need somewhere in common.",
+            link: { label: "Async Request-Reply", href: MS + "async-request-reply" },
             test: function(g) {
               const w = g.edge("worker", "cache") || g.edge("worker", "db");
               const r = g.edge("service", "cache") || g.edge("service", "db");
@@ -5242,6 +5275,7 @@ footer.foot a {
             w: 2,
             label: "The worker writes the file to object storage.",
             why: "Ninety megabytes does not belong in a response body or a database row.",
+            link: { label: "Static Content Hosting", href: MS + "static-content-hosting" },
             test: function(g) {
               return g.edge("worker", "objstore");
             }
@@ -5254,6 +5288,7 @@ footer.foot a {
             w: 1,
             label: "Nothing builds the file inside the request.",
             why: "If the service can reach the file without the queue, you still have a four-minute request.",
+            link: { label: "Queue-Based Load Leveling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.onlyVia("service", "objstore", "queue");
             }
@@ -5263,6 +5298,7 @@ footer.foot a {
             w: 2,
             label: "The four-minute scan does not run on the write primary.",
             why: "A four-minute scan on the primary slows down every customer write while it runs.",
+            link: { label: "High availability", href: PG + "high-availability.html" },
             test: function(g) {
               return g.edge("worker", "replica");
             }
@@ -5346,6 +5382,7 @@ footer.foot a {
             w: 2,
             label: "The service hands back a link that expires.",
             why: "A signed link that expires is the whole mechanism. Storage checks the signature, and your service never sees the file.",
+            link: { label: "Presigned URLs", href: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html" },
             test: function(g) {
               return g.edge("service", "client", "presigned URL");
             },
@@ -5527,6 +5564,7 @@ footer.foot a {
             w: 2,
             label: "Exactly one instance.",
             why: "With one process, a counter in memory is consistent and free.",
+            link: { label: "Throttling", href: MS + "throttling" },
             test: function(g) {
               return g.count("service") === 1;
             }
@@ -5573,6 +5611,7 @@ footer.foot a {
             w: 2,
             label: "More than one instance is drawn.",
             why: "With one box the coordination problem is invisible.",
+            link: { label: "Redis: INCR", href: "https://redis.io/docs/latest/commands/incr/" },
             test: function(g) {
               return g.count("service") >= 2;
             }
@@ -5585,6 +5624,7 @@ footer.foot a {
             w: 2,
             label: "Every instance consults it, not just some of them.",
             why: "An instance that skips the check enforces nothing, and the real limit becomes the limit times the number of instances that skip it.",
+            link: { label: "Redis: INCR", href: "https://redis.io/docs/latest/commands/incr/" },
             test: function(g) {
               return g.everyOf("service", function(id) {
                 return g.anyLink(id, "cache");
@@ -5613,6 +5653,7 @@ footer.foot a {
             w: 2,
             label: "A 429 goes back to the client.",
             why: "A limiter that drops requests silently teaches the client nothing, so it retries.",
+            link: { label: "429 Too Many Requests", href: MDN + "HTTP/Reference/Status/429" },
             test: function(g) {
               return g.edge("service", "client", "429 + Retry-After");
             }
@@ -5674,6 +5715,7 @@ footer.foot a {
             w: 2,
             label: "One component in front of the services makes the decision.",
             why: "A rule written in three codebases is three rules. Put it somewhere there is only one of it.",
+            link: { label: "Gateway Routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.has("gateway");
             }
@@ -5694,6 +5736,7 @@ footer.foot a {
             w: 2,
             label: "Nothing reaches a service except through it.",
             why: "A path around the limiter means there is no limiter.",
+            link: { label: "Gateway Routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.onlyVia("client", "service", "gateway");
             }
@@ -5821,6 +5864,7 @@ footer.foot a {
   };
 
   // src/content/junior/flaky-dependency.ts
+  var OWASP = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
   var flakyDependency = {
     id: "flaky-dependency",
     title: "When someone else's API breaks",
@@ -5859,6 +5903,7 @@ footer.foot a {
             w: 2,
             label: "The client does not call the provider itself.",
             why: "Your API key would be sitting in the browser.",
+            link: { label: "API Security Top 10", href: OWASP },
             test: function(g) {
               return !g.edge("client", "external");
             }
@@ -5904,6 +5949,7 @@ footer.foot a {
             w: 2,
             label: "Checkout reads the cache.",
             why: "A rate from yesterday beats a page that never loads.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "cache");
             }
@@ -5913,6 +5959,7 @@ footer.foot a {
             w: 2,
             label: "The rate the provider returns is written into the cache.",
             why: "A cache nothing writes to is empty, and an empty cache is no fallback at all.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "cache", "writes") || g.edge("worker", "cache", "writes");
             },
@@ -5925,6 +5972,7 @@ footer.foot a {
             w: 2,
             label: "Something still calls the provider.",
             why: "Two answers work. Checkout calls it and serves the cached rate when the call fails, or a worker refreshes the cache on a timer and checkout never calls it at all.",
+            link: { label: "Circuit Breaker", href: MS + "circuit-breaker" },
             test: function(g) {
               return g.edge("service", "external") || g.edge("worker", "external");
             }
@@ -6001,6 +6049,7 @@ footer.foot a {
             w: 2,
             label: "Checkout no longer calls the provider itself.",
             why: "If checkout cannot tell whether the answer is right, checkout should not be waiting for it.",
+            link: { label: "Caching strategies", href: AWS + "caching-challenges-and-strategies/" },
             test: function(g) {
               return !g.edge("service", "external");
             },
@@ -6024,6 +6073,7 @@ footer.foot a {
             w: 2,
             label: "It writes the accepted value into the cache.",
             why: "This is where the value gets checked before anyone uses it. A zero never has to reach checkout.",
+            link: { label: "Caching strategies", href: AWS + "caching-challenges-and-strategies/" },
             test: function(g) {
               return g.edge("worker", "cache");
             }
@@ -6143,7 +6193,7 @@ footer.foot a {
   };
 
   // src/content/junior/open-doors.ts
-  var OWASP = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
+  var OWASP2 = "https://owasp.org/API-Security/editions/2023/en/0x11-t10/";
   var SECRETS = "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html";
   var openDoors = {
     id: "open-doors",
@@ -6166,7 +6216,7 @@ footer.foot a {
       {
         name: "Blast radius",
         text: "You cannot stop every credential leaking. You can decide in advance how far each one gets. The question to ask of any component is what it would cost you if somebody else were holding its login.",
-        link: { label: "OWASP API Security Top 10", href: OWASP }
+        link: { label: "OWASP API Security Top 10", href: OWASP2 }
       }
     ],
     /* The broken diagram the exercise starts on: the app holds both keys. */
@@ -6203,6 +6253,7 @@ footer.foot a {
             w: 2,
             label: "The service holds the provider key and makes the call.",
             why: "The key moves from a file half a million people can download to one process you can change in a deploy.",
+            link: { label: "Secrets management", href: SECRETS },
             test: function(g) {
               return g.edge("service", "external", "sends");
             }
@@ -6290,6 +6341,7 @@ footer.foot a {
             w: 2,
             label: "That door reaches both the customer service and the admin one.",
             why: "Two services is fine. Two addresses on the internet is two of everything: patching, certificates, authentication, and somewhere for a mistake to hide.",
+            link: { label: "Gateway routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.count("service") >= 2 && g.edgeCount("gateway", "service") >= 2;
             },
@@ -6302,6 +6354,7 @@ footer.foot a {
             w: 2,
             label: "The partner comes in through the same door as everyone else.",
             why: "Then their access is a rule you can read, change and switch off, rather than a password in somebody's email.",
+            link: { label: "API Security Top 10", href: OWASP2 },
             test: function(g) {
               return g.edge("external", "gateway");
             }
@@ -6424,6 +6477,7 @@ footer.foot a {
             w: 2,
             label: "A follower of the primary exists.",
             why: "It is what gives the reminder job somewhere to read that is not the machine taking bookings.",
+            link: { label: "High availability", href: PG + "high-availability.html" },
             test: function(g) {
               return g.edge("db", "replica", "replicates");
             }
@@ -6433,6 +6487,7 @@ footer.foot a {
             w: 2,
             label: "The reminder job reads the follower.",
             why: "Reading a follower is a smaller permission than reading the primary, and it keeps six thousand scans off the machine customers are booking on.",
+            link: { label: "API Security Top 10", href: OWASP2 },
             test: function(g) {
               return g.edge("worker", "replica", "reads");
             },
@@ -6581,7 +6636,7 @@ footer.foot a {
         {
           t: "OWASP API Security Top 10",
           src: "OWASP",
-          href: OWASP,
+          href: OWASP2,
           why: "The ten ways APIs are broken into. Broken object level authorisation is first for a reason."
         },
         {
@@ -6685,6 +6740,7 @@ footer.foot a {
             w: 2,
             label: "A socket server holds the open connections.",
             why: "Fifty thousand sockets is state. Keep it out of the tier you redeploy every day.",
+            link: { label: "The WebSocket API", href: MDN + "API/WebSockets_API" },
             test: function(g) {
               return g.has("conn");
             }
@@ -6697,6 +6753,7 @@ footer.foot a {
             w: 2,
             label: "Live messages go out through the socket server.",
             why: "Only the tier holding the socket can push. The app tier has nothing to write to.",
+            link: { label: "The WebSocket API", href: MDN + "API/WebSockets_API" },
             test: function(g) {
               return g.edge("conn", "client");
             },
@@ -6727,6 +6784,7 @@ footer.foot a {
             w: 2,
             label: "Fan-out leaves the send path.",
             why: "Twelve recipients should not make the sender wait for twelve deliveries.",
+            link: { label: "Publisher-Subscriber", href: MS + "publisher-subscriber" },
             test: function(g) {
               return g.edge("service", "queue");
             }
@@ -6742,6 +6800,7 @@ footer.foot a {
             w: 1,
             label: "The fan-out reaches the socket server.",
             why: "The worker knows who to deliver to. The socket server knows how.",
+            link: { label: "Publisher-Subscriber", href: MS + "publisher-subscriber" },
             test: function(g) {
               return g.edge("worker", "conn") || g.edge("service", "conn");
             }
@@ -6824,6 +6883,7 @@ footer.foot a {
             w: 2,
             label: "A reconnecting client can ask for what it missed.",
             why: "A push is best effort. The client knows the last message it saw, so let it ask for everything after it.",
+            link: { label: "Server-sent events", href: MDN + "API/Server-sent_events" },
             test: function(g) {
               return g.edgeIn("client", "service", ["polls", "reads"]);
             },
@@ -7038,6 +7098,7 @@ footer.foot a {
             w: 1,
             label: "Your service answers the provider.",
             why: "No answer inside ten seconds reads as a failure on their side, and they send it again.",
+            link: { label: "Stripe: webhooks", href: "https://docs.stripe.com/webhooks" },
             test: function(g) {
               return g.edge("service", "external");
             }
@@ -7108,6 +7169,7 @@ footer.foot a {
             w: 2,
             label: "The service checks the event id against what it already holds.",
             why: "A repeat has to be recognised before any work starts, not after.",
+            link: { label: "Idempotent APIs", href: AWS + "making-retries-safe-with-idempotent-APIs/" },
             test: function(g) {
               return g.edge("service", "db", "reads");
             },
@@ -7123,6 +7185,7 @@ footer.foot a {
             w: 2,
             label: "Receiving and crediting are separate steps.",
             why: "900 ms of billing work inside a request you have to answer in one second is how you end up timing out and being resent.",
+            link: { label: "Queue-based load levelling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             },
@@ -7141,6 +7204,7 @@ footer.foot a {
             w: 1,
             label: "An event that keeps failing leaves the queue.",
             why: "Half a percent of 40,000 is 200 a day. One of them at the head of the queue holds up the rest.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.link("queue", "dlq") || g.link("worker", "dlq");
             }
@@ -7243,6 +7307,7 @@ footer.foot a {
             w: 2,
             label: "More than one worker consumes the queue.",
             why: "Thirty hours of work and a one hour target. This limit is yours, not theirs, so you can buy your way out of it.",
+            link: { label: "Competing Consumers", href: MS + "competing-consumers" },
             test: function(g) {
               return g.count("worker") >= 2 && g.link("queue", "worker");
             },
@@ -7255,6 +7320,7 @@ footer.foot a {
             w: 2,
             label: "A worker reads the account's current state before it applies an event.",
             why: "A refund that arrives before its charge can only be spotted by looking at what you already have.",
+            link: { label: "Idempotent APIs", href: AWS + "making-retries-safe-with-idempotent-APIs/" },
             test: function(g) {
               return g.edge("worker", "db", "reads");
             }
@@ -7267,6 +7333,7 @@ footer.foot a {
             w: 2,
             label: "An event that cannot be applied yet gets another try later.",
             why: "The refund is not broken. It is early. Dropping it loses money and holding it at the head of the queue stops everything else.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.edge("dlq", "queue") || g.edge("dlq", "worker") || g.edge("dlq", "service");
             },
@@ -7515,6 +7582,7 @@ footer.foot a {
             w: 2,
             label: "A search index answers the search.",
             why: "An inverted index answers “which products mention chair” without reading two million rows.",
+            link: { label: "Full text search", href: "https://www.postgresql.org/docs/current/textsearch-intro.html" },
             test: function(g) {
               return g.has("index") && g.edge("service", "index", "reads");
             },
@@ -7527,6 +7595,7 @@ footer.foot a {
             w: 2,
             label: "Products are still written to the database.",
             why: "The index is a copy you can rebuild. The database is the thing you cannot.",
+            link: { label: "Materialized View", href: MS + "materialized-view" },
             test: function(g) {
               return g.edge("service", "db", "writes");
             }
@@ -7539,6 +7608,7 @@ footer.foot a {
             w: 2,
             label: "Index updates leave the request.",
             why: "Writing to two stores inside one request means one of them can fail and you have no idea which.",
+            link: { label: "Transactional outbox", href: "https://microservices.io/patterns/data/transactional-outbox.html" },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             }
@@ -7661,6 +7731,7 @@ footer.foot a {
             w: 2,
             label: "You build into a second index while the first keeps answering.",
             why: "Rebuilding in place means four hours of half an index. Build beside it and switch when it is complete.",
+            link: { label: "Index Table", href: MS + "index-table" },
             test: function(g) {
               return g.count("index") >= 2;
             },
@@ -7673,6 +7744,7 @@ footer.foot a {
             w: 2,
             label: "Edits made during the rebuild reach both indexes.",
             why: "Four hours of edits that only went to the old one make the new one wrong the moment you switch to it.",
+            link: { label: "Transactional outbox", href: "https://microservices.io/patterns/data/transactional-outbox.html" },
             test: function(g) {
               return g.edgeCount("worker", "index") >= 2;
             }
@@ -7892,6 +7964,7 @@ footer.foot a {
             w: 2,
             label: "The reporting job asks the service instead of the tables.",
             why: "A job with its own SQL is a second place the tenant filter has to be remembered, written by somebody who was thinking about reports.",
+            link: { label: "Tenant isolation", href: AWSISO },
             test: function(g) {
               return g.edge("worker", "service");
             },
@@ -7904,6 +7977,7 @@ footer.foot a {
             w: 2,
             label: "The vendor asks the service too.",
             why: "Then what they may see is a decision in your code, which you can change, log and switch off.",
+            link: { label: "Tenant isolation", href: AWSISO },
             test: function(g) {
               return g.edge("external", "service");
             }
@@ -7994,6 +8068,7 @@ footer.foot a {
             w: 2,
             label: "There are two databases: the shared one and the separated one.",
             why: "Separation is a different machine, not a different schema on the same one. The regulator's question is about the disk.",
+            link: { label: "Tenancy models", href: MT + "considerations/tenancy-models" },
             test: function(g) {
               return g.count("db") >= 2;
             },
@@ -8006,6 +8081,7 @@ footer.foot a {
             w: 2,
             label: "The same service reaches both of them.",
             why: "The routing is the design. One service that picks the connection by tenant is why nothing above it has to know.",
+            link: { label: "Tenancy models", href: MT + "considerations/tenancy-models" },
             test: function(g) {
               return g.everyOf("db", function(id) {
                 return g.anyLink(id, "service");
@@ -8130,6 +8206,7 @@ footer.foot a {
             w: 2,
             label: "The separated tenant has an index of its own.",
             why: "A shared index is a shared copy. Everything the schema had to answer for, the index has to answer for as well.",
+            link: { label: "Tenant isolation", href: AWSISO },
             test: function(g) {
               return g.count("index") >= 2;
             },
@@ -8160,6 +8237,7 @@ footer.foot a {
             w: 2,
             label: "The service hands back a link that is scoped and expires.",
             why: "The file is one tenant's whole invoice history. A link that does not expire is a copy of it that outlives the employee who was sent it.",
+            link: { label: "API Security Top 10", href: BOLA },
             test: function(g) {
               return g.edge("service", "client", "presigned URL");
             },
@@ -8441,6 +8519,7 @@ footer.foot a {
             w: 2,
             label: "A post is still written to the database first.",
             why: "The database is what a post is. The timelines are copies, and a copy you can rebuild is worth much less than the thing it was copied from.",
+            link: { label: "Designing Data-Intensive Applications", href: DDIA },
             test: function(g) {
               return g.edge("service", "db", "writes");
             }
@@ -8450,6 +8529,7 @@ footer.foot a {
             w: 2,
             label: "Posting hands the fan-out to a queue.",
             why: "Nine hundred list writes inside the request that posted is a slow post and a failed one if any of them fails.",
+            link: { label: "Materialised view", href: MS + "materialized-view" },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             },
@@ -8587,6 +8667,7 @@ footer.foot a {
             w: 2,
             label: "Big fan-outs go on a queue of their own.",
             why: "Nine minutes of work ahead of a 10 second budget is the problem, and it is a queueing problem rather than a throughput one. Two queues means the 99.6% do not wait on the 0.4%.",
+            link: { label: "Queue-based load levelling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.count("queue") >= 2 && g.edgeCount("service", "queue") >= 2;
             },
@@ -8613,6 +8694,7 @@ footer.foot a {
             w: 2,
             label: "A timeline read takes the built list and fetches the big accounts' posts.",
             why: "The big accounts are not fanned out at all. Their posts are a second, small query at read time, merged with the list that was pushed.",
+            link: { label: "Designing Data-Intensive Applications", href: DDIA },
             test: function(g) {
               return g.edge("service", "cache", "reads") && g.edge("service", "db", "reads");
             },
@@ -10473,6 +10555,7 @@ footer.foot a {
             w: 2,
             label: "One front door takes every request.",
             why: "A route can only be moved if the caller does not know where it goes.",
+            link: { label: "Gateway Routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.has("gateway") && g.edge("client", "gateway");
             }
@@ -10485,6 +10568,7 @@ footer.foot a {
             w: 2,
             label: "Nothing reaches the app except through the front door.",
             why: "One caller still going direct is one route you can never move.",
+            link: { label: "Gateway Routing", href: MS + "gateway-routing" },
             test: function(g) {
               return g.onlyVia("client", "service", "gateway");
             },
@@ -10570,6 +10654,7 @@ footer.foot a {
             w: 2,
             label: "A second service with a database of its own.",
             why: "Its own database is what makes it a service. Sharing one makes it a second copy of the monolith.",
+            link: { label: "Strangler Fig Application", href: "https://martinfowler.com/bliki/StranglerFigApplication.html" },
             test: function(g) {
               return g.count("service") >= 2 && g.count("db") >= 2;
             }
@@ -10593,6 +10678,7 @@ footer.foot a {
             w: 2,
             label: "The old app publishes what changed.",
             why: "The new database has to learn about an order somehow, and reading the old tables is the one thing you ruled out.",
+            link: { label: "Publisher-Subscriber", href: MS + "publisher-subscriber" },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             }
@@ -10706,6 +10792,7 @@ footer.foot a {
             w: 2,
             label: "Each service writes its own database.",
             why: "Orders are written in one place now. The old app still writes everything that is not an order.",
+            link: { label: "Strangler Fig", href: MS + "strangler-fig" },
             test: function(g) {
               return g.edges.filter(function(e) {
                 return g.type(e.from) === "service" && g.type(e.to) === "db" && e.label === "writes";
@@ -10717,6 +10804,7 @@ footer.foot a {
             w: 2,
             label: "The old app asks the new service for orders.",
             why: "Seventy-three call sites have to read order data from somewhere, and it is no longer a table they can join against.",
+            link: { label: "Anti-corruption Layer", href: MS + "anti-corruption-layer" },
             test: function(g) {
               return g.edge("service", "service");
             },
@@ -10740,6 +10828,7 @@ footer.foot a {
             w: 1,
             label: "A change that cannot be applied is kept, not dropped.",
             why: "The reports are built from that stream. A silently skipped event is a report that is quietly wrong.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.link("queue", "dlq") || g.link("worker", "dlq");
             }
@@ -10922,6 +11011,7 @@ footer.foot a {
             w: 2,
             label: "Exactly one block writes them.",
             why: "Three writers is three sets of rules about what a row means. That is the four thousand euros.",
+            link: { label: "Event Sourcing", href: "https://martinfowler.com/eaaDev/EventSourcing.html" },
             test: function(g) {
               return g.edges.filter(function(e) {
                 return g.type(e.from) === "service" && g.type(e.to) === "db" && e.label === "writes";
@@ -11040,6 +11130,7 @@ footer.foot a {
             w: 2,
             label: "A job compares the file against your entries.",
             why: "Numbers nobody checks against an outside source are a claim, not a fact.",
+            link: { label: "Accounting for developers", href: "https://www.moderntreasury.com/journal/accounting-for-developers-part-i" },
             test: function(g) {
               return g.edge("worker", "objstore", "reads") && g.edge("worker", "db", "reads");
             },
@@ -11052,6 +11143,7 @@ footer.foot a {
             w: 2,
             label: "A worker keeps a running balance up to date.",
             why: "Thirty balance queries a second cannot each add up 44,000 entries.",
+            link: { label: "Materialized View", href: MS + "materialized-view" },
             test: function(g) {
               return g.edge("worker", "db", "writes");
             }
@@ -11185,6 +11277,7 @@ footer.foot a {
             w: 2,
             label: "The files are worked through a queue.",
             why: "Seventy-two files arriving at once is a burst. A queue turns it into a line.",
+            link: { label: "Queue-based load levelling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.has("queue") && g.link("queue", "worker");
             }
@@ -11383,6 +11476,7 @@ footer.foot a {
             w: 2,
             label: "The order is written down.",
             why: "If the only record of an order is a variable in a request that is about to fail, you have no record of it.",
+            link: { label: "Saga", href: MS + "saga" },
             test: function(g) {
               return g.edge("service", "db", "writes");
             }
@@ -11392,6 +11486,7 @@ footer.foot a {
             w: 2,
             label: "Checkout can read back what has already happened to an order.",
             why: "Every later stage of this exercise is an answer to one question: which steps have run? Nothing can answer it unless something writes it down and something reads it back.",
+            link: { label: "Saga", href: MS + "saga" },
             test: function(g) {
               return g.edge("service", "db", "reads");
             }
@@ -11488,6 +11583,7 @@ footer.foot a {
             w: 2,
             label: "Checkout hands the order to the workflow engine and stops there.",
             why: "The request's job is now to accept the order. Four steps and two undos is not work for something a customer is waiting on.",
+            link: { label: "What Temporal is", href: TEMPORAL },
             test: function(g) {
               return g.edge("service", "workflow", "enqueue");
             },
@@ -11514,6 +11610,7 @@ footer.foot a {
             w: 1,
             label: "The payment provider and the courier are two different outsiders.",
             why: "They fail on different days, for different reasons, and the undo for one is nothing like the undo for the other.",
+            link: { label: "Compensating transaction", href: MS + "compensating-transaction" },
             test: function(g) {
               return g.count("external") >= 2;
             }
@@ -11523,6 +11620,7 @@ footer.foot a {
             w: 2,
             label: "A step reads the order's record before it runs.",
             why: "This is what makes an undo possible: you refund the charge only if the charge is written down as having happened.",
+            link: { label: "Compensating transaction", href: MS + "compensating-transaction" },
             test: function(g) {
               return g.edge("worker", "db", "reads");
             }
@@ -11540,6 +11638,7 @@ footer.foot a {
             w: 1,
             label: "An order that cannot be finished and cannot be undone ends up somewhere a person sees.",
             why: "A refund that fails is still money. It belongs in a list, not in a retry loop nobody reads.",
+            link: { label: "Compensating transaction", href: MS + "compensating-transaction" },
             test: function(g) {
               return g.link("worker", "dlq") || g.link("workflow", "dlq");
             }
@@ -11667,6 +11766,7 @@ footer.foot a {
             w: 2,
             label: "A step reads its own record of that step before calling again.",
             why: "A timeout tells you nothing about what the provider did. The only thing that can tell you is the key you sent and whether you wrote down sending it.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.edge("worker", "db", "reads");
             }
@@ -11679,6 +11779,7 @@ footer.foot a {
             w: 2,
             label: "A step that has run out of tries stops being retried.",
             why: "Forty minutes of a provider being down is 1,100 orders retrying into a closed door, and then retrying the retries.",
+            link: { label: "Retry", href: MS + "retry" },
             test: function(g) {
               return g.link("worker", "dlq") || g.link("workflow", "dlq");
             }
@@ -11700,6 +11801,7 @@ footer.foot a {
             w: 2,
             label: "Support can ask where an order has got to.",
             why: "Every question in this incident was the same question, and nothing in the last stage could answer it.",
+            link: { label: "What Temporal is", href: TEMPORAL },
             test: function(g) {
               return g.edge("service", "workflow", "job status") || g.edge("workflow", "service", "job status");
             },
@@ -11915,6 +12017,7 @@ footer.foot a {
             w: 2,
             label: "Every read puts an access record on a queue.",
             why: "Four hundred a second, and the read must not wait on the recording or fail with it. The queue is what buys that, and it is also what you give up: a crash can lose the last few.",
+            link: { label: "OWASP: logging", href: LOGGING },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             },
@@ -11930,6 +12033,7 @@ footer.foot a {
             w: 2,
             label: "The access records live somewhere other than the records they describe.",
             why: "An account that can change a customer should not be able to change the record of having looked at one. Same machine, same credentials, same blast radius.",
+            link: { label: "OWASP: logging", href: LOGGING },
             test: function(g) {
               return g.count("db") >= 2;
             },
@@ -12194,6 +12298,7 @@ footer.foot a {
             w: 2,
             label: "Something reads the access records looking for a pattern.",
             why: "The history was complete and correct for thirty-five days. Nothing read it, so it answered a question nobody had asked yet.",
+            link: { label: "NIST: incident handling", href: NIST },
             test: function(g) {
               return g.count("worker") >= 2 && g.edge("worker", "db", "reads");
             },
@@ -12206,6 +12311,7 @@ footer.foot a {
             w: 2,
             label: "What it finds reaches a person.",
             why: "A detection with no way out of the system is a row in a table, which is what you already had.",
+            link: { label: "Practical alerting", href: "https://sre.google/sre-book/practical-alerting/" },
             test: function(g) {
               return g.edge("worker", "external", "sends");
             }
@@ -12215,6 +12321,7 @@ footer.foot a {
             w: 2,
             label: "An account can be stopped without a deploy.",
             why: "The door already reads a shared store on every request. Stopping somebody is a write to it, and it takes effect on their next call.",
+            link: { label: "NIST: incident handling", href: NIST },
             test: function(g) {
               return g.edge("worker", "cache", "writes");
             },
@@ -12441,6 +12548,7 @@ footer.foot a {
             w: 2,
             label: "Listings are still written to a database.",
             why: "The read model is a copy you can throw away and rebuild. Something has to be the thing it is a copy of.",
+            link: { label: "Materialised view", href: MS + "materialized-view" },
             test: function(g) {
               return g.edge("service", "db", "writes");
             }
@@ -12450,6 +12558,7 @@ footer.foot a {
             w: 2,
             label: "More than one owner publishes its changes onto the feed.",
             why: "The card is made of three facts with three owners. A read model fed by only one of them is stale in a way nobody can fix.",
+            link: { label: "CQRS", href: MS + "cqrs" },
             test: function(g) {
               return g.count("service") >= 2 && g.edgeCount("service", "queue") >= 2;
             },
@@ -12571,6 +12680,7 @@ footer.foot a {
             w: 2,
             label: "Stock has a service of its own.",
             why: "Three services reading and writing the same stock rows is three implementations of the same race.",
+            link: { label: "Saga", href: MS + "saga" },
             test: function(g) {
               return g.count("service") >= 3;
             },
@@ -12602,6 +12712,7 @@ footer.foot a {
             w: 2,
             label: "The decision reads before it writes.",
             why: "Reading the number and then writing it is the race. Both halves have to be in the one component that can make them one step.",
+            link: { label: "Designing Data-Intensive Applications", href: DDIA2 },
             test: function(g) {
               return g.edge("service", "db", "reads");
             }
@@ -12752,6 +12863,7 @@ footer.foot a {
             w: 2,
             label: "Browse reads the hot listing from a cache, and writes it there.",
             why: "Four hundred thousand reads a minute of one document is one key, and a read model sized for nine thousand a second spread over four million listings is not sized for that.",
+            link: { label: "Cache-Aside", href: MS + "cache-aside" },
             test: function(g) {
               return g.edge("service", "cache", "reads") && g.edge("service", "cache", "writes");
             },
@@ -12764,6 +12876,7 @@ footer.foot a {
             w: 2,
             label: "Buy attempts go on a queue of their own.",
             why: "Forty thousand attempts at two hundred units is a line, whether or not you draw one. Drawn, it is a line that answers quickly; undrawn, it is thirty-second timeouts.",
+            link: { label: "Queue-based load levelling", href: MS + "queue-based-load-leveling" },
             test: function(g) {
               return g.count("queue") >= 2 && g.edgeCount("service", "queue") >= 3;
             },
@@ -12784,6 +12897,7 @@ footer.foot a {
             w: 2,
             label: "A buyer can ask whether they got one.",
             why: "Nothing is holding their request open any more. The 39,800 who lose should learn that in a second, not in thirty.",
+            link: { label: "Async Request-Reply", href: MS + "async-request-reply" },
             test: function(g) {
               return g.edge("service", "client", "job status") || g.edgeIn("client", "service", ["polls", "job status"]);
             },
@@ -13050,6 +13164,7 @@ footer.foot a {
             w: 2,
             label: "It hands back a link that is scoped and expires.",
             why: "The whole catalogue is sitting on a CDN. What stops it being public is that a URL only works for a while, for the person who asked.",
+            link: { label: "Content delivery networks", href: MSB + "cdn" },
             test: function(g) {
               return g.edge("service", "client", "presigned URL");
             },
@@ -13160,6 +13275,7 @@ footer.foot a {
             w: 2,
             label: "The service puts a transcode job on a queue.",
             why: "Fourteen hours of encoding is not something a request waits for, and ninety a week is not something a person starts by hand.",
+            link: { label: "HTTP Live Streaming", href: HLS },
             test: function(g) {
               return g.edge("service", "queue", "enqueue") && g.link("queue", "worker");
             }
@@ -13180,6 +13296,7 @@ footer.foot a {
             w: 2,
             label: "What exists for a title is written down.",
             why: "The player needs a list of the renditions and their bitrates before it can choose. That list is data, and the worker is what knows it.",
+            link: { label: "HTTP Live Streaming", href: HLS },
             test: function(g) {
               return g.edge("worker", "db", "writes");
             }
@@ -13607,6 +13724,7 @@ footer.foot a {
             w: 2,
             label: "Each system keeps its own database.",
             why: "Two services and one schema is the arrangement the migration exists to leave. Sharing it now means never finishing.",
+            link: { label: "Monolith to Microservices", href: NEWMAN },
             test: function(g) {
               return g.count("db") >= 2 && g.everyOf("db", function(id) {
                 return g.anyLink(id, "service");
@@ -13729,6 +13847,7 @@ footer.foot a {
             w: 2,
             label: "The monolith publishes what changed.",
             why: "It does not have to be rewritten to do this. A row of code after the commit, or a reader of its own change log, is enough to start.",
+            link: { label: "Strangler fig application", href: STRANGLER },
             test: function(g) {
               return g.edge("service", "queue", "enqueue");
             },
@@ -13885,6 +14004,7 @@ footer.foot a {
             w: 2,
             label: "The door reads which system serves a route, and can write it.",
             why: "A rollback that takes a deploy takes forty minutes, so nobody tries a route on a Friday. A rollback that is a value in a store takes a second, so people move routes often, which is how twenty-six of them get done.",
+            link: { label: "Branch by abstraction", href: BBA },
             test: function(g) {
               return g.edge("gateway", "cache", "reads") && g.edge("gateway", "cache", "writes");
             },
@@ -13897,6 +14017,7 @@ footer.foot a {
             w: 2,
             label: "Both systems publish their changes onto the stream.",
             why: "While a route is moved, only one of them is writing. If only one of them ever publishes, going back means the other has a hole exactly the size of the experiment.",
+            link: { label: "Branch by abstraction", href: BBA },
             test: function(g) {
               return g.edgeCount("service", "queue") >= 2;
             },

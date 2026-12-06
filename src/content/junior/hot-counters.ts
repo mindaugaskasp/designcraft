@@ -51,12 +51,12 @@ export const hotCounters: Challenge = {
     allowed:["client", "service", "cache", "worker", "db"],
     checks:[
       {id:"buf",w:2,label:"A memory store takes the increment.",test:function(g){return g.has("cache");}},
-      {id:"inc",w:2,label:"The service increments there, not in the database.",why:"An increment in memory costs microseconds and takes no row lock.",
+      {id:"inc",w:2,label:"The service increments there, not in the database.",why:"An increment in memory costs microseconds and takes no row lock.",link:{label:"Concurrency control",href:PG+"mvcc.html"},
         test:function(g){return g.edge("service","cache","writes");},
         near:function(g){return g.edge("service","cache")?"Set that link's label to writes. The increment is a write.":"";}},
       {id:"worker",w:2,label:"Something drains the buffer on a timer.",test:function(g){return g.has("worker");}},
       {id:"drain",w:2,label:"The drain reads the buffer.",test:function(g){return g.edge("worker","cache");}},
-      {id:"flush",w:2,label:"The drain writes the aggregate to the database.",why:"One flush per article every few seconds instead of one write per view.",
+      {id:"flush",w:2,label:"The drain writes the aggregate to the database.",why:"One flush per article every few seconds instead of one write per view.",link:{label:"Materialized View",href:MS+"materialized-view"},
         test:function(g){return g.edge("worker","db","writes");}},
       {id:"read",w:1,label:"The article itself still comes from the database.",test:function(g){return g.edge("service","db");}}
     ],
@@ -92,9 +92,11 @@ export const hotCounters: Challenge = {
     checks:[
       {id:"cache",w:2,label:"The page still increments the memory store.",
         why:"Nothing was wrong with the fast path. Do not rebuild it to satisfy finance.",
+        link:{label:"Redis documentation",href:"https://redis.io/docs/latest/"},
         test:function(g){return g.edge("service","cache");}},
       {id:"durable",w:2,label:"Views are also recorded somewhere durable before they are counted.",
         why:"You cannot check a number whose inputs were never written down.",
+        link:{label:"Event Sourcing",href:MS+"event-sourcing"},
         test:function(g){return g.has("queue")&&g.edge("service","queue");},
         near:function(g){return g.has("queue")?"The log is on the canvas and the page does not write to it.":"";}},
       {id:"agg",w:2,label:"Something aggregates that record into the database.",

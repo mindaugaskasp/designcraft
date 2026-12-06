@@ -52,15 +52,17 @@ export const longJobs: Challenge = {
       {id:"queue",w:2,label:"A queue holds the pending export.",test:function(g){return g.has("queue");}},
       {id:"enq",w:2,label:"The service enqueues the job.",test:function(g){return g.edge("service","queue");}},
       {id:"worker",w:2,label:"A worker builds the file.",test:function(g){return g.link("queue","worker");}},
-      {id:"fast",w:2,label:"The request returns immediately with a job id.",why:"Accepting the work and doing the work are two different jobs.",
+      {id:"fast",w:2,label:"The request returns immediately with a job id.",why:"Accepting the work and doing the work are two different jobs.",link:{label:"Async Request-Reply",href:MS+"async-request-reply"},
         test:function(g){return g.edgeIn("service","client",["returns","job status"]);},
         near:function(g){return g.edge("service","client")?"The reply link is there but unlabelled. Label it so it is clear what comes back.":"";}},
       {id:"ask",w:2,label:"The client can ask whether the job is done.",
         why:"You handed back an id. Something has to answer questions about it, or the id is useless.",
+        link:{label:"303 See Other",href:MDN+"HTTP/Reference/Status/303"},
         test:function(g){return g.edgeIn("client","service",["polls","job status"]);},
         near:function(){return "Nothing in this drawing lets the client find out the export finished.";}},
       {id:"jobstore",w:2,label:"Job status is written where the service can read it.",
         why:"The worker knows the job finished. The service answers the poll. They need somewhere in common.",
+        link:{label:"Async Request-Reply",href:MS+"async-request-reply"},
         test:function(g){
           const w=g.edge("worker","cache")||g.edge("worker","db");
           const r=g.edge("service","cache")||g.edge("service","db");
@@ -68,13 +70,14 @@ export const longJobs: Challenge = {
         near:function(g){
           if(g.edge("worker","cache")||g.edge("worker","db"))return "The worker records status, but the service never reads it.";
           return "Nothing records that the job finished.";}},
-      {id:"store",w:2,label:"The worker writes the file to object storage.",why:"Ninety megabytes does not belong in a response body or a database row.",
+      {id:"store",w:2,label:"The worker writes the file to object storage.",why:"Ninety megabytes does not belong in a response body or a database row.",link:{label:"Static Content Hosting",href:MS+"static-content-hosting"},
         test:function(g){return g.edge("worker","objstore");}},
       {id:"dl",w:2,label:"The user downloads from storage.",test:function(g){return g.edge("objstore","client");}},
-      {id:"order",w:1,label:"Nothing builds the file inside the request.",why:"If the service can reach the file without the queue, you still have a four-minute request.",
+      {id:"order",w:1,label:"Nothing builds the file inside the request.",why:"If the service can reach the file without the queue, you still have a four-minute request.",link:{label:"Queue-Based Load Leveling",href:MS+"queue-based-load-leveling"},
         test:function(g){return g.onlyVia("service","objstore","queue");}},
       {id:"replica",w:2,label:"The four-minute scan does not run on the write primary.",
         why:"A four-minute scan on the primary slows down every customer write while it runs.",
+        link:{label:"High availability",href:PG+"high-availability.html"},
         test:function(g){return g.edge("worker","replica");}}
     ],
     traps:[
@@ -119,6 +122,7 @@ export const longJobs: Challenge = {
         test:function(g){return g.edge("worker","objstore");}},
       {id:"signed",w:2,label:"The service hands back a link that expires.",
         why:"A signed link that expires is the whole mechanism. Storage checks the signature, and your service never sees the file.",
+        link:{label:"Presigned URLs",href:"https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html"},
         test:function(g){return g.edge("service","client","presigned URL");},
         near:function(g){return g.edge("service","client")?"Something comes back from the service. Say what it is now, because a plain status is what leaked.":"";}},
       {id:"ask",w:2,label:"The client can still ask whether the job is done.",

@@ -21,7 +21,7 @@ export const photoStorage: Challenge = {
     constraint:"Decide where the file itself is kept. That is expensive to change later.",
     allowed:["client","service","db","objstore"],
     checks:[
-      {id:"obj",w:2,label:"Object storage holds the bytes.",why:"Even at twenty a day. Bytes in a database row is the one choice that is painful to reverse.",
+      {id:"obj",w:2,label:"Object storage holds the bytes.",why:"Even at twenty a day. Bytes in a database row is the one choice that is painful to reverse.",link:{label:"Static Content Hosting",href:MS+"static-content-hosting"},
         test:function(g){return g.has("objstore");}},
       {id:"put",w:2,label:"Something writes the file there.",test:function(g){return g.edge("service","objstore")||g.edge("client","objstore");}},
       {id:"meta",w:2,label:"The database keeps the metadata.",test:function(g){return g.edge("service","db");}},
@@ -52,7 +52,7 @@ export const photoStorage: Challenge = {
     allowed:["client", "service", "objstore", "db", "cdn"],
     checks:[
       {id:"obj",w:1,label:"Object storage still holds the bytes.",test:function(g){return g.has("objstore");}},
-      {id:"direct",w:2,label:"The client uploads straight to object storage.",why:"8 MB bodies never enter your application memory or bandwidth.",
+      {id:"direct",w:2,label:"The client uploads straight to object storage.",why:"8 MB bodies never enter your application memory or bandwidth.",link:{label:"Valet Key",href:MS+"valet-key"},
         test:function(g){return g.edge("client","objstore");},
         near:function(g){return g.has("objstore")?"The bytes still route through your service.":"";}},
       {id:"presign",w:1,label:"The service issues the upload credential.",
@@ -60,7 +60,7 @@ export const photoStorage: Challenge = {
       {id:"auth",w:1,label:"The client still talks to the service first.",test:function(g){return g.edge("client","service");}},
       {id:"meta",w:2,label:"The database keeps metadata only.",test:function(g){return g.edge("service","db");}},
       {id:"cdn",w:2,label:"A CDN fronts the reads.",test:function(g){return g.has("cdn");}},
-      {id:"cdnread",w:2,label:"Pages load the photo from the CDN.",why:"2.1M daily reads of immutable files is what an edge cache is for.",
+      {id:"cdnread",w:2,label:"Pages load the photo from the CDN.",why:"2.1M daily reads of immutable files is what an edge cache is for.",link:{label:"Static Content Hosting",href:MS+"static-content-hosting"},
         test:function(g){return g.edge("cdn","client")||g.edge("client","cdn");}}
     ],
     traps:[
@@ -87,19 +87,21 @@ export const photoStorage: Challenge = {
   },
   {
     name:"Keep it running",xp:95,
-    ask:"The CDN moved to per-gigabyte billing and the bill went up fourfold.",
-    scenario:"Your CDN moved to per-gigabyte egress billing. The gallery shows 60 thumbnails a page and every one of them is the full 8 MB original, scaled down in the browser. Nobody noticed while egress was flat-rate.",
+    ask:"Bring the CDN bill back down. Every thumbnail we serve is a full 8 MB original.",
+    scenario:"Your CDN moved to per-gigabyte egress billing and the bill went up fourfold. The gallery shows 60 thumbnails a page, each one shrunk to 320 px by the browser after the full original has crossed the wire. Nobody noticed while egress was flat-rate.",
     numbers:[["Originals","8 MB average"],["Thumbnail shown at","320 px"],["Gallery views","410,000 / day"],["Egress now","41 TB / month"],["Egress if resized","1.2 TB / month"],["New rate","per GB"]],
-    constraint:"Keep direct uploads and keep the CDN. The original must still be kept.",
+    constraint:"Keep direct uploads and keep the CDN. Whatever else you store, the original must still be there.",
     allowed:["client","service","objstore","db","cdn","queue","worker"],
     checks:[
       {id:"keep",w:2,label:"Clients still upload straight to object storage.",
         test:function(g){return g.edge("client","objstore");}},
       {id:"worker",w:2,label:"Something resizes the image after it lands.",
         why:"Resizing is slow and bursty. It does not belong in the upload request, and the upload no longer goes through you anyway.",
+        link:{label:"Queue-Based Load Leveling",href:MS+"queue-based-load-leveling"},
         test:function(g){return g.has("worker");}},
       {id:"trigger",w:2,label:"The upload itself starts that work.",
         why:"The client may close the tab the moment the PUT finishes. Something on your side has to notice the object arrived.",
+        link:{label:"Publisher-Subscriber",href:MS+"publisher-subscriber"},
         test:function(g){return g.edge("objstore","queue")||g.edge("objstore","worker")||g.edge("objstore","service");},
         near:function(g){return g.has("worker")?"The worker is drawn, and nothing tells it a new photo exists.":"";}},
       {id:"consume",w:2,label:"The worker picks the job up.",test:function(g){return g.link("queue","worker")||g.edge("objstore","worker");}},
