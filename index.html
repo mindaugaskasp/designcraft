@@ -377,12 +377,44 @@ h1.hero-h em {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.fact span {
+.fact > span {
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: .1em;
   text-transform: uppercase;
   color: var(--ink-faint);
+}
+.facts.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+  border-top: 0;
+  padding-top: 0;
+}
+.facts.tiles .fact {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 13px 15px;
+}
+.fmeter {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--line-soft);
+  overflow: hidden;
+  margin: 10px 0 7px;
+}
+.fmeter > div {
+  height: 100%;
+  background: var(--blueprint);
+  border-radius: 99px;
+}
+.fact small {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  display: block;
 }
 .demo {
   overflow: hidden;
@@ -2304,11 +2336,41 @@ footer.foot a {
   color: var(--ink-soft);
   line-height: 1.5;
 }
+.ptracks {
+  column-width: 430px;
+  column-gap: 14px;
+}
+.ptrack {
+  break-inside: avoid;
+  margin: 0 0 14px;
+  overflow: hidden;
+}
+.ptrack-top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 14px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+}
+.ptrack-name {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.ptrack-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
 .ptable {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
-  margin-bottom: 6px;
+  margin: 0;
 }
 .ptable th {
   text-align: left;
@@ -2318,20 +2380,27 @@ footer.foot a {
   text-transform: uppercase;
   color: var(--ink-soft);
   font-weight: 500;
-  padding: 0 10px 8px;
-  border-bottom: 1px solid var(--line);
+  padding: 9px 14px 7px;
+  border-bottom: 1px solid var(--line-soft);
 }
 .ptable td {
-  padding: 9px 10px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line-soft);
+}
+.ptable tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ptable tbody tr:hover td {
+  background: var(--panel-2);
 }
 .ptable td:first-child {
   font-weight: 500;
 }
 .ptable th:not(:first-child),
 .ptable td:not(:first-child) {
-  width: 84px;
+  width: 58px;
   white-space: nowrap;
+  text-align: right;
 }
 .ptable a {
   color: inherit;
@@ -11027,14 +11096,20 @@ footer.foot a {
   }
   function progressTable(name, list) {
     if (!list.length) return "";
-    return '<p class="grp">' + esc(name) + '</p><table class="ptable"><thead><tr><th>Exercise</th>' + list[0].stages.map((st, si) => '<th title="' + esc(st.name) + '">S' + (si + 1) + "</th>").join("") + "<th>XP</th></tr></thead><tbody>" + list.map(function(c) {
+    const done = list.filter(chPassed).length;
+    return '<div class="card ptrack"><div class="ptrack-top"><span class="ptrack-name">' + esc(name) + '</span><span class="ptrack-count">' + done + " of " + list.length + ' passed</span></div><table class="ptable"><thead><tr><th>Exercise</th>' + list[0].stages.map((st, si) => '<th title="' + esc(st.name) + '">S' + (si + 1) + "</th>").join("") + "<th>XP</th></tr></thead><tbody>" + list.map(function(c) {
       const xp = c.stages.reduce(function(n, _st, si) {
         const r = stageResult(c.id, si);
         return n + (r ? r.xp : 0);
       }, 0);
       const title = chOpen(c) ? '<a href="#' + c.id + '">' + esc(c.title) + "</a>" : esc(c.title) + ' <span class="st-none">locked</span>';
       return "<tr" + (chPassed(c) ? ' class="row-done"' : "") + "><td>" + title + "</td>" + stageCells(c) + "<td>" + (xp || "") + "</td></tr>";
-    }).join("") + "</tbody></table>";
+    }).join("") + "</tbody></table></div>";
+  }
+  function rankPct(L) {
+    if (!L.next) return 100;
+    const span = L.next.xp - L.cur.xp;
+    return Math.max(0, Math.min(100, Math.round((state.xp - L.cur.xp) / span * 100)));
   }
   function badgeOn(b) {
     try {
@@ -11065,7 +11140,7 @@ footer.foot a {
   }
   function viewProgress() {
     const L = levelFor(state.xp);
-    view().innerHTML = '<div class="wrap"><section class="band"><div class="band-head"><h2>Progress</h2><p>Stored in this browser only.</p></div><div class="facts" style="margin:0 0 20px"><div class="fact"><b>' + state.xp + '</b><span>XP</span></div><div class="fact"><b>' + L.cur.name + '</b><span>Rank</span></div><div class="fact"><b>' + JUNIOR.filter(chPassed).length + "/" + JUNIOR.length + '</b><span>Junior done</span></div><div class="fact"><b>' + passedStages() + "/" + totalStages() + "</b><span>Stages</span></div></div>" + progressTable("Junior", JUNIOR) + progressTable("Mid", MIDS) + progressTable("Senior", SENIORS) + badgesHTML() + '<p style="margin-top:22px"><button class="btn ghost sm" type="button" id="reset">Clear progress</button></p></section></div>';
+    view().innerHTML = '<div class="wrap"><section class="band"><div class="band-head"><h2>Progress</h2><p>Stored in this browser only.</p></div><div class="facts tiles"><div class="fact"><b>' + state.xp + '</b><span>XP</span></div><div class="fact"><b>' + esc(L.cur.name) + '</b><span>Rank</span><div class="fmeter"><div style="width:' + rankPct(L) + '%"></div></div><small>' + (L.next ? L.next.xp - state.xp + " XP to " + esc(L.next.name) : "Top rank") + '</small></div><div class="fact"><b>' + JUNIOR.filter(chPassed).length + "/" + JUNIOR.length + '</b><span>Junior done</span></div><div class="fact"><b>' + passedStages() + "/" + totalStages() + '</b><span>Stages</span></div></div><div class="ptracks">' + progressTable("Junior", JUNIOR) + progressTable("Mid", MIDS) + progressTable("Senior", SENIORS) + "</div>" + badgesHTML() + '<p style="margin-top:22px"><button class="btn ghost sm" type="button" id="reset">Clear progress</button></p></section></div>';
     bindReset();
   }
 

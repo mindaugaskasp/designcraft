@@ -18,7 +18,10 @@ function stageCells(c: Challenge): string {
 
 function progressTable(name: string, list: Challenge[]): string {
   if (!list.length) return "";
-  return '<p class="grp">' + esc(name) + '</p>' +
+  const done = list.filter(chPassed).length;
+  return '<div class="card ptrack">' +
+  '<div class="ptrack-top"><span class="ptrack-name">' + esc(name) + '</span>' +
+    '<span class="ptrack-count">' + done + ' of ' + list.length + ' passed</span></div>' +
   '<table class="ptable"><thead><tr><th>Exercise</th>' +
     list[0].stages.map((st, si) => '<th title="' + esc(st.name) + '">S' + (si + 1) + '</th>').join("") +
     '<th>XP</th></tr></thead><tbody>' +
@@ -33,7 +36,14 @@ function progressTable(name: string, list: Challenge[]): string {
       return '<tr' + (chPassed(c) ? ' class="row-done"' : '') + '>' +
         '<td>' + title + '</td>' + stageCells(c) + '<td>' + (xp || '') + '</td></tr>';
     }).join("") +
-  '</tbody></table>';
+  '</tbody></table></div>';
+}
+
+/** How far through the current rank you are, for the meter on the tile. */
+function rankPct(L: ReturnType<typeof levelFor>): number {
+  if (!L.next) return 100;
+  const span = L.next.xp - L.cur.xp;
+  return Math.max(0, Math.min(100, Math.round((state.xp - L.cur.xp) / span * 100)));
 }
 
 /* A badge whose test throws reads as not earned: a badge is never an error. */
@@ -71,15 +81,20 @@ export function viewProgress(): void {
   view().innerHTML =
   '<div class="wrap"><section class="band">' +
     '<div class="band-head"><h2>Progress</h2><p>Stored in this browser only.</p></div>' +
-    '<div class="facts" style="margin:0 0 20px">' +
+    '<div class="facts tiles">' +
       '<div class="fact"><b>' + state.xp + '</b><span>XP</span></div>' +
-      '<div class="fact"><b>' + L.cur.name + '</b><span>Rank</span></div>' +
+      '<div class="fact"><b>' + esc(L.cur.name) + '</b><span>Rank</span>' +
+        '<div class="fmeter"><div style="width:' + rankPct(L) + '%"></div></div>' +
+        '<small>' + (L.next ? (L.next.xp - state.xp) + ' XP to ' + esc(L.next.name) : "Top rank") + '</small>' +
+      '</div>' +
       '<div class="fact"><b>' + JUNIOR.filter(chPassed).length + '/' + JUNIOR.length + '</b><span>Junior done</span></div>' +
       '<div class="fact"><b>' + passedStages() + '/' + totalStages() + '</b><span>Stages</span></div>' +
     '</div>' +
-    progressTable("Junior", JUNIOR) +
-    progressTable("Mid", MIDS) +
-    progressTable("Senior", SENIORS) +
+    '<div class="ptracks">' +
+      progressTable("Junior", JUNIOR) +
+      progressTable("Mid", MIDS) +
+      progressTable("Senior", SENIORS) +
+    '</div>' +
     badgesHTML() +
     '<p style="margin-top:22px"><button class="btn ghost sm" type="button" id="reset">Clear progress</button></p>' +
   '</section></div>';
