@@ -29,6 +29,7 @@ function chCard(c: Challenge, n: number): string {
 }
 
 function soonHTML(t: TrackNote): string {
+  if (!t.items.length) return "";
   return '<p class="grp">Written next</p>' +
     '<ul class="soon">' + t.items.map(function (i) {
       return '<li><b>' + esc(i.t) + '</b><span>' + esc(i.s) + '</span></li>';

@@ -7,6 +7,7 @@ import {scoreAll} from "../../model/scoring.ts";
 import {byId, esc, maybe, qs, view} from "../dom.ts";
 import {draw} from "../diagram.ts";
 import {glossify} from "../gloss.ts";
+import {gapsHTML} from "./gaps.ts";
 import {save, state} from "../state.ts";
 import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
 import {onKey} from "../studio/keys.ts";
@@ -39,20 +40,6 @@ function drawFails(p: PickSet): number {
   return (r && r.drawFails) || 0;
 }
 
-function gapsHTML(res: Score): string {
-  const missed = res.rows.filter((r) => !r.pass);
-  const broke = res.traps.filter((t) => !t.pass);
-  if (!missed.length && !broke.length) {
-    return '<p class="note">Every requirement met and no traps broken.</p>';
-  }
-  return '<p class="grp">Still missing</p><ul class="checks">' +
-    broke.map((t) => '<li class="avoid broke"><span class="dot">×</span><span>' + esc(t.label) +
-      (t.detail ? '<span class="near">' + esc(t.detail) + '</span>' : "") + '</span></li>').join("") +
-    missed.map((r) => '<li><span class="dot"></span><span>' + esc(r.label) +
-      (r.why ? '<span class="why">' + esc(r.why) + '</span>' : "") + '</span></li>').join("") +
-    '</ul>';
-}
-
 function showDrawResult(p: PickSet, res: Score): void {
   const st = live.st as Stage;
   const broke = res.traps.filter((t) => !t.pass).length;
@@ -64,7 +51,7 @@ function showDrawResult(p: PickSet, res: Score): void {
       '<div><b>' + Math.round(res.structure * 100) + '%</b><span>Structure</span></div>' +
       '<div><b>' + (res.trapsOk ? "clean" : broke + " broken") + '</b><span>Traps</span></div>' +
     '</div>' +
-    gapsHTML(res) +
+    gapsHTML(res, p.read || []) +
     '<p class="note" style="margin-top:16px">' + esc(st.debrief) + '</p>' +
     (showRef
       ? '<details class="ref"><summary>Reference answer</summary>' +

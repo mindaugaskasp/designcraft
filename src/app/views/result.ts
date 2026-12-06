@@ -4,6 +4,7 @@ import {DEFAULT_JUDGE_WEIGHT, scoreAll} from "../../model/scoring.ts";
 import {byId, clone, esc, maybe, qs, starHTML} from "../dom.ts";
 import {draw} from "../diagram.ts";
 import {glossify} from "../gloss.ts";
+import {gapsHTML} from "./gaps.ts";
 import {MIDS, SENIORS, chPassed, stagePassed, tier, tierOf} from "../progress.ts";
 import {renderRank} from "../rank.ts";
 import {save, state} from "../state.ts";
@@ -88,20 +89,6 @@ function deepNoteHTML(res: Score): string {
     '</div>';
 }
 
-function gapsHTML(res: Score): string {
-  const missed = res.rows.filter((r) => !r.pass);
-  const broke = res.traps.filter((t) => !t.pass);
-  if (!missed.length && !broke.length) {
-    return '<p class="note">Every requirement met and no traps broken.</p>';
-  }
-  return '<p class="grp">Still missing</p><ul class="checks">' +
-    broke.map((t) => '<li class="avoid broke"><span class="dot">×</span><span>' + esc(t.label) +
-      (t.detail ? '<span class="near">' + esc(t.detail) + '</span>' : "") + '</span></li>').join("") +
-    missed.map((r) => '<li><span class="dot"></span><span>' + esc(r.label) +
-      (r.why ? '<span class="why">' + esc(r.why) + '</span>' : "") + '</span></li>').join("") +
-    '</ul>';
-}
-
 /* The reference answer stays shut until you have passed, or tried three times. */
 function refHTML(res: Score): string {
   if (!(res.diagramOk || res.stars >= 2 || failCount() >= 3)) return "";
@@ -166,7 +153,7 @@ export function showResult(res: Score, delta: number, quiet: boolean): void {
     scoreBarHTML(res, st) +
     unlockHTML(res, ch, si) +
     deepNoteHTML(res) +
-    gapsHTML(res) +
+    gapsHTML(res, (ch.prep && ch.prep.read) || []) +
     '<p class="note" style="margin-top:16px">' + esc(st.debrief) + '</p>' +
     refHTML(res) +
     (quiet ? '<p class="lbl">Your last result. Change the canvas and submit again to beat it.</p>' : "") +

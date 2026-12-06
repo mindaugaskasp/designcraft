@@ -15,6 +15,11 @@ const HERO_BIG = "flowchart LR\n  U([Client]) --> CDN{{CDN}}\n  CDN --> LB[Load 
 
 let heroStage: "small" | "big" = "small";
 
+/** "11 playable", and what is still being written when anything is. */
+function countLine(n: number, soon: number): string {
+  return '<p class="lbl">' + n + ' playable' + (soon ? ' · ' + soon + ' being written' : "") + '</p>';
+}
+
 function levelCard(l: LevelDef, open: boolean, meta: string, foot: string): string {
   return '<div class="track' + (open ? "" : " locked") + '">' +
     '<div class="track-top"><h3>' + esc(l.name) + '</h3>' +
@@ -79,10 +84,8 @@ function tracksHTML(): string {
     '<div class="tracks">' +
       levelCard(LEVEL_DEFS[0], true, bar,
         '<a class="btn sm ghost" href="#exercises" style="align-self:flex-start">Open</a>') +
-      levelCard(LEVEL_DEFS[1], juniorDone(),
-        '<p class="lbl">' + MIDS.length + ' playable · ' + TRACKS[0].items.length + ' being written</p>', "") +
-      levelCard(LEVEL_DEFS[2], midDone(),
-        '<p class="lbl">' + SENIORS.length + ' playable · ' + TRACKS[1].items.length + ' being written</p>', "") +
+      levelCard(LEVEL_DEFS[1], juniorDone(), countLine(MIDS.length, TRACKS[0].items.length), "") +
+      levelCard(LEVEL_DEFS[2], midDone(), countLine(SENIORS.length, TRACKS[1].items.length), "") +
     '</div>' +
   '</section>';
 }

@@ -141,7 +141,7 @@ export const photoStorage: Challenge = {
         {from:"s3",to:"s6",label:"enqueue"},{from:"s6",to:"s7",label:"consumes"},
         {from:"s7",to:"s3",label:"writes"},{from:"s3",to:"s5",label:""},
         {from:"s5",to:"s1",label:"serves"}]},
-    debrief:"A price change from a supplier is a design change. Nothing was wrong on Monday. The rate moved, and the same diagram became the expensive one."
+    debrief:"A price change from a supplier is a design change. Nothing was wrong on Monday. The rate moved, and the same diagram became the expensive one. The arrows cannot show the order, so here it is: the client asks your service to upload, the service checks who they are, writes the row, and signs a URL that is good for one key, one PUT and a few minutes; the client sends the bytes to storage with that signature standing in for your permission, which is why storage accepts a write from somebody it has never heard of; storage then announces the new object, and that is what starts the resize. Your servers decide who may write and never carry a photo."
   }],
   hints:[
     ["The bytes go to object storage, the row goes to the database.","Keep it to four blocks."],

@@ -80,6 +80,8 @@ export interface Check {
   why?: string;
   /** Shown when the row fails and the diagram is close. */
   near?: (g: GraphView) => string;
+  /** Where to read about this one, offered while the row is still missing. */
+  link?: {label: string; href: string};
 }
 
 /** A check you pass by not doing something. */
@@ -246,6 +248,7 @@ export interface ScoredRow {
   pass: boolean;
   near: string;
   core: boolean;
+  link?: {label: string; href: string};
 }
 
 export interface ScoredTrap {

@@ -91,7 +91,7 @@ function scoreRows(st: Stage, g: GraphView, blind: GraphView, gr: Wiring): Score
     return {
       id: c.id, label: c.label, why: c.why || "", w: c.w || 1, pass,
       near: pass ? "" : nearOf(c, g, blind, gr),
-      core: (c.w || 1) >= CORE_WEIGHT,
+      core: (c.w || 1) >= CORE_WEIGHT, link: c.link,
     };
   });
 }
