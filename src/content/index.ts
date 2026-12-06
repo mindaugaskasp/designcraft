@@ -14,6 +14,7 @@ import {webhooks} from "./mid/webhooks.ts";
 import {search} from "./mid/search.ts";
 import {strangler} from "./senior/strangler.ts";
 import {ledger} from "./senior/ledger.ts";
+import {saga} from "./senior/saga.ts";
 import {broker} from "./picks/broker.ts";
 import {exchanges} from "./picks/exchanges.ts";
 import {pickdb} from "./picks/pickdb.ts";
@@ -49,6 +50,7 @@ export const CHALLENGES: Challenge[] = [
   search,
   strangler,
   ledger,
+  saga,
 ];
 
 /* Optional sets on picking between tools. No stars, no XP, no unlocks. */
