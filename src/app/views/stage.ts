@@ -1,0 +1,160 @@
+import type {Challenge, Stage} from "../../model/types.ts";
+import {scoreAll} from "../../model/scoring.ts";
+import {byId, esc, maybe, qs, view} from "../dom.ts";
+import {glossify} from "../gloss.ts";
+import {stageResult} from "../progress.ts";
+import {save, state} from "../state.ts";
+import {bindCanvas, canvasHTML} from "../studio/canvas.ts";
+import {onKey} from "../studio/keys.ts";
+import {paintHints} from "../studio/rubric.ts";
+import {draftKey, histReset, live, startGraph, sync, syncSubmit} from "../studio/session.ts";
+import {changedNote, conceptHTML, numbersHTML} from "./brief.ts";
+import {viewPrep} from "./prep.ts";
+import {paintReview, showResult, submit} from "./result.ts";
+import {bindStagebar, stagebarHTML} from "./stagebar.ts";
+
+/** The left column: what you are being asked for and how it is graded. */
+function briefHTML(ch: Challenge, si: number, st: Stage, hints: number): string {
+  return '<div class="brief card pad">' +
+    '<p class="lbl">Stage ' + (si + 1) + ' of ' + ch.stages.length + ' · ' + esc(st.name) + '</p>' +
+    '<h1>' + esc(ch.title) + '</h1>' +
+    (st.scale ? '<p class="scale"><span>Designed for</span><b>' + changedNote(ch, si, "scale") + '</b></p>' : "") +
+    '<p class="goal">' + esc(st.goal) + '</p>' +
+    '<p class="scenario">' + esc(st.scenario) + '</p>' +
+    numbersHTML(ch, si) +
+    '<p class="note"><b>Constraint.</b> ' + changedNote(ch, si, "constraint") + '</p>' +
+    '<p class="grp">Concepts</p>' + ch.concepts.map(conceptHTML).join("") +
+    '<p style="margin:18px 0 0"><button class="btn ghost sm" type="button" id="toPrep">Read first</button></p>' +
+    '<p class="grp">What this is graded on · <span id="tally"></span></p>' +
+    '<ul class="checks" id="rubric"></ul>' +
+    '<p class="grp">Traps</p><ul class="checks" id="traps"></ul>' +
+    (hints
+      ? '<div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:12px">' +
+        '<div id="hints"></div><button class="btn ghost sm" type="button" id="hintBtn"></button></div>'
+      : "") +
+  '</div>';
+}
+
+/** The right column: the canvas, your notes, the deep dive and the verdict. */
+function studioHTML(st: Stage): string {
+  return '<div class="studio">' +
+    canvasHTML() +
+    '<div class="card pad notes">' +
+      '<div class="notes-top"><span class="lbl">Your notes</span>' +
+        '<span class="nhint">Kept in this browser. Nothing here is graded.</span></div>' +
+      '<textarea id="notes" spellcheck="false" placeholder="Your working notes."></textarea></div>' +
+    '<div class="card pad" id="deep"></div>' +
+    '<div class="actions">' +
+      '<button class="btn" type="button" id="submit">Submit design</button>' +
+      '<button class="btn ghost" type="button" id="resetCode">Start over</button>' +
+      '<span class="spacer"></span>' +
+      '<span class="lbl">' + st.xp + ' XP at three stars</span>' +
+    '</div>' +
+    '<div id="result"></div>' +
+  '</div>';
+}
+
+/** Picks up the draft, the hints taken and the answers given before. */
+function loadStage(ch: Challenge, si: number): void {
+  live.ch = ch;
+  live.si = si;
+  live.st = ch.stages[si];
+  live.gr = startGraph(ch, si);
+  histReset();
+  live.seq = live.gr.blocks.reduce(function (m, b) {
+    const n = Number(String(b.id).replace(/\D/g, ""));
+    return Math.max(m, n || 0);
+  }, 0);
+  const prev = stageResult(ch.id, si);
+  live.hints = prev ? (prev.hints || 0) : 0;
+  const same = prev && prev.answers && prev.answers.length === live.st.review.length;
+  live.answers = same && prev ? prev.answers.slice() : live.st.review.map(() => null);
+  live.sel = null;
+  live.selEdge = null;
+  live.armed = null;
+}
+
+/** Start over: one click arms it, the second discards the draft. */
+function bindReset(ch: Challenge, si: number): void {
+  const rc = byId<HTMLButtonElement>("resetCode");
+  rc.addEventListener("click", function () {
+    if (rc.dataset.sure !== "1") {
+      rc.dataset.sure = "1";
+      rc.textContent = "Discard this diagram?";
+      return;
+    }
+    rc.dataset.sure = "";
+    rc.textContent = "Start over";
+    delete state.drafts[draftKey()];
+    live.gr = startGraph(ch, si);
+    live.sel = null;
+    live.selEdge = null;
+    sync();
+  });
+}
+
+/* Saved a moment after you stop typing, so every keystroke is not a write. */
+function bindNotes(): void {
+  const nt = byId<HTMLTextAreaElement>("notes");
+  nt.value = state.notes[draftKey()] || "";
+  let timer: number | undefined;
+  nt.addEventListener("input", function () {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(function () {
+      const v = nt.value;
+      if (v) state.notes[draftKey()] = v;
+      else delete state.notes[draftKey()];
+      save();
+    }, 400);
+  });
+}
+
+function bindStage(ch: Challenge, si: number, hintCount: number): void {
+  bindStagebar(ch);
+  glossify(qs(".brief"));
+  const tp = maybe("toPrep");
+  if (tp) {
+    tp.addEventListener("click", function () {
+      viewPrep(ch);
+      window.scrollTo(0, 0);
+    });
+  }
+  bindCanvas();
+  bindReset(ch, si);
+  byId("submit").addEventListener("click", submit);
+  syncSubmit();
+  const hb = maybe<HTMLButtonElement>("hintBtn");
+  if (hb) {
+    hb.addEventListener("click", function () {
+      if (live.hints >= hintCount) return;
+      live.hints++;
+      paintHints();
+      save();
+    });
+  }
+  bindNotes();
+  document.addEventListener("keydown", onKey);
+}
+
+/** One stage of one exercise: brief on the left, canvas on the right. */
+export function viewChallenge(ch: Challenge, si: number): void {
+  if (si < 0) {
+    viewPrep(ch);
+    return;
+  }
+  loadStage(ch, si);
+  const st = ch.stages[si];
+  const hs = (ch.hints ? ch.hints[si] : []) || [];
+
+  view().innerHTML =
+    '<div class="wrap">' + stagebarHTML(ch, si) +
+      '<div class="play">' + briefHTML(ch, si, st, hs.length) + studioHTML(st) + '</div>' +
+    '</div>';
+
+  bindStage(ch, si, hs.length);
+  paintHints();
+  paintReview();
+  sync();
+  const prev = stageResult(ch.id, si);
+  if (prev) showResult(scoreAll(st, prev.graph || live.gr, prev.answers || live.answers), 0, true);
+}

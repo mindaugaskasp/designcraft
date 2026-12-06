@@ -1,0 +1,69 @@
+import type {BlockType} from "./types.ts";
+
+export type Family = "client" | "edge" | "data" | "msg" | "ext";
+
+export interface BlockKind {
+  name: string;
+  fam: Family;
+  hint: string;
+}
+
+/* Every block a player can place. The family decides its colour, the hint is
+ * what the palette button says it is for. */
+export const TYPES: Record<BlockType, BlockKind> = {
+  client:  {name: "Client",           fam: "client", hint: "Browser or caller"},
+  cdn:     {name: "CDN",              fam: "edge",   hint: "Edge cache for static bytes"},
+  lb:      {name: "Load balancer",    fam: "edge",   hint: "Spreads requests"},
+  proxy:   {name: "Reverse proxy",    fam: "edge",   hint: "Nginx in front of your service"},
+  service: {name: "Service",          fam: "edge",   hint: "Your application"},
+  worker:  {name: "Worker",           fam: "edge",   hint: "Consumes jobs"},
+  gateway: {name: "Gateway",          fam: "edge",   hint: "One front door, calls several services"},
+  conn:    {name: "Socket server",    fam: "edge",   hint: "Holds the open connections and pushes messages to them"},
+  cache:   {name: "Cache",            fam: "data",   hint: "Redis or Memcached"},
+  db:      {name: "Database",         fam: "data",   hint: "Primary, takes writes"},
+  replica: {name: "Read replica",     fam: "data",   hint: "Follower, reads only"},
+  standby: {name: "Failover replica", fam: "data",   hint: "Follows the primary and waits to take over. No reads."},
+  objstore:{name: "Object store",     fam: "data",   hint: "S3 or equivalent"},
+  index:   {name: "Search index",     fam: "data",   hint: "A copy of the data built for searching"},
+  queue:   {name: "Queue",            fam: "msg",    hint: "SQS, Kafka, jobs table"},
+  dlq:     {name: "Dead-letter queue",fam: "msg",    hint: "DLQ: where failed jobs land"},
+  exchange:{name: "Exchange",         fam: "msg",    hint: "Routes one message to the queues bound to it"},
+  external:{name: "External API",     fam: "ext",    hint: "A third party"},
+};
+
+/* How the palette is laid out: the order a system is usually read in. */
+export const TYPE_GROUPS: {name: string; types: BlockType[]}[] = [
+  {name: "The way in", types: ["client", "cdn", "lb", "proxy", "gateway"]},
+  {name: "Your code", types: ["service", "worker", "conn"]},
+  {name: "Where data lives", types: ["db", "replica", "standby", "cache", "objstore", "index"]},
+  {name: "Work for later", types: ["exchange", "queue", "dlq"]},
+  {name: "Outside", types: ["external"]},
+];
+
+/* The words a link can carry. Anything may be typed; these are the ones the
+ * exercises grade on, offered in the label menu. */
+export const LINK_LABELS = ["", "reads", "writes", "invalidate", "enqueue", "consumes", "replicates",
+  "uploads", "serves", "presigned URL", "sends", "on failure", "429 + Retry-After", "returns",
+  "subscribes", "pushes", "polls", "job status", "health check", "fan-out", "batched"];
+
+export type ShapeName = "stadium" | "hex" | "cyl" | "sub" | "rect";
+
+/* The Mermaid brackets each block exports as. */
+export const SHAPE: Record<BlockType, [string, string]> = {
+  client: ["([", "])"], cdn: ["{{", "}}"], lb: ["[", "]"], service: ["[", "]"], worker: ["[", "]"],
+  gateway: ["{{", "}}"], proxy: ["{{", "}}"],
+  cache: ["[(", ")]"], db: ["[(", ")]"], replica: ["[(", ")]"], standby: ["[(", ")]"],
+  objstore: ["[(", ")]"], index: ["[(", ")]"],
+  queue: ["[[", "]]"], dlq: ["[[", "]]"], exchange: ["{{", "}}"], external: ["[", "]"], conn: ["[", "]"],
+};
+
+/* The canvas silhouette for each Mermaid shape, so a block looks like what it
+ * exports as. */
+const SHAPE_CLASS: Record<string, ShapeName> = {
+  "([": "stadium", "{{": "hex", "[(": "cyl", "[[": "sub", "[": "rect",
+};
+
+export function shapeOf(type: BlockType): ShapeName {
+  const sh = SHAPE[type] || ["[", "]"];
+  return SHAPE_CLASS[sh[0]] || "rect";
+}

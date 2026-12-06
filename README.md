@@ -37,41 +37,55 @@ will not be saved.
 
 `index.html` is generated. Edit the files in `src/`, then:
 
-    ./build.sh          # concatenates src/ into index.html, checks the syntax
-    node check.mjs index.html
+    npm install
+    npm run check
 
-Both run in CI on every push (`.github/workflows/check.yml`), which also fails
-if `index.html` is not what `src/` currently builds — so an edit to `src/` that
-was never rebuilt turns the commit red instead of quietly serving stale code.
+That runs the four steps in order: `typecheck` (TypeScript, no emit), `lint`
+(ESLint), `build` (esbuild bundles `src/main.ts` and `src/styles.css` into the
+root `index.html`), and `validate` (`node check.ts index.html`). Any one of them
+can be run on its own.
+
+Node 24 runs the `.ts` files directly, so there is no compile step to wait on
+and the validator imports the same modules the page does.
+
+All four also run in CI on every push (`.github/workflows/check.yml`), which
+additionally fails if `index.html` is not what `src/` currently builds — so an
+edit to `src/` that was never rebuilt turns the commit red instead of quietly
+serving stale code.
 
 The live site is published by that same workflow: the deploy job needs the check
 job, so a commit that fails validation never reaches GitHub Pages and the last
 good deployment keeps serving. Only `index.html` is published; the sources stay
 in the repository.
 
-`check.mjs` is the part worth knowing about. For every stage it asserts that the
+Two limits are enforced rather than suggested: no file over 400 lines, no
+function over 60. When something outgrows them it gets split, not exempted.
+
+`check.ts` is the part worth knowing about. For every stage it asserts that the
 reference answer scores three stars at 100% structure, that the stage's starting
 graph does not already pass, that a perfect diagram with every question answered
 wrong cannot reach three stars, that every option has an explanation and every
 question exactly one correct answer, that no block sits off the canvas or
-overlaps another, and that each exercise has prep reading and one hint array per
-stage. It also runs a set of hand-written alternative designs that are different
-from the reference but defensible, and fails if the grader rejects them.
+overlaps another, and that each exercise has prep reading and one hint list per
+stage. It also runs the hand-written alternative designs in
+`scripts/alt-designs.ts` — different from the reference but defensible — and
+fails if the grader rejects them.
 
 ### What is in src/
 
-| File | What it holds |
+| Path | What it holds |
 |---|---|
-| `head.html` | the document head, all CSS, the block types and link labels |
-| `data.js` | stages 1 and 2 of the Junior and Mid exercises, plus the fundamentals every stage is graded against |
-| `stage3.js` | stage 3 of each of those: the thing that changed |
-| `scale.js` | the traffic line shown at the top of each stage, and the exercise order |
-| `prep.js` | the reading list and "know this first" notes per exercise |
-| `picks.js` | the optional Choices sets |
-| `tracks-mid-senior.js` | the four newer Mid and Senior exercises, complete with their own hints and prep |
-| `engine.js` | everything else: canvas editor, grader, router, views, storage |
+| `index.html` | the page shell: header, nav, footer. A real page, linking `styles.css` and `main.ts`, so it can be opened on its own |
+| `styles.css` | all of the CSS |
+| `main.ts` | the entry point: theme, then route |
+| `model/` | no DOM at all. `types.ts` is every shape the rest is written against; `blocks.ts` the block types; `graph.ts` the read-only questions a check may ask of a diagram; `scoring.ts` the grader; `mermaid.ts`, `levels.ts`, `fundamentals.ts` |
+| `content/` | the exercises, one file per exercise under `junior/`, `mid/`, `senior/`, plus `picks/`, the reading links, the glossary and the FAQ. `index.ts` puts them in order |
+| `app/` | the page: `state.ts` (localStorage), `progress.ts` (what is unlocked), `router.ts`, `dom.ts`, `theme.ts`, `diagram.ts`, `gloss.ts` |
+| `app/studio/` | the canvas editor, split by job: `geometry.ts` (routes and hit points), `edit.ts` (add, link, repoint), `render.ts`/`blocks.ts`/`wires.ts` (painting), `session.ts` (the stage being played, the draft, undo), `keys.ts`, `labels.ts`, `rubric.ts`, `flow.ts` |
+| `app/views/` | one file per screen, plus `brief.ts` and `stagebar.ts` shared between them |
 
-The whole thing is one IIFE with no globals and no dependencies.
+Nothing is generated at run time: the canvas markup lives in `canvas.html`
+beside the module that uses it, and the build inlines it.
 
 ## Progress
 

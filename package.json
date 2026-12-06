@@ -1,0 +1,23 @@
+{
+  "name": "designcraft",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "System design practice, built as one self-contained page.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "validate": "node check.ts index.html",
+    "check": "npm run typecheck && npm run lint && npm run build && npm run validate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

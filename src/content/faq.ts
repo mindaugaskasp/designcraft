@@ -1,0 +1,25 @@
+/* The FAQ screen, in the order the questions actually get asked. */
+export const FAQ: {q: string; a: string}[] = [
+  {q:"What is this?",
+   a:"System design practice. Each scenario gives you real traffic numbers, and you build the system out of blocks on a canvas. You are graded on how well the design solves that problem: whether the right parts are there, whether they are wired the right way round, and whether the compromises fit the numbers you were given."},
+  {q:"Why does every exercise have three stages?",
+   a:"Stage 1 is the small version. Build more than the numbers pay for and you lose marks. Stage 2 keeps the same product and raises the numbers, starting you on your own stage 1 drawing. Stage 3 changes something outside the system: a supplier changes their contract, infrastructure moves, the bill goes up, or the product grows a feature nobody designed for. That is the work most of the time."},
+  {q:"How is my design graded?",
+   a:"Blocks and links have types, so the grader reads a real graph instead of guessing at names. It checks that the parts the scenario needs are there, that they are wired the right way round, and that the order holds. To test the order it removes a block and sees whether anything still gets through, which is how it knows your cache is in the path and not just sitting on the canvas. Then it asks why you made the calls you made."},
+  {q:"What are traps?",
+   a:"Checks you pass by not doing something. A queue at ten requests a second, a CDN for files nobody downloads twice. Breaking one caps you at two stars. Building too much is the most expensive junior habit and the hardest to spot in your own work."},
+  {q:"Why can I not type Mermaid directly?",
+   a:"Typed blocks make the grading exact, and there is no syntax to get wrong. The Mermaid is still generated from your canvas. Open the panel under it to copy it out."},
+  {q:"What do the stars mean?",
+   a:"Three stars needs 92%: near-perfect structure, no traps broken, and the questions right. Two stars is a pass, and you need two stars on all three stages to open the next exercise. Rows marked REQ are required. Miss one and one star is the ceiling, however good the rest is."},
+  {q:"Why is the next exercise locked?",
+   a:"Each one assumes the last. Rate limiting is a different lesson once you have seen stateless services, and the queue exercise only lands if you first built the version that calls the provider inline."},
+  {q:"Is the reference answer the only right answer?",
+   a:"No. Several exercises take more than one answer, and in a couple of them there is a better design than the reference. The grader reads decisions, not layout. Position never counts, a worker can be drawn pulling from its queue or the queue pushing to it, and where the scenario allows two designs both get full marks."},
+  {q:"Why can I pick any block in every exercise?",
+   a:"So the palette never tells you the answer. Part of the grade is what you left out."},
+  {q:"Do I have to do the reading?",
+   a:"No, but the exercises assume it. Three things to know, two or three short pages, ten to fifteen minutes. It is the first tab in the stage bar, and there is a Read first button beside the canvas."},
+  {q:"Is my progress saved?",
+   a:"In this browser, and nowhere else. Clearing site data or opening it somewhere else starts you over."}
+];

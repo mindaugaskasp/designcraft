@@ -23,21 +23,30 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
 
       - name: Build index.html from src/
-        run: ./build.sh
+        run: npm run build
 
       - name: index.html matches what src/ builds
         run: |
           if ! git diff --quiet -- index.html; then
-            echo "::error::index.html is not what src/ builds. Run ./build.sh and commit the result."
+            echo "::error::index.html is not what src/ builds. Run npm run build and commit the result."
             git --no-pager diff --stat -- index.html
             exit 1
           fi
           echo "index.html is up to date with src/"
 
       - name: Validate every exercise and stage
-        run: node check.mjs index.html
+        run: npm run validate
 
   deploy:
     needs: check

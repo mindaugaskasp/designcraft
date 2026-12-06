@@ -1,0 +1,55 @@
+import type {Challenge, PickSet} from "../model/types.ts";
+import {shortLinks} from "./junior/short-links.ts";
+import {availability} from "./junior/availability.ts";
+import {readScaling} from "./junior/read-scaling.ts";
+import {asyncWork} from "./junior/async-work.ts";
+import {photoStorage} from "./junior/photo-storage.ts";
+import {gateway} from "./junior/gateway.ts";
+import {hotCounters} from "./junior/hot-counters.ts";
+import {longJobs} from "./junior/long-jobs.ts";
+import {rateLimiting} from "./junior/rate-limiting.ts";
+import {flakyDependency} from "./junior/flaky-dependency.ts";
+import {chat} from "./mid/chat.ts";
+import {webhooks} from "./mid/webhooks.ts";
+import {search} from "./mid/search.ts";
+import {strangler} from "./senior/strangler.ts";
+import {ledger} from "./senior/ledger.ts";
+import {broker} from "./picks/broker.ts";
+import {exchanges} from "./picks/exchanges.ts";
+import {pickdb} from "./picks/pickdb.ts";
+import {scaledata} from "./picks/scaledata.ts";
+import {apis} from "./picks/apis.ts";
+
+/* The running order. Each exercise assumes the ones before it: a block is
+ * introduced once and then reused, so queue and worker arrive in async-work,
+ * the replica in availability, and object storage in photo-storage. The last
+ * junior ones are the hardest to get right.
+ *
+ * An exercise's tier is its own `level` field; the tracks are read off this
+ * one list rather than kept as three. */
+export const CHALLENGES: Challenge[] = [
+  shortLinks,
+  availability,
+  readScaling,
+  asyncWork,
+  photoStorage,
+  gateway,
+  hotCounters,
+  longJobs,
+  rateLimiting,
+  flakyDependency,
+  chat,
+  webhooks,
+  search,
+  strangler,
+  ledger,
+];
+
+/* Optional sets on picking between tools. No stars, no XP, no unlocks. */
+export const PICKS: PickSet[] = [
+  broker,
+  exchanges,
+  pickdb,
+  scaledata,
+  apis,
+];
